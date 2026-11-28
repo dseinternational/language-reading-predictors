@@ -1,5 +1,7 @@
 > [!NOTE]
 > Drafted by a LLM-based AI tool (Codex/GPT-6).
+>
+> Documentation routes and report guidance updated by a LLM-based AI tool (Codex/GPT-6).
 
 # Documentation guide
 
@@ -19,13 +21,21 @@ All analyses are preliminary. Start with the document that matches your question
 | How are shared dependencies managed?                  | [Shared research utilities](shared-utilities.md)                                                 |
 | How is the code organised?                            | [Contributor instructions](../AGENTS.md)                                                         |
 
+The repository also includes task guides for [fitting LightGBM models](../.claude/skills/lrp-fit-gb/SKILL.md), [tuning LightGBM](../.claude/skills/lrp-tune/SKILL.md) and [fitting Bayesian models](../.claude/skills/lrp-fit-statistical/SKILL.md).
+
 ## Reports and dated findings
 
-`docs/models/<model_id>/index.qmd` files are report templates. A fit copies its template and shared sections into the output directory, alongside the data needed to render it. Read the resulting report with its configuration, diagnostics and publication decision. A template alone does not establish that a result is ready to report.
+Model report templates live at `docs/models/<model_id>/index.qmd`. A fit copies the template and shared sections alongside the artefacts needed to render it. For Bayesian results, read the rendered report with its `config.json`, diagnostics and `release_decision.json`.
 
 The [integrated study report](report/index.qmd) remains a draft. Several chapters are placeholders, and its data helper does not yet enforce every publication requirement. Use the fitted model reports for results while the integrated report is completed.
 
-The September findings notes summarise an earlier rebuild. The October corrections postdate the latest full rebuild retained in the notes, so even its stored results need current release checks. The [notes guide](../notes/README.md) explains which records are current guidance and which are historical evidence.
+Check stored fits against current release rules before citing their results. The [notes guide](../notes/README.md) dates earlier rebuilds and indexes standing decisions.
+
+### Report theme and fonts
+
+HTML reports apply the shared `docs/theme/dse.scss` theme, then `docs/theme/project.scss` for scrolling equations. The shared theme loads Noto Sans and Noto Sans Mono from DSE's CDN. MathML uses installed Noto Sans Math or the browser's maths font. The book's PDF uses LuaLaTeX with the fonts bundled in `docs/fonts/`.
+
+`docs/theme/design-tokens.pin.json` records the upstream release and hashes for the shared theme, fonts and licences. Check them offline with `uv run python scripts/check_design_token_pin.py`. Change shared tokens upstream, then update the local copies and pin together.
 
 ## Maintaining the documentation
 

@@ -5,6 +5,8 @@
 >
 > Conciseness edits by a LLM-based AI tool (Codex/GPT-6).
 >
+> Setup, verification and publication guidance clarified by a LLM-based AI tool (Codex/GPT-6).
+>
 > Drafted by a LLM-based AI tool (Claude Code/Opus 4.8).
 >
 > Substantially edited in the waitlist-crossover, ITT direction-field and release-run workflow guidance by a LLM-based AI tool (Codex/GPT-5).
@@ -58,11 +60,9 @@ for family in ("Noto Sans", "Noto Sans Math"):
     print(family, "->", fm.findfont(fm.FontProperties(family=family), fallback_to_default=False))
 PY
 
-# 5. Windows only: if Numba fails to compile larger models with "ran out of
-#    registers during register allocation", fit with a portable CPU target and
-#    record it in the run note (fit provenance does not capture it).
-export NUMBA_CPU_NAME=sandybridge  # PowerShell: $env:NUMBA_CPU_NAME = "sandybridge"
 ```
+
+On Windows, set `$env:NUMBA_CPU_NAME = "sandybridge"` before sampling if Numba reports `ran out of registers during register allocation`. Record this in the run note because fit metadata omits the CPU target.
 
 Every new publication run must use a **fresh, versioned output root**. Do not refit into bare `output/` or reuse a previous run directory: individual statistical fits replace their directories only after successful staged execution, but a sweep also produces shared comparisons and sensitivity files. A fresh root keeps the whole batch separate from earlier runs. Start from a committed, clean checkout, choose an optional run base, create a unique child directory, and resolve the paths once for every later command:
 
@@ -535,7 +535,9 @@ Writes to `$COMPARISON_DIR`: `itt_vs_joint_tau.csv` (single-outcome τ vs joint 
 > [!IMPORTANT]
 > **Azure authentication.** The destination requires a write role. The wrapper below uses `AzureCliCredential`, so it needs an authorised `az login` account on the current host. If the built-in uploader selects a managed identity without write access, it can fail with 403. Check the identity and role instead of relying on a previous host's login.
 
-Before any upload, regenerate the publication decisions using the current code and review every withheld or qualified result. The wrapper below checks convergence and the listed ITT evidence bundles; it does not cover every current family-specific release requirement and must not replace `release.evaluate_publication`. It does not assume that Steps 2–3 happened merely because their files exist. It validates the clean checkout, commit, data hashes and output root both before the checks and immediately before upload. It derives every model kind from the current registered specification and requires the saved `config.json` kind to match before using that registered kind to route the ITT/joint influence gate. It refuses any failed convergence summary, a malformed or internally inconsistent ITT/joint Pareto table, any high-k ITT/joint fit without a current converged direct leave-out bundle tied to the same fit, a standard prior-sensitivity archive that is incomplete, trace-invalid or no longer aligned to the eight primary ITT fits, either P/N model without a current complete and trace-validated floor-sensitivity grid, the 008/108 phoneme-blending pair without a current trace-validated response-link bundle, and any HTML page that is missing or older than one of the complete report inputs defined in Step 0. Passing these checks does not replace scientific review of the sensitivity effect sizes or the study owner's publication approval.
+Before upload, re-evaluate each fit with the current `release.evaluate_publication` to apply the family-specific release requirements. Review withheld and qualified results and the scientific implications of the sensitivity estimates with the study owner.
+
+The upload wrapper verifies checkout, data and output-root identity before validation and again before upload. It checks report freshness, convergence and agreement between saved and registered model kinds. It also verifies ITT and joint Pareto diagnostics and required direct leave-out refits, the standard and floor prior-sensitivity archives, and the phoneme-blending link pair.
 
 Save as `/tmp/upload_public.py`:
 
@@ -956,7 +958,7 @@ curl -s -o /dev/null -w "%{http_code} %{content_type}\n" \
 
 The report root is `https://dseresearch.blob.core.windows.net/public/projects/language-reading-predictors/output/<RUN_ID>/`; per-model reports are `<root>/<model-id>-reporting/index.html`.
 
-**Private durable archive (alternative / additional).** If you need a durable copy and only have the managed identity, `azcopy` to the private `outputs` container works today (see the `lrp-fit-statistical` skill, "Upload → B"). Always exclude traces (`--exclude-pattern="*.nc"`) and mask the account/host in any displayed output.
+**Private archive.** For a durable copy, verify that the current identity has write access to the private `outputs` container before using `azcopy`. Exclude traces with `--exclude-pattern="*.nc"` and mask the account and host in displayed output.
 
 ---
 
@@ -964,7 +966,7 @@ The report root is `https://dseresearch.blob.core.windows.net/public/projects/la
 
 Record every full refit in a dated `notes/` entry. Follow the interpretation rules in `METHODS.md`, the #179 evidence ladder and the AI-authorship rule.
 
-**Extract headline numbers programmatically** from each family's result CSV, using the file-to-column map in the `lrp-fit-statistical` skill and the table below:
+Extract headline numbers programmatically from the family result CSVs listed below. Use the [model catalogue](../models/README.md) to verify the estimand and the fitted reference population.
 
 | Family                 | File                                                        | Read                                                                                                                                                                                                                                                                                                               |
 | ---------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -990,18 +992,7 @@ Record `RUN_NAME`, the manifest's commit and data hashes, config, fitted/failed 
 
 ## Step 7 — Pre-commit checks and PR
 
-All three must pass before committing (see CLAUDE.md; do not bypass with `--no-verify`):
-
-```bash
-uv run ruff check src/   # Python lint
-pnpm run format:check    # Markdown formatting (Prettier, proseWrap preserve)
-pnpm run spellcheck      # Markdown + Quarto spelling, British English (en-GB)
-```
-
-- Stage new Markdown before `format:check`: its wrapper selects tracked files. CSpell scans Markdown and Quarto paths, including untracked files, subject to `.cspell.config.yaml` exclusions.
-- Correct misspellings. Add valid names or terms that CSpell lacks to `config/spellcheck/allow-en.txt`; do not use the allow list to hide errors.
-
-Commit with a Conventional Commit message, open the PR, and reference the issue it closes. The published report URLs and the dated note are the deliverables.
+Stage the dated note and follow the [pre-commit checks](../../AGENTS.md#pre-commit-checks). Include the published report URLs and dated note in the PR. Reference the issue it closes, if applicable.
 
 ---
 

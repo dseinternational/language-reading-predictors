@@ -10,6 +10,8 @@
 > Statistical review corrections prepared by a LLM-based AI tool (Codex/GPT-6).
 
 > [!NOTE]
+> Contributor guidance reorganised by a LLM-based AI tool (Codex/GPT-6).
+>
 > Conciseness edits by a LLM-based AI tool (Codex/GPT-6).
 >
 > Substantially edited by a LLM-based AI tool (Codex/GPT-5).
@@ -30,197 +32,92 @@
 >
 > Windows Numba workaround added by a LLM-based AI tool (Claude Code/Opus 5.5).
 
-> **Keep in sync:** This file, `CLAUDE.md`, and `.github/copilot-instructions.md` share the same content. When updating one, update all three.
+# Contributor instructions
 
-# Agents instructions
+Keep `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md` identical. All paths in these instructions are relative to the repository root.
 
-## Project overview
+## Start here
 
-Down Syndrome Education International studies predictors of language and reading progress in children with Down syndrome. All data and models are preliminary.
+- `README.md` covers environment setup, common commands and report prerequisites.
+- `METHODS.md` governs estimands, causal interpretation, diagnostics and reporting. Read it and the model catalogue (`docs/models/README.md`) before changing a scientific specification or interpreting results.
+- `docs/runbooks/full-statistical-model-refit.md` covers full publication runs, evidence checks, interrupted sweeps and upload. `notes/README.md` indexes dated evidence and standing decisions.
 
-We use two stages:
+The study uses LightGBM to rank predictors of language and reading outcomes in children with Down syndrome, and Bayesian PyMC models to estimate treatment contrasts and adjusted associations. All results are preliminary.
 
-1. LightGBM, permutation importance and SHAP to identify useful predictors.
-2. Bayesian PyMC models to estimate treatment contrasts and adjusted associations with uncertainty. Causal interpretation requires a suitable design and the stated assumptions.
+## Working environment
 
-See `METHODS.md` for the methods, reporting rules, glossary and references. Paths in these instructions are relative to the repository root.
+Run `uv sync --locked` and prefix Python commands with `uv run`. The project installs in editable mode under `src/language_reading_predictors/`. `pyproject.toml` declares supported platforms, shared-library extras and the pinned Git source. Use the sibling path source there only when developing the shared library locally.
 
-## Environment setup
+Runs default to `output/`. Select another root with `--output-dir` or `DSE_LRP_OUTPUT_DIR`, in that order. `paths.py` resolves the root. Fit commands print and record it in `config.json`. Preserve artefacts from ephemeral disks before teardown.
 
-Use [uv](https://docs.astral.sh/uv/) to install the locked Python environment:
-
-```bash
-uv sync --locked
-```
-
-Run commands with `uv run <command>`; activation is optional. PyMC uses the Numba-backed `nutpie` sampler. Supported platforms are declared in `pyproject.toml`; Windows runs natively and Intel macOS is excluded.
-
-If Numba fails on Windows with `ran out of registers during register allocation`, set `NUMBA_CPU_NAME=sandybridge` before sampling. Record it in the run note because fit provenance does not capture it. The 1 October run in `notes/20261001-full-rebuild-both-layers.md` records the tested CPU targets.
-
-`dse-research-utils` supplies the scientific dependencies. This repository declares its required extras and pinned git tag in `pyproject.toml`; do not duplicate those version lists here. For local library development, replace its `[tool.uv.sources]` git entry with a path to `../research/src/python`. The project uses neither the `jax` nor the `storage` extra.
-
-Model graphs also need the system Graphviz `dot` binary (`brew install graphviz`, `apt install graphviz` or `winget install Graphviz.Graphviz`).
-
-Figures and graphs set text in Noto Sans and equations in Noto Sans Math. Install both system fonts (`brew install --cask font-noto-sans font-noto-sans-math`, `apt install fonts-noto-core` or Google Fonts on Windows), then delete `fontlist-*.json` from `matplotlib.get_cachedir()`. Without them, text falls back to the next installed font in the shared style's `font.sans-serif` list, such as Arial or DejaVu Sans.
-
-Spelling and Markdown formatting checks use Node.js 26 (see `.nvmrc`) and [pnpm](https://pnpm.io/installation), whose version is pinned in `package.json`. Install their dependencies with `pnpm install --frozen-lockfile`.
-
-## Commands
-
-```bash
-# Run all tests
-uv run pytest
-
-# Run a single test file or test
-uv run pytest tests/test_stats_utils.py
-uv run pytest tests/test_stats_utils.py::test_standardize_zero_mean_unit_std -v
-
-# Lint
-uv run ruff check src/
-
-# Spell check (markdown and Quarto files)
-pnpm run spellcheck
-
-# Format Markdown
-pnpm run format
-pnpm run format:check
-
-# Fit a model (artifacts saved to output/models/{model_id}/)
-uv run python scripts/fit_model.py lrp-rli-gbg-001                    # dev config (fast, default)
-uv run python scripts/fit_model.py lrp-rli-gbg-001 --config test      # test config (moderate)
-uv run python scripts/fit_model.py lrp-rli-gbg-001 --config reporting # full reporting configuration
-uv run python scripts/fit_model.py all --config dev --render           # all primary models, render reports
-uv run python scripts/fit_model.py all --include-variants --config dev # include variants
-
-# Hyperparameter tuning with Optuna (output/tuning/{model_id}/)
-uv run python scripts/tune_model.py lrp-rli-gbg-001 # Huber objective, 150 trials, child-grouped folds
-uv run python scripts/tune_model.py lrp-rli-gbg-001 --n-trials 200 --timeout 1800
-
-# Preview research report
-quarto preview docs/report/
-
-# Render research report (HTML, PDF, DOCX)
-quarto render docs/report/
-```
-
-**Output location.** Runs default to `output/`. Set `DSE_LRP_OUTPUT_DIR` or pass `--output-dir` to redirect them; the command option takes precedence. `paths.py` resolves the root, which commands print and record in `config.json`. Copy or upload artefacts from ephemeral scratch disks before teardown. For a full publication run, follow `docs/runbooks/full-statistical-model-refit.md`.
+If Windows Numba reports `ran out of registers during register allocation`, set `NUMBA_CPU_NAME=sandybridge` before sampling and record it in the run note. Fit metadata omits this setting. Tested CPU targets are in `notes/20261001-full-rebuild-both-layers.md`.
 
 ## Architecture
 
-The Python package is in `src/language_reading_predictors/` and is installed in editable mode by `uv sync`.
+### Data and notebooks
 
-### Central data schema (`data_variables.py`)
+Change column names, types and categories in `data_variables.py` first. `Variables` defines names and groups, and `Categories` maps codes to labels. `data_utils.load_data()` applies the schema to `data/rli_data_long.csv`. RLI has four assessment waves per child (`subject_id`). Derived columns use `_GAIN` for changes and `_NEXT` for next-wave values. Keep each child's observations in one machine-learning cross-validation fold.
 
-This is the **source of truth** for all variable names used across notebooks and utils. It defines:
-
-- `Variables` defines column name constants (e.g., `Variables.AGE`, `Variables.GENDER`) and grouped lists (`NUMERIC`, `CATEGORICAL`, `GAINS`, `NEXTS`, `DEMOGRAPHICS`, `COGNITIVE`, `LANGUAGE`, `SPEECH`, `READING`).
-- `Categories` defines integer-to-label mappings (e.g., `Categories.GENDER = {1: "Male", 2: "Female"}`).
-
-When adding or renaming variables, update `data_variables.py` first. Other modules reference it.
-
-### Data flow
-
-1. `data_utils.load_data()` reads `data/rli_data_long.csv` and applies dtypes from `data_variables.py`.
-2. Longitudinal data has 4 timepoints, grouped by `subject_id`. Derived columns use `_GAIN` (change scores) and `_NEXT` (next timepoint values) suffixes.
-3. ML analysis uses GroupKFold cross-validation (grouped by `subject_id`) to prevent data leakage across timepoints for the same subject.
-
-### Module responsibilities
-
-- `ml_utils.py` re-exports the shared library's randomised search, cross-validation reporting and Gaussian-process kernels for existing notebooks.
-- `stats_utils.py` provides standardisation, descriptive statistics with normality tests, distance correlation matrices, mutual information dissimilarity and hierarchical clustering.
-- `plot_utils.py` provides figure helpers that save to the selected output root.
+`ml_utils.py` exposes shared helpers for existing notebooks. `stats_utils.py` handles standardisation, descriptive statistics and dependence measures. `plot_utils.py` saves figures to the chosen output root. The notebooks use Jupytext (`.ipynb` and `.py:percent`) and include historical Random Forest analyses. Use the current fit pipelines for new results.
 
 ### Gradient-boosting models (`models/`)
 
-Each outcome has a `lrp_rli_gbg_NNN.py` gain model or `lrp_rli_gbl_NNN.py` level model. Concrete `ModelDefinition` subclasses declare class attributes and register in `MODELS` when they set `model_id`. Import the registry through `models.registry`. Shared dataclasses live in `models/common.py`.
+Gain and level models use the `lrp_rli_gbg_NNN.py` and `lrp_rli_gbl_NNN.py` naming patterns. Concrete `ModelDefinition` subclasses register by `model_id`. Import them through `models.registry`. Shared dataclasses live in `models/common.py`.
 
-Predictors come from `Predictors.DEFAULT_GAIN` / `DEFAULT_LEVEL` in `data_variables.py`. Models fit the full default set and deliver rankings; hard feature selection is retired. `variant_of` identifies companions, which `fit_model.py all` skips unless passed `--include-variants`. Model `notes` are saved in `config.json`.
+Use `Predictors.DEFAULT_GAIN` or `DEFAULT_LEVEL` as the starting predictor set. Each fit ranks its predictors together. `variant_of` marks companion models, which `fit_model.py all` includes only with `--include-variants`.
 
-`EstimatorPipeline` owns shared steps. Subclasses override `configure_model()` / `_wrap_estimator()`; `LGBMPipeline` is the default, with log and signed-log target variants. The fit script calls `cfg.pipeline_cls(cfg, run_config).fit()` and writes configuration, metrics and tables under `output/models/{model_id}/`. Full fits add selection diagnostics, SHAP interactions and clustered rankings; `dev` skips these. Reports use `docs/models/{model_id}/index.qmd`, with a parent's template as the variant fallback.
-
-`scripts/tune_model.py` uses Optuna TPE with child-grouped cross-validation and writes `output/tuning/{model_id}/best_params.json`. Applying tuned parameters is a manual, reviewable registry edit.
+`EstimatorPipeline` owns the shared fit steps. Subclasses override `configure_model()` or `_wrap_estimator()`. `LGBMPipeline` is the default. Results go to `output/models/{model_id}/`. The `dev` preset skips extended diagnostics, SHAP interactions and clustered rankings. Reports use `docs/models/{model_id}/index.qmd`, falling back to the parent template for variants. Review `output/tuning/{model_id}/best_params.json` before manually promoting tuned parameters.
 
 ### Statistical models (`statistical_models/`)
 
-Each statistical model declares a `SPEC = ModelSpec(...)` with immutable typed `model_settings`; registered models leave `extra` empty. `from_legacy_extra` adapters support archived configurations. `target_accept` is a separate `ModelSpec` field. `settings_validation.py` rejects non-Boolean values such as `include_group="false"`; `mechanism_design.py` shares cross-field rules between mechanism settings and construction.
+Declare immutable typed `model_settings` on `SPEC = ModelSpec(...)` and keep `extra` empty. `from_legacy_extra` adapters support archived configurations. Set a model-specific `target_accept` on `ModelSpec`. The CLI override takes precedence, then the model default, then the shared-library preset.
 
-Resolve settings before resetting output or loading data. Each family's `resolve_<family>_run_plan()` rejects unknown keys, mixed typed/legacy declarations and inconsistent choices. Settings-only constraints belong here. The plan supplies loader and factory arguments, adjustment terms and diagnostic variables. Primary fits, ITT/joint influence refits and mechanism exact-LOO refits use the same family plan.
+Resolve each family's run plan before loading data or resetting output. Put settings-only constraints in `resolve_<family>_run_plan()` and share construction constraints where needed, as in `mechanism_design.py`. Use `settings_validation.py` to reject values such as `include_group="false"`. Use the same plan for primary fits, ITT/joint influence refits and mechanism exact-LOO refits. Save `resolved_run_plan` in `config.json` and write `model_recipe.md` with the question, rows, likelihood, terms and checks. Record both declared and active settings when the data remove a term.
 
-Persist the declaration as `resolved_run_plan` in `config.json` and explain the question, rows, likelihood, terms and checks in `model_recipe.md`. Preserve both declared and active settings when data remove terms, such as treatment interactions in a treated-only gain model. Mediation settings live in `mediation_settings.py`; `mediation.py` owns the g-formula algorithms.
+`definitions.KINDS` lists the families and `definitions.MODEL_REGISTRY` supplies the registered specifications. Derive family lookups from `family_registry.py`. Each model's `fit(config)` imports its owning pipeline directly. Mediation shares one pipeline module, with settings in `mediation_settings.py` and g-formula algorithms in `mediation.py`.
 
-`definitions.KINDS` lists the families. `family_registry.py` maps each kind to its settings, resolver, pipeline entry points and findings builder; derive other lookups from it. Each model's `fit(config)` imports its owning `pipelines/` module directly. Mediation shares one pipeline module for its three entry points. Use `docs/models/README.md` and `definitions.MODEL_REGISTRY` for current model IDs.
+Keep model construction in `factories/` and orchestration in `pipelines/`. Use ITT as the reference. The tests in `tests/statistical_models/test_pipeline_boundaries.py` enforce these boundaries.
 
-Keep construction in `factories/`, orchestration in `pipelines/` and shared operations below them:
+- Family factories depend on `factories/base.py`. Preserve package exports for compatibility.
+- Run primary fits through `stages.run_primary_fit()` and `PrimaryFitPlan`. Declare power-scaling timing and hooks in the plan, including `psense_timing="after_trace"` and `after_trace_audit` where needed. Preserve family-specific order and record executed stages in `ctx.lifecycle_stages`.
+- Sample secondary and sensitivity fits through `subfits.run_subfit()`. Its `SubfitResult` records convergence, sampling settings, fitted-data identity, trace and structured failure. Pipelines must delegate sampling to these shared entry points.
+- Put posterior operations in `posteriors.py`, calculations in `summaries/` and findings prose in `findings/`. `key_findings.py` assembles the output. Preserve compatibility imports in `estimands.py` and `reporting.py`. `predictive_checks.py` handles prior pushforwards and predictive coverage.
+- `convergence.py` owns the sampling gate. `release/` checks inputs, computation, artefacts and robustness in order before findings are generated. Use `release.evaluate_publication` to re-evaluate stored fits.
 
-- Family factories depend on `factories/base.py`, not on other families. Package exports remain compatibility paths.
-- `stages.py` owns `PrimaryFitPlan` and `run_primary_fit`: prior prediction, sampling/LOO, summary diagnostics, posterior prediction, convergence and extended diagnostics, then trace persistence. Declare power-scaling timing and family hooks in the plan, including `psense_timing="after_trace"` and `after_trace_audit` where needed. Preserve family-specific ordering and record executed stages in `ctx.lifecycle_stages`.
-- `subfits.py` owns secondary and sensitivity sampling through `run_subfit`. `SubfitResult` records the trace, convergence, fitted-data identity, sampling settings, saved trace path and structured failure. Do not call `pm.sample` inside `pipelines/`.
-- `runtime.py` supplies `StageHooks` and `require_spec`; `artifacts.py`, `publication.py` and the prior/predictive/figure modules write outputs. `adjustment.py` records fitted adjustment terms; `run_metadata.py` records fit identities and reuse requirements.
-- `posteriors.py`, `summaries/` and `findings/` own posterior helpers, family calculations and findings prose. `key_findings.py` assembles and writes the findings. `estimands.py` and `reporting.py` retain compatibility imports. `predictive_checks.py` handles prior pushforwards and predictive coverage; `lcf_inference.py` / `lcf_summaries.py` hold correlated-factor algorithms.
-- `convergence.py` owns the sampling gate. `release/` combines input, computation, artefact and robustness checks into the publication decision.
+Record a `PriorDescriptor` for every free random variable at construction, with its constructor, role, rationale, panel and provenance. Use `to_pymc(role=..., rationale=...)` to override named-prior roles and `priors.declare` for inline priors. `priors.EXTERNAL_PRIORS` describes the shared HSGP variables. Missing descriptors stop the fit.
 
-`tests/statistical_models/test_pipeline_boundaries.py` enforces these boundaries. ITT is the reference implementation. Read `METHODS.md` and the model catalogue (`docs/models/README.md`) before changing a family's scientific specification. `METHODS.md` governs the estimands, causal qualifications, missingness, floor outcomes, timing, mediation integration and prediction targets. Use each family's declared score link and reference population when computing summaries. A child random intercept does not identify a causal skill effect. Read the registered companion comparisons before interpreting link, covariance, prior or period sensitivities.
+For every registered `outcome_symbol="B"`, follow the guessing-floor pairing or dated-exemption policy in `METHODS.md`. For `joint`, `joint_mechanism` and `historical_joint`, declare every child-level latent variable integrated by `new_child_predictive.py`. Follow the methods for new-child PSIS and grouped K-fold checks. Record K-fold refits as `cross_validation` subfits through `new_child_kfold.py`. Use `--reuse-trace` to re-score compatible saved folds.
 
-**Phoneme blending.** Every registered `outcome_symbol="B"` fit requires its guessing-floor companion or a dated exemption. An unregistered family pairing fails closed. Both fits must pass their required checks, have matching resolved plans apart from the link and pairing fields, and match their current specifications. ITT uses a trace-backed content-addressed archive; the other seven paired families use stored-artefact checks. Source commit, dirty flag and environment lock are recorded but need not match across the pair. The concurrent comparison uses its marginals table; mediation uses its `total` row and applies the link to the outcome, not the mediator. Treated-only and moderation gain variants have recorded exemptions. See the scope decision (`notes/202608242000-blending-guessing-floor-scope-608.md`), binding amendment (`notes/202608252100-blending-pair-binding-608-decision-2.md`) and gain exemptions (`notes/202608251100-gain-blending-guessing-floor-596.md`).
+### Fit artefacts and reports
 
-Bounded-score models commonly use a Beta-Binomial likelihood with a logit predictor; floor models and other families have different likelihoods. Shared priors live in `priors.py`, HSGP helpers in `hsgp.py` and the g-formula in `mediation.py`.
+Statistical fits write to `output/statistical_models/models/{model_id}-{config}/`. Preserve the prior, prior-predictive and log-prior groups in `trace.nc`. Compare persisted `reuse_contract` fields when checking compatibility and retain duplicated top-level fields for existing consumers. `run_metadata.py` records fit identity and reuse requirements.
 
-Record a `PriorDescriptor` when each free random variable is built, including its constructor, role, rationale, panel and provenance. Named constructors use `to_pymc(role=..., rationale=...)` for role overrides; inline priors use `priors.declare`. `priors.EXTERNAL_PRIORS` describes the HSGP variables created by the shared library. Missing descriptors stop the fit; never infer a prior's identity or role from its variable name.
+Write pipeline tables through `artifacts.save_table` so `artifact_manifest.json` can reconcile writes and skips. Record secondary fits in `subfit_provenance.csv`. Use `scripts/regenerate_key_findings.py` and `scripts/regenerate_psense.py` to rebuild their outputs from saved fits.
 
-Fits write under `output/statistical_models/models/{model_id}-{config}/`:
+Check `release_decision.json`, `diagnostics_summary.json` and the required companion and sensitivity evidence before reporting a result. Follow `METHODS.md` for the fitted population, direction, assumptions, median, inner 50% and outer 89% equal-tailed credible intervals and named tail probability. Read boosting importance with SHAP direction and held-out performance.
 
-- `trace.nc` retains the prior, prior-predictive and log-prior groups. Sampling uses NUTS through `nutpie`; PSIS-LOO availability and holdout units depend on the family.
-- `config.json` records fit metadata and the versioned `reuse_contract`. Compatibility checks must compare persisted fields. Keep the duplicated top-level fields for existing consumers.
-- `diagnostics_summary.json` records convergence. `ppc_summary.csv` gives coverage of 50%/90% prediction ranges for observations or floor-rule group cells. Prior tables/panels, power-scaling summaries, diagnostic plots and family-specific tables supply the supporting evidence. A tick in `psense_summary.csv` means an unflagged parameter.
-- Write pipeline tables through `artifacts.save_table`. `artifact_manifest.json` reconciles recorded writes and skips with a directory scan; unrecorded files appear as `untracked`.
-- `release_decision.json` records the ordered decision (`inputs` → `computation` → `artifacts` → `robustness`) before `key_findings.json` is generated. `release.evaluate_publication` can re-evaluate stored fits. Failed gates suppress scientific tables and figures while retaining diagnostic material.
-- `subfit_provenance.csv` records each secondary fit's convergence, scanned variables, row counts and data digest, sampling settings and saved trace. Standalone influence and prior-sensitivity sweep tools retain their own provenance conventions.
-
-`scripts/regenerate_key_findings.py` and `scripts/regenerate_psense.py` rebuild their respective artefacts from saved fits without resampling.
-
-The `joint`, `joint_mechanism` and `historical_joint` families declare prediction for a new child in a replicate cohort. `new_child_predictive.py` integrates child-level latent variables over their population distribution. A child-indexed free variable omitted from that declaration fails the fit. Require finite, complete diagnostics and validation schema version 3. Withhold the estimate if Pareto-k exceeds `good_k` in the full or either split batch, or if the split-score stability check exceeds the ELPD standard error. The maximum per-draw likelihood discrepancy is a reported diagnostic without an ELPD threshold. These checks do not bound integration error. See `notes/20260923-statistical-review-corrections.md`. The alternative is grouped child-level K-fold refitting through `new_child_kfold.py`, recorded as `cross_validation` sub-fits. Publish the matching `new_child_loo` / `new_child_pareto_k` / `new_child_pit` or `new_child_kfold` tables and figures. Retain and label conditional leave-one-cell-out LOO-PIT plots separately. See `notes/202609011600-joint-new-child-prediction-target-626.md` for the decision.
-
-New-child K-fold validation also requires finite scores, complete child coverage, converged folds and independent latent-integration batch checks under validation schema version 1. Withhold legacy tables without that evidence. The default total latent-draw budget grows from 64 to at most 512 per posterior draw; batches must agree within 0.1 log-score units per child and 1.0 for the study total, with the total tolerance divided over folds. These are stability tolerances, separate from the between-child score standard error, and do not bound integration error. Re-score compatible saved fold traces through `--reuse-trace`. See `notes/20261004-statistical-review-corrections.md`.
-
-Each report template contains a title, model-specific prose and shared includes. Its HTML front matter uses `theme: [theme/dse.scss, theme/project.scss]` and `html-math-method: mathml`. The unmodified shared DSE theme sets web fonts from DSE's CDN and uses installed Noto Sans Math, or the browser's maths font, for MathML. The project layer keeps long equations within a scrolling box. Both model report steps copy these theme files beside the report. The book uses the same layers and loads its PDF fonts from `docs/fonts/` through LuaLaTeX, including Noto Sans Mono for code. `docs/theme/design-tokens.pin.json` records the upstream release and hashes; `uv run python scripts/check_design_token_pin.py` checks the copied theme, fonts and licences offline. Change shared tokens upstream, then update the copies and pin together. Keep this order: `_header` → `_setup` → `_gate_badge` → `_key_findings` → collapsed `_reading_guide` → model prose → `_priors` → `_prior_predictive` → family results → collapsed `_technical` (convergence and diagnostics) → `_footer`. `scripts/restructure_statistical_reports.py` validates the order. Shared partials in `docs/models/_partials/` read `config.json` and `measures`; copy them beside the report at fit time so includes resolve.
-
-Fit with `uv run python scripts/fit_statistical_model.py {model_id|all} --config dev|test|rep-lite|reporting [--render] [--target-accept X]`. The filename-derived `LazyModel` map imports only selected models. Sampling presets come from `dse_research_utils`; target-acceptance precedence is command override, model default, then preset, without mutating shared sampling code. `rep-lite` uses 4 chains × 4000 draws and `reporting` uses 6 × 6000, both with preset `target_accept=0.95`. Check attained ESS; a draw count does not guarantee a pass. `scripts/compare_statistical_models.py` writes comparisons under `output/statistical_models/comparison/`.
-
-## Notebooks
-
-Notebooks in `notebooks/` use **Jupytext** (synced `.ipynb` and `.py:percent` formats). Edit either format; Jupytext keeps them in sync. Some notebooks predate the pipeline refactor and retain Random Forest analyses. Read them as historical exploratory work. Use the current fit pipelines and `METHODS.md` for analysis and interpretation.
-
-Notebooks reference a shared external package (`dse_research_utils`) for environment setup and metadata.
+Use this order in statistical reports. `_header` → `_setup` → `_gate_badge` → `_key_findings` → collapsed `_reading_guide` → model prose → `_priors` → `_prior_predictive` → family results → collapsed `_technical` → `_footer`. Validate with `scripts/restructure_statistical_reports.py`. Copy the shared partials and theme beside each fitted report so includes resolve. Keep `theme: [theme/dse.scss, theme/project.scss]` and `html-math-method: mathml` in model report front matter. The Quarto book uses the same theme layers and freezes computational outputs.
 
 ## Conventions
 
-- All source files include SPDX license headers: `# SPDX-License-Identifier: AGPL-3.0-or-later`
-- Fits, and scripts that redraw fit figures, apply the full house plot style with `figure_io.use_house_style()`, which `init_plotting()` calls. Standalone scripts that lay out their own figures call `figure_io.use_house_fonts()`. Both take `font.family` from the shared style's `default_font_families()`, which lists only installed fonts, so that symbols missing from Noto Sans, such as → and ≈, fall back to Noto Sans Math or DejaVu Sans rather than print as empty boxes. Do not name Noto Sans in `font.family`: where it is absent, including CI, matplotlib logs a warning for every text element.
-- Spell checking uses British English (`en-GB`) configured in `.cspell.config.yaml` with a custom allow list at `config/spellcheck/allow-en.txt`.
-- The Quarto report (`docs/report/`) uses `execute: freeze: true` — computational output is cached, not re-run on render.
-- Hatch builds the package; `src/language_reading_predictors/__init__.py` supplies the version. `uv run mypy` checks the whole package under strict flags. Keep exemptions in the single `pyproject.toml` list; `tests/test_type_coverage.py` rejects newly failing modules and exemptions that have become unnecessary.
-
-## Interpreting and reporting results
-
-Read `METHODS.md` before writing findings. State the direction, uncertainty, named quantity, fitted population and interpretation limits.
-
-- For boosting, read SHAP direction with permutation importance and held-out performance. A ranking alone does not describe a relationship or identify a causal effect.
-- For Bayesian results, check the complete publication decision before interpretation. A clean sampling pass requires R-hat ≤ 1.01, bulk and tail ESS ≥ 400, BFMI ≥ 0.3 and zero divergences. The trace- and estimand-specific qualification policy in `METHODS.md` is the only exception. A low divergence percentage is insufficient. The policy excludes causal/model-of-record, mediation, floor/survival, nonlinear-shape, dose-heterogeneity, horseshoe-ranking, covariance and latent-structure results.
-- Report the median, inner 50% and outer 89% equal-tailed credible intervals, and the named quantity's tail probability. Do not report p-values. Use each model's sign convention and state the assumptions needed for a causal reading. Skill couplings and mediator-to-outcome terms remain adjusted associations.
-- Write notes, issues and PRs for a science reader who knows frequentist statistics but may be new to Bayesian methods. Explain intervals in plain words, verify citations and include DOIs where available. Record decisions a future reader might question in a dated `notes/` note.
+- Start source files with `# SPDX-License-Identifier: AGPL-3.0-or-later`.
+- Apply `figure_io.use_house_style()` for fit figures and redraws. Standalone scripts with their own layout use `figure_io.use_house_fonts()`. Use the shared installed-font fallback list so maths and symbols render on every host.
+- Run `uv run mypy` for package-wide type checking. Keep temporary exemptions in the single `pyproject.toml` list checked by `tests/test_type_coverage.py`.
+- Write in British English and keep each Markdown paragraph on one source line. Prettier preserves prose wrapping.
+- Write notes, issues and PRs for science readers who may be new to Bayesian statistics. Explain intervals in plain words, verify references, include available DOIs and record substantive decisions in dated notes.
 
 ## AI-authored content labelling
 
-Label AI-drafted or substantially edited prose at the top, before the substantive text. Name the actual tool and model. This covers documents, notes, PRs, issues, review comments, release notes and discussion posts. Keep labels added by other tools.
+Label AI-drafted or substantially edited prose before the substantive text. Name the actual tool and model, and preserve existing labels. This applies to documentation, notes, PRs, issues, review comments, release notes and discussion posts.
 
-Use a GitHub alert for Markdown, PRs, issues and comments:
+For Markdown, use a GitHub alert:
 
 ```markdown
 > [!NOTE]
 > Drafted by a LLM-based AI tool (<tool>/<model>).
 ```
 
-Use a Quarto callout in `.qmd` files; GitHub alerts render there as plain blockquotes:
+For Quarto, use a callout:
 
 ```markdown
 ::: {.callout-note}
@@ -230,31 +127,20 @@ Drafted by a LLM-based AI tool (<tool>/<model>).
 
 For plain text, use `Note: Drafted by a LLM-based AI tool (<tool>/<model>).`
 
-## Commit messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(optional scope): <imperative summary>`. Put detail, rationale and closing issue references (`Closes #123`) in the body or PR description. Common types are `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci` and `chore`.
-
-## Writing Markdown
-
-Write each prose paragraph on one continuous line and let the renderer wrap it. Avoid fixed-column wrapping and stray blank lines, including in PR and issue text. Prettier uses `proseWrap: "preserve"` and will not repair hard-wrapped paragraphs.
-
 ## Pre-commit checks
 
-Before creating a commit or opening a pull request, all of the following must pass:
+Stage new Markdown before the formatting check, which selects tracked files. Before committing or opening a PR, run all three checks:
 
 ```bash
-uv run ruff check src/  # Python lint
-pnpm run format:check   # Markdown formatting
-pnpm run spellcheck     # Markdown + Quarto spelling (British English, en-GB)
+uv run ruff check src/ scripts/
+pnpm run format:check
+pnpm run spellcheck
 ```
 
-Fix Ruff findings; do not silence rules or add blanket `noqa` pragmas without justification.
+Fix lint findings without blanket suppressions. Correct spelling errors and add valid missing terms to `config/spellcheck/allow-en.txt`. Resolve tooling problems and run the checks in this working tree. Keep hooks and CI enabled.
 
-Add valid terms missing from CSpell's dictionary to `config/spellcheck/allow-en.txt`. Correct actual typos; do not hide them in the allow list.
-
-Do not bypass checks with `--no-verify`, skipped CI or another working tree. Resolve missing tools or environment problems before proceeding.
+Use Conventional Commits (`<type>(optional scope): <imperative summary>`). Put the rationale and any closing issue reference (`Closes #123`) in the commit body or PR description.
 
 ## Licensing
 
-- **Code**: AGPL-3.0
-- **Documentation and data**: CC BY 4.0
+Code is AGPL-3.0-or-later. Documentation and data are CC BY 4.0.
