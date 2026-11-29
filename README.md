@@ -67,9 +67,11 @@ Install [Quarto](https://quarto.org/docs/get-started/). Add `--render` to a fit 
 
 We welcome collaborators to develop models, interpret findings, contribute data and explore further datasets or methods. Read the [contributor instructions](AGENTS.md) for code ownership, documentation conventions and pre-commit checks.
 
-Install the Node.js version in `.nvmrc` and the [pnpm](https://pnpm.io/installation) version pinned by `packageManager` in `package.json`:
+Use [fnm](https://github.com/Schniz/fnm) for the Node.js version in `.nvmrc` and install [pnpm](https://pnpm.io/installation). `packageManager` in `package.json` pins pnpm.
 
 ```bash
+fnm install
+fnm use
 pnpm install --frozen-lockfile
 uv run pytest
 ```
