@@ -12,7 +12,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Iterator
+from collections.abc import Generator
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +51,7 @@ def current_run_options() -> StatisticalRunOptions:
 @contextmanager
 def use_run_options(
     options: StatisticalRunOptions,
-) -> Iterator[StatisticalRunOptions]:
+) -> Generator[StatisticalRunOptions]:
     """Scope ``options`` to one model call and restore the previous value."""
 
     token = _CURRENT_OPTIONS.set(options)

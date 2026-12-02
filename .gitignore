@@ -118,7 +118,7 @@ Release/
 !src/language_reading_predictors/statistical_models/release/
 
 # VS Code
-.vscode/
+.vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
 !.vscode/launch.json
@@ -163,5 +163,3 @@ Desktop.ini
 # Keep .claude local (settings, state) but track shared skills.
 /.claude/*
 !/.claude/skills/
-.mypy_cache_coverage/
-.mypy_coverage_probe.ini

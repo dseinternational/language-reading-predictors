@@ -254,8 +254,8 @@ def named_prior(key: str, *, role: str, panel: str | None = None):
                 panel=key if panel is None else panel,
             )
 
-        build.prior_key = key  # type: ignore[attr-defined]
-        build.prior_role = role  # type: ignore[attr-defined]
+        build.prior_key = key  # ty: ignore[missing-attribute]
+        build.prior_role = role  # ty: ignore[missing-attribute]
         return build
 
     return wrap

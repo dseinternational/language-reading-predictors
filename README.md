@@ -9,6 +9,8 @@
 
 > [!NOTE]
 > Font requirements added by a LLM-based AI tool (Claude Code/Opus 5.5).
+>
+> Type-checking and editor setup added by a LLM-based AI tool (Claude Code/Opus 5.5).
 
 # Predictors of progress in language and reading skills for children with Down syndrome
 
@@ -75,6 +77,8 @@ fnm use
 pnpm install --frozen-lockfile
 uv run pytest
 ```
+
+Check types with `uv run ty check`, which CI also runs. [ty](https://docs.astral.sh/ty/) reads its settings and exemptions from `pyproject.toml`. In VS Code, install the recommended ty and Ruff extensions. The workspace settings run ty from `.venv` as the language server, so the editor reports the same problems as CI.
 
 ## License
 

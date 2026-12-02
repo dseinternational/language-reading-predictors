@@ -17,7 +17,8 @@ import json
 import os
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Iterator, Sequence
+from collections.abc import Generator
+from typing import Any, Sequence
 
 import pandas as pd
 from rich import print as rprint
@@ -200,7 +201,7 @@ def guard_optional(
     filename: str | None = None,
     kind: str = "figure",
     verb: str = "skipped",
-) -> Iterator[None]:
+) -> Generator[None]:
     """Warn-and-continue guard for optional artefacts, recording any skip.
 
     Catch ``Exception``, print ``{label} {verb}`` with the error, and record its

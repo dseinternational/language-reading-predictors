@@ -26,6 +26,15 @@ from language_reading_predictors.statistical_models import priors as _priors
 from language_reading_predictors.statistical_models.hsgp_migration import HSGP_BASIS_VERSION
 
 
+def _mark_basis_version() -> None:
+    """Tag the current model with the HSGP basis version that ``run_metadata`` reads.
+
+    ``pm.Model`` declares no such attribute, so it is set dynamically, matching the
+    ``getattr`` that reads it.
+    """
+    setattr(pm.modelcontext(None), "_lrp_hsgp_basis_version", HSGP_BASIS_VERSION)
+
+
 def build_hsgp_1d(
     name: str,
     X: np.ndarray,
@@ -50,7 +59,7 @@ def build_hsgp_1d(
         lengthscale_prior=lengthscale_prior or _priors.ell_prior(),
         ls_range=ls_range,
     )
-    pm.modelcontext(None)._lrp_hsgp_basis_version = HSGP_BASIS_VERSION
+    _mark_basis_version()
     return curve
 
 
@@ -78,5 +87,5 @@ def build_tau_modifier(
         lengthscale_prior=lengthscale_prior or _priors.ell_prior(),
         ls_range=ls_range,
     )
-    pm.modelcontext(None)._lrp_hsgp_basis_version = HSGP_BASIS_VERSION
+    _mark_basis_version()
     return curve

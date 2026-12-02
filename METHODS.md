@@ -22,6 +22,8 @@
 > Available-case modified ITT terminology updated by a LLM-based AI tool (Codex/GPT-5).
 >
 > Assessment-interval wording updated by a LLM-based AI tool (Claude Code/Opus 5).
+>
+> Type-checking wording updated by a LLM-based AI tool (Claude Code/Opus 5.5).
 
 # Methods
 
@@ -54,7 +56,7 @@ We use two processes for exploring predictors of language and reading outcomes:
 
 The family uses this plan for loader arguments, adjustment terms, factory arguments and diagnostic variables. ITT also uses it for analysis-set audits, predictive calibration, influence refits and metadata. Each fit saves `resolved_run_plan` in `config.json` and writes `model_recipe.md`, an introductory account of the question, rows, likelihood, treatment contrast, non-causal terms and checks. See [the architecture guide](AGENTS.md#statistical-models-statistical_models) for module ownership.
 
-**Replication gates and publication transaction.** Every fit writes to a hidden same-filesystem staging directory. The final report stage promotes that complete directory to `output/statistical_models/models/{model_id}-{config}/`; a failed refit leaves the previous successful publication intact rather than deleting it or mixing old and partial artefacts. Each published directory includes `environment-lock.json`, a deterministic snapshot of the resolved `uv.lock` digest, every installed Python distribution version and direct-install source metadata, referenced by filename and SHA-256 digest from `config.json`. CI runs a fixed-seed real PyMC/nutpie posterior-sampling smoke test, a whole-package mypy check with explicit temporary exemptions, and a registry-derived documentation-count check in addition to the deterministic unit tests.
+**Replication gates and publication transaction.** Every fit writes to a hidden same-filesystem staging directory. The final report stage promotes that complete directory to `output/statistical_models/models/{model_id}-{config}/`; a failed refit leaves the previous successful publication intact rather than deleting it or mixing old and partial artefacts. Each published directory includes `environment-lock.json`, a deterministic snapshot of the resolved `uv.lock` digest, every installed Python distribution version and direct-install source metadata, referenced by filename and SHA-256 digest from `config.json`. CI runs a fixed-seed real PyMC/nutpie posterior-sampling smoke test, a whole-package ty type check and Ruff annotation check with explicit temporary exemptions, and a registry-derived documentation-count check in addition to the deterministic unit tests.
 
 **Execution and release.** Family code chooses the rows, equation and summaries. Models import their owning `pipelines/` entry point directly; the CLI imports only selected models. `stages.py` supplies shared execution, and `subfits.py` samples secondary and sensitivity fits and records their convergence, fitted rows and settings in `subfit_provenance.csv`.
 

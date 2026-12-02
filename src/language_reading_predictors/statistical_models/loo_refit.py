@@ -257,11 +257,12 @@ class MechanismSamplingWrapper(SamplingWrapper):
                 + "); the exact density it would contribute is not trustworthy"
             )
 
-    def get_inference_data(self, fit: Any) -> Any:
-        return fit
+    # Parameter names follow ``SamplingWrapper`` so keyword calls reach the override.
+    def get_inference_data(self, fitted_model: Any) -> Any:
+        return fitted_model
 
-    def log_likelihood__i(self, excluded_observed_data: int, idata__i: Any) -> Any:
-        """Held-out log density of row ``excluded_observed_data`` under the refit.
+    def log_likelihood__i(self, excluded_obs: int, idata__i: Any) -> Any:
+        """Held-out log density of row ``excluded_obs`` under the refit.
 
         Evaluated on the **full** model — the one carrying every fitted row — so the
         held-out point's covariates are present. Its child's random intercept is
@@ -270,7 +271,7 @@ class MechanismSamplingWrapper(SamplingWrapper):
         """
         with self.full_model:
             log_lik = compute_log_likelihood(idata__i, extend_inferencedata=False, progressbar=False)
-        return log_lik[self.obs_var].isel(obs_id=int(excluded_observed_data))
+        return log_lik[self.obs_var].isel(obs_id=int(excluded_obs))
 
 
 def build_mechanism_wrapper(

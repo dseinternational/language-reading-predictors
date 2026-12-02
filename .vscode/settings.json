@@ -1,0 +1,11 @@
+{
+  // ty is the type checker and language server, as in CI (`uv run ty check`).
+  // It reads [tool.ty] in pyproject.toml, so the exemptions match CI too.
+  "python.languageServer": "None",
+  // Run the ty that uv.lock pins in .venv rather than the extension's own copy.
+  "ty.importStrategy": "fromEnvironment",
+  // Report every checked module, as CI does, not only the open files.
+  "ty.diagnosticMode": "workspace",
+  // Ruff reports the lint and annotation rules that CI enforces.
+  "ruff.importStrategy": "fromEnvironment"
+}

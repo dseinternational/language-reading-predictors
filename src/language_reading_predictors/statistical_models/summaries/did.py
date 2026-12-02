@@ -570,8 +570,8 @@ def did_within_child_ppc(
         common = sorted(set(first_rows) & set(second_rows))
         if len(common) < 3:
             continue
-        idx_a = np.asarray([first_rows[i] for i in common])
-        idx_b = np.asarray([second_rows[i] for i in common])
+        idx_a = np.asarray([first_rows[i] for i in common], dtype=np.intp)
+        idx_b = np.asarray([second_rows[i] for i in common], dtype=np.intp)
         change_obs = observed[idx_b] - observed[idx_a]
         change_rep = replicated[idx_b] - replicated[idx_a]
         arms_here = np.asarray([arm_arr[r] for r in idx_a])

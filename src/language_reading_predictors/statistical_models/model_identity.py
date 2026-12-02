@@ -121,7 +121,12 @@ def model_design_identity(model: pm.Model | None) -> dict[str, Any]:
         if model is None:
             raise ValueError("no built model")
         names = sorted(model.named_vars)
-        graph = _graph([model.named_vars[n] for n in names] + list(model.logp(sum=False)))
+        # ``logp(sum=False)`` returns one term per variable; PyMC's annotation also
+        # admits the single summed variable.
+        logp_terms = model.logp(sum=False)
+        if not isinstance(logp_terms, list):
+            logp_terms = [logp_terms]
+        graph = _graph([model.named_vars[n] for n in names] + logp_terms)
         structure = {"graph": graph, "coords": _value(model.coords), "dims": _value(model.named_vars_to_dims)}
         design = {
             n: _value(np.asarray(model.named_vars[n].get_value(borrow=True)))

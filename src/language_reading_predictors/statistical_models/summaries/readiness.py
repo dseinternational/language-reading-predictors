@@ -130,7 +130,8 @@ def _readiness_knee(
     def _q(a: np.ndarray) -> tuple[float, float, float]:
         a = a[np.isfinite(a)]
         if not a.size:
-            return (float("nan"),) * 3
+            nan = float("nan")
+            return (nan, nan, nan)
         return (
             float(np.median(a)),
             float(np.quantile(a, lo)),

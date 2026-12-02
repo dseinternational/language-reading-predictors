@@ -70,8 +70,8 @@ jobs:
       - name: Verify shared theme and font copies offline
         run: uv run python scripts/check_design_token_pin.py
 
-      - name: Type-check specification and reporting boundaries
-        run: uv run python -m mypy
+      - name: Type-check the package
+        run: uv run ty check --output-format github
 
       - name: Run pytest
         run: uv run pytest

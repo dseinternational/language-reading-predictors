@@ -20,11 +20,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "mypy>=2.4.1",
   "pandas-stubs",
   "pytest>=9.2.0",
   "ruff>=0.17.5",
-  "scipy-stubs"
+  "scipy-stubs",
+  "ty>=1.0.0"
 ]
 
 [tool.uv]
@@ -51,7 +51,6 @@ packages = ["src/language_reading_predictors"]
 [tool.pytest.ini_options]
 markers = [
     "real_plan_currency: exercise the real run-plan currency checker, not the stub the module's autouse fixture installs",
-    "slow: runs a whole-package type check; a few seconds each, kept out of the fast inner loop",
 ]
 testpaths = ["tests"]
 addopts = "-q"
@@ -62,121 +61,152 @@ line-length = 120
 src = ["src", "scripts", "tests"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "B905", "RUF012"]
+# ANN0 and ANN2 require annotated parameters and return types, which ty does not check.
+select = ["ANN0", "ANN2", "E4", "E7", "E9", "F", "B905", "RUF012"]
 
-# Check the package under strict typing flags, with explicit temporary exemptions.
-[tool.mypy]
-python_version = "3.14"
-# Check new modules automatically; exemptions are listed below.
-files = ["src/language_reading_predictors"]
-check_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_untyped_defs = true
-follow_imports = "skip"
-ignore_missing_imports = true
-no_implicit_optional = true
-show_error_codes = true
-warn_redundant_casts = true
-warn_unused_ignores = true
+[tool.ruff.lint.flake8-annotations]
+# Accept an __init__ without "-> None" when its parameters are annotated.
+mypy-init-return = true
 
-# These modules still fail strict typing checks. test_type_coverage checks for
+[tool.ruff.lint.per-file-ignores]
+# The annotation rules apply to the package only.
+"!src/language_reading_predictors/**" = ["ANN"]
+# These modules still have unannotated functions. test_type_coverage checks for
 # new failures and for exemptions that have become unnecessary.
-[[tool.mypy.overrides]]
-module = [
-  "language_reading_predictors.data_utils",
-  "language_reading_predictors.model_ids",
-  "language_reading_predictors.models.base_model",
-  "language_reading_predictors.models.base_pipeline",
-  "language_reading_predictors.models.cluster_ranking",
-  "language_reading_predictors.models.common",
-  "language_reading_predictors.models.lgbm_log_pipeline",
-  "language_reading_predictors.models.lgbm_pipeline",
-  "language_reading_predictors.models.lgbm_signed_log_pipeline",
-  "language_reading_predictors.models.permutation",
-  "language_reading_predictors.plot_utils",
-  "language_reading_predictors.statistical_models.adjusted",
-  "language_reading_predictors.statistical_models.adjustment",
-  "language_reading_predictors.statistical_models.arm_overlap",
-  "language_reading_predictors.statistical_models.blending_sensitivity",
-  "language_reading_predictors.statistical_models.concurrent",
-  "language_reading_predictors.statistical_models.context",
-  "language_reading_predictors.statistical_models.corr_factor",
-  "language_reading_predictors.statistical_models.definitions",
-  "language_reading_predictors.statistical_models.diagnostics",
-  "language_reading_predictors.statistical_models.effect_plots",
-  "language_reading_predictors.statistical_models.factories.adjusted",
-  "language_reading_predictors.statistical_models.factories.aligned",
-  "language_reading_predictors.statistical_models.factories.base",
-  "language_reading_predictors.statistical_models.factories.block_exposure",
-  "language_reading_predictors.statistical_models.factories.concurrent",
-  "language_reading_predictors.statistical_models.factories.corr_factor",
-  "language_reading_predictors.statistical_models.factories.did",
-  "language_reading_predictors.statistical_models.factories.dose_response",
-  "language_reading_predictors.statistical_models.factories.gain_factors",
-  "language_reading_predictors.statistical_models.factories.historical",
-  "language_reading_predictors.statistical_models.factories.horseshoe",
-  "language_reading_predictors.statistical_models.factories.itt",
-  "language_reading_predictors.statistical_models.factories.joint",
-  "language_reading_predictors.statistical_models.factories.joint_mechanism",
-  "language_reading_predictors.statistical_models.factories.level_factors",
-  "language_reading_predictors.statistical_models.factories.long_corr_factor",
-  "language_reading_predictors.statistical_models.factories.mechanism",
-  "language_reading_predictors.statistical_models.factories.mediation",
-  "language_reading_predictors.statistical_models.figure_artifacts",
-  "language_reading_predictors.statistical_models.growth",
-  "language_reading_predictors.statistical_models.historical",
-  "language_reading_predictors.statistical_models.horseshoe",
-  "language_reading_predictors.statistical_models.influence",
-  "language_reading_predictors.statistical_models.itt",
-  "language_reading_predictors.statistical_models.itt_missingness",
-  "language_reading_predictors.statistical_models.key_findings",
-  "language_reading_predictors.statistical_models.lcf_summaries",
-  "language_reading_predictors.statistical_models.mechanism",
-  "language_reading_predictors.statistical_models.mechanism_items",
-  "language_reading_predictors.statistical_models.mediation",
-  "language_reading_predictors.statistical_models.mediation_calibration",
-  "language_reading_predictors.statistical_models.pipelines.adjusted",
-  "language_reading_predictors.statistical_models.pipelines.aligned",
-  "language_reading_predictors.statistical_models.pipelines.block_exposure",
-  "language_reading_predictors.statistical_models.pipelines.concurrent",
-  "language_reading_predictors.statistical_models.pipelines.corr_factor",
-  "language_reading_predictors.statistical_models.pipelines.did",
-  "language_reading_predictors.statistical_models.pipelines.dose_response",
-  "language_reading_predictors.statistical_models.pipelines.gain_factors",
-  "language_reading_predictors.statistical_models.pipelines.growth",
-  "language_reading_predictors.statistical_models.pipelines.historical_growth",
-  "language_reading_predictors.statistical_models.pipelines.historical_joint",
-  "language_reading_predictors.statistical_models.pipelines.horseshoe",
-  "language_reading_predictors.statistical_models.pipelines.itt",
-  "language_reading_predictors.statistical_models.pipelines.joint",
-  "language_reading_predictors.statistical_models.pipelines.joint_mechanism",
-  "language_reading_predictors.statistical_models.pipelines.lcsm",
-  "language_reading_predictors.statistical_models.pipelines.level_factors",
-  "language_reading_predictors.statistical_models.pipelines.long_corr_factor",
-  "language_reading_predictors.statistical_models.pipelines.mechanism",
-  "language_reading_predictors.statistical_models.pipelines.mediation",
-  "language_reading_predictors.statistical_models.pipelines.pooled_levels",
-  "language_reading_predictors.statistical_models.pipelines.survival",
-  "language_reading_predictors.statistical_models.pooled_levels",
-  "language_reading_predictors.statistical_models.ppc_artifacts",
-  "language_reading_predictors.statistical_models.ppc_audit",
-  "language_reading_predictors.statistical_models.predicted_scores",
-  "language_reading_predictors.statistical_models.predictive_checks",
-  "language_reading_predictors.statistical_models.preprocessing",
-  "language_reading_predictors.statistical_models.prior_artifacts",
-  "language_reading_predictors.statistical_models.priors",
-  "language_reading_predictors.statistical_models.publication",
-  "language_reading_predictors.statistical_models.release.dependence",
-  "language_reading_predictors.statistical_models.release.family_checks",
-  "language_reading_predictors.statistical_models.release.publication",
-  "language_reading_predictors.statistical_models.release.robustness",
-  "language_reading_predictors.statistical_models.rlm_denominator_sensitivity",
-  "language_reading_predictors.statistical_models.rlm_lcsm_feasibility",
-  "language_reading_predictors.statistical_models.run_metadata",
-  "language_reading_predictors.statistical_models.runtime",
-  "language_reading_predictors.statistical_models.sensitivity",
-  "language_reading_predictors.statistical_models.settings_validation",
-  "language_reading_predictors.statistical_models.survival",
-  "language_reading_predictors.statistical_models.trajectory_plots",
+"src/language_reading_predictors/data_utils.py" = ["ANN"]
+"src/language_reading_predictors/model_ids.py" = ["ANN"]
+"src/language_reading_predictors/models/base_pipeline.py" = ["ANN"]
+"src/language_reading_predictors/models/cluster_ranking.py" = ["ANN"]
+"src/language_reading_predictors/models/common.py" = ["ANN"]
+"src/language_reading_predictors/models/lgbm_log_pipeline.py" = ["ANN"]
+"src/language_reading_predictors/models/lgbm_pipeline.py" = ["ANN"]
+"src/language_reading_predictors/models/lgbm_signed_log_pipeline.py" = ["ANN"]
+"src/language_reading_predictors/plot_utils.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/adjustment.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/arm_overlap.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/context.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/definitions.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/diagnostics.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/adjusted.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/base.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/concurrent.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/corr_factor.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/historical.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/horseshoe.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/factories/mediation.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/figure_artifacts.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/historical.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/influence.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/key_findings.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/mechanism_items.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/mediation.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/adjusted.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/concurrent.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/dose_response.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/growth.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/joint_mechanism.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/lcsm.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/mechanism.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/mediation.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/pooled_levels.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pipelines/survival.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/pooled_levels.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/predictive_checks.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/preprocessing.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/prior_artifacts.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/priors.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/publication.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/run_metadata.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/runtime.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/sensitivity.py" = ["ANN"]
+"src/language_reading_predictors/statistical_models/trajectory_plots.py" = ["ANN"]
+
+# Type-check the whole package with ty, with explicit temporary exemptions.
+[tool.ty.environment]
+python-version = "3.14"
+# Check for every supported host at once, so results do not depend on the host.
+python-platform = "all"
+
+[tool.ty.src]
+# Check new modules automatically; exemptions are listed below.
+include = ["src/language_reading_predictors"]
+
+[tool.ty.terminal]
+# Unused suppressions, redundant casts and deprecated calls fail the check too.
+error-on-warning = true
+
+# These modules still fail ty. test_type_coverage checks for new failures and
+# for exemptions that have become unnecessary.
+[[tool.ty.overrides]]
+include = [
+  "src/language_reading_predictors/model_ids.py",
+  "src/language_reading_predictors/models/base_model.py",
+  "src/language_reading_predictors/models/base_pipeline.py",
+  "src/language_reading_predictors/models/cluster_ranking.py",
+  "src/language_reading_predictors/models/lgbm_pipeline.py",
+  "src/language_reading_predictors/models/permutation.py",
+  "src/language_reading_predictors/plot_utils.py",
+  "src/language_reading_predictors/statistical_models/blending_sensitivity.py",
+  "src/language_reading_predictors/statistical_models/diagnostics.py",
+  "src/language_reading_predictors/statistical_models/factories/adjusted.py",
+  "src/language_reading_predictors/statistical_models/factories/base.py",
+  "src/language_reading_predictors/statistical_models/factories/block_exposure.py",
+  "src/language_reading_predictors/statistical_models/factories/did.py",
+  "src/language_reading_predictors/statistical_models/factories/dose_response.py",
+  "src/language_reading_predictors/statistical_models/factories/gain_factors.py",
+  "src/language_reading_predictors/statistical_models/factories/horseshoe.py",
+  "src/language_reading_predictors/statistical_models/factories/itt.py",
+  "src/language_reading_predictors/statistical_models/factories/joint.py",
+  "src/language_reading_predictors/statistical_models/factories/level_factors.py",
+  "src/language_reading_predictors/statistical_models/factories/mechanism.py",
+  "src/language_reading_predictors/statistical_models/factories/mediation.py",
+  "src/language_reading_predictors/statistical_models/figure_artifacts.py",
+  "src/language_reading_predictors/statistical_models/influence.py",
+  "src/language_reading_predictors/statistical_models/itt.py",
+  "src/language_reading_predictors/statistical_models/itt_missingness.py",
+  "src/language_reading_predictors/statistical_models/key_findings.py",
+  "src/language_reading_predictors/statistical_models/lcf_summaries.py",
+  "src/language_reading_predictors/statistical_models/mediation.py",
+  "src/language_reading_predictors/statistical_models/mediation_calibration.py",
+  "src/language_reading_predictors/statistical_models/pipelines/adjusted.py",
+  "src/language_reading_predictors/statistical_models/pipelines/aligned.py",
+  "src/language_reading_predictors/statistical_models/pipelines/block_exposure.py",
+  "src/language_reading_predictors/statistical_models/pipelines/concurrent.py",
+  "src/language_reading_predictors/statistical_models/pipelines/corr_factor.py",
+  "src/language_reading_predictors/statistical_models/pipelines/did.py",
+  "src/language_reading_predictors/statistical_models/pipelines/dose_response.py",
+  "src/language_reading_predictors/statistical_models/pipelines/gain_factors.py",
+  "src/language_reading_predictors/statistical_models/pipelines/growth.py",
+  "src/language_reading_predictors/statistical_models/pipelines/historical_growth.py",
+  "src/language_reading_predictors/statistical_models/pipelines/historical_joint.py",
+  "src/language_reading_predictors/statistical_models/pipelines/horseshoe.py",
+  "src/language_reading_predictors/statistical_models/pipelines/itt.py",
+  "src/language_reading_predictors/statistical_models/pipelines/joint.py",
+  "src/language_reading_predictors/statistical_models/pipelines/joint_mechanism.py",
+  "src/language_reading_predictors/statistical_models/pipelines/lcsm.py",
+  "src/language_reading_predictors/statistical_models/pipelines/level_factors.py",
+  "src/language_reading_predictors/statistical_models/pipelines/long_corr_factor.py",
+  "src/language_reading_predictors/statistical_models/pipelines/mechanism.py",
+  "src/language_reading_predictors/statistical_models/pipelines/mediation.py",
+  "src/language_reading_predictors/statistical_models/pipelines/pooled_levels.py",
+  "src/language_reading_predictors/statistical_models/pipelines/survival.py",
+  "src/language_reading_predictors/statistical_models/pooled_levels.py",
+  "src/language_reading_predictors/statistical_models/ppc_artifacts.py",
+  "src/language_reading_predictors/statistical_models/predicted_scores.py",
+  "src/language_reading_predictors/statistical_models/predictive_checks.py",
+  "src/language_reading_predictors/statistical_models/preprocessing.py",
+  "src/language_reading_predictors/statistical_models/prior_artifacts.py",
+  "src/language_reading_predictors/statistical_models/priors.py",
+  "src/language_reading_predictors/statistical_models/release/dependence.py",
+  "src/language_reading_predictors/statistical_models/release/family_checks.py",
+  "src/language_reading_predictors/statistical_models/release/publication.py",
+  "src/language_reading_predictors/statistical_models/release/robustness.py",
+  "src/language_reading_predictors/statistical_models/rlm_denominator_sensitivity.py",
+  "src/language_reading_predictors/statistical_models/rlm_lcsm_feasibility.py",
+  "src/language_reading_predictors/statistical_models/run_metadata.py",
+  "src/language_reading_predictors/statistical_models/sensitivity.py",
+  "src/language_reading_predictors/statistical_models/settings_validation.py",
+  "src/language_reading_predictors/statistical_models/survival.py",
+  "src/language_reading_predictors/statistical_models/trajectory_plots.py",
 ]
-ignore_errors = true
+rules = { all = "ignore" }

@@ -30,10 +30,11 @@ call time so it stays configurable (and monkeypatchable in tests).
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import dse_research_utils.plot.io as plot_io
 import matplotlib as mpl
+from matplotlib.typing import RcKeyType
 from dse_research_utils.plot.styles import (
     DEFAULT_STYLE_DICT,
     DPI_FILE,
@@ -69,7 +70,9 @@ def use_house_fonts() -> None:
     than drawing as empty boxes (#693). The list names only installed fonts, so a
     machine without the Noto fonts does not log a lookup failure per text element.
     """
-    mpl.rcParams.update(HOUSE_FONT_RCPARAMS)
+    # Matplotlib types rc keys as a closed set of literals; these keys come from
+    # the shared style, so they are valid rc keys.
+    mpl.rcParams.update(cast(dict[RcKeyType, Any], HOUSE_FONT_RCPARAMS))
     mpl.rcParams["font.family"] = default_font_families()
 
 

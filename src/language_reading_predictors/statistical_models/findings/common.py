@@ -390,7 +390,7 @@ def _kf_strongest_factor(output_dir: str | Path, *, exclude_roles: tuple[str, ..
     rows = rows[np.isfinite(probs)]
     if rows.empty:
         return None
-    top = rows.loc[(pd.to_numeric(rows["prob_positive"]) - 0.5).abs().idxmax()]
+    top = rows.iloc[int((pd.to_numeric(rows["prob_positive"]) - 0.5).abs().to_numpy().argmax())]
     label = _KF_FACTOR_LABELS[str(top["term"])]
     p = float(top["prob_positive"])
     fav = favoured_direction(p)

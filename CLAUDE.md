@@ -31,6 +31,8 @@
 > Font requirements updated by a LLM-based AI tool (Claude Code/Opus 5.5).
 >
 > Windows Numba workaround added by a LLM-based AI tool (Claude Code/Opus 5.5).
+>
+> Type checking moved to ty by a LLM-based AI tool (Claude Code/Opus 5.5).
 
 # Contributor instructions
 
@@ -102,7 +104,7 @@ Use this order in statistical reports. `_header` → `_setup` → `_gate_badge` 
 
 - Start source files with `# SPDX-License-Identifier: AGPL-3.0-or-later`.
 - Apply `figure_io.use_house_style()` for fit figures and redraws. Standalone scripts with their own layout use `figure_io.use_house_fonts()`. Use the shared installed-font fallback list so maths and symbols render on every host.
-- Run `uv run mypy` for package-wide type checking. Keep temporary exemptions in the single `pyproject.toml` list checked by `tests/test_type_coverage.py`.
+- Run `uv run ty check` for package-wide type checking. Ruff's `ANN` rules require annotated function signatures in the package. Keep temporary exemptions in the `[[tool.ty.overrides]]` list and the Ruff `ANN` per-file ignores in `pyproject.toml`, which `tests/test_type_coverage.py` checks. The shared VS Code settings run the same ty as the editor's language server.
 - Write in British English and keep each Markdown paragraph on one source line. Prettier preserves prose wrapping.
 - Write notes, issues and PRs for science readers who may be new to Bayesian statistics. Explain intervals in plain words, verify references, include available DOIs and record substantive decisions in dated notes.
 
