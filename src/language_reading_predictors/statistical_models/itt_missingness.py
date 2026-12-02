@@ -542,7 +542,7 @@ def build_screening_w_model(
 
     return BuiltModel(
         model=model,
-        prepared=data,  # type: ignore[arg-type]
+        prepared=data,
         payload=ScreeningWordReadingPayload(
             source_sha256=data.data_sha256,
             target_n=RANDOMISED_N,

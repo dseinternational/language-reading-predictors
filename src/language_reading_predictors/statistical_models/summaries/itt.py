@@ -160,7 +160,7 @@ def tau_summary_itt(
     moderators: Sequence[tuple[str, np.ndarray]] | None = None,
     row_mask: np.ndarray | None = None,
     score_mean_link: ScoreMeanLink = "logit",
-) -> dict[str, float]:
+) -> dict[str, float | str]:
     """Summarise the treatment effect ``tau`` on both scales for an ITT model.
 
     The central estimate on each scale is the posterior **median** (``*_median``) —
@@ -277,7 +277,7 @@ def tau_summary_offfloor(
     *,
     ci_prob: float,
     G: np.ndarray,
-) -> dict[str, float]:
+) -> dict[str, float | str]:
     """Summarise the post-hoc binary off-floor exploratory effect (#119/#341).
 
     For the ``bernoulli_offfloor`` model, ``expit(eta)`` is ``Pr(post > 0 at t2)``.

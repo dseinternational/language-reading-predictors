@@ -538,7 +538,8 @@ def run_new_child_validation(ctx: StatisticalFitContext, plan: NewChildPlan) -> 
                 child_ll += _aggregate_to_child(np.asarray(cell_ll.values, dtype=float), maps[node], n_children)
             running = child_ll if running is None else np.logaddexp(running, child_ll)
             half = index % 2
-            halves[half] = child_ll if halves[half] is None else np.logaddexp(halves[half], child_ll)
+            previous = halves[half]
+            halves[half] = child_ll if previous is None else np.logaddexp(previous, child_ll)
             half_counts[half] += 1
 
     if running is None:  # pragma: no cover - n_latent_draws >= 2 is validated on the plan

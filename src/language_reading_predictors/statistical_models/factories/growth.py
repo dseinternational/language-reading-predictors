@@ -19,6 +19,7 @@ from language_reading_predictors.statistical_models.preprocessing import (
 )
 from language_reading_predictors.statistical_models.factories.base import (
     BuiltModel,
+    _tensor_data,
 )
 from language_reading_predictors.statistical_models.invariants import (
     require_value,
@@ -158,9 +159,9 @@ def build_growth_model(
     from dse_research_utils.math.constants import EPSILON  # local import
 
     with pm.Model(coords=coords) as model:
-        age = pm.Data("age_std", panel.age_std, dims=("child", "wave"))
+        age = _tensor_data("age_std", panel.age_std, dims=("child", "wave"))
         baseline_name = "blocks_std" if not adjust_for_group else "baseline_std"
-        blocks = pm.Data(baseline_name, zb, dims="child")
+        blocks = _tensor_data(baseline_name, zb, dims="child")
         group_data = pm.Data("group_idx", group_idx, dims="child") if group_idx is not None else None
 
         # Population growth parameters (per measure).
@@ -278,7 +279,7 @@ def build_growth_model(
             # fitting a flat interaction).
             age0_z, _ = standardise(a0)
             age0_np = np.where(np.isfinite(age0_z), age0_z, 0.0)
-            age0 = pm.Data("age0_std", age0_np, dims="child")
+            age0 = _tensor_data("age0_std", age0_np, dims="child")
             gamma_age = _priors.predictor_slope_prior(sigma=assoc_prior_sigma).to_pymc(
                 "gamma_age",
                 dims="outcome",

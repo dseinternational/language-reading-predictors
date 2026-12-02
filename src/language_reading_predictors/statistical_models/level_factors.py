@@ -380,11 +380,12 @@ class LevelFactorsRunPlan:
         # The gate scans free RVs; the reports read ``kappa``. Under the dispersion
         # parameterisation those are different variables, so both are named (#584
         # decision 4).
+        dispersion = self.dispersion_free_term
         tail = (
             ["sigma_child"]
-            if self.off_floor
+            if dispersion is None
             else [
-                *dict.fromkeys([self.dispersion_free_term, "kappa"]),
+                *dict.fromkeys([dispersion, "kappa"]),
                 "sigma_child",
             ]
         )

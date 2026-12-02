@@ -19,6 +19,7 @@ from language_reading_predictors.statistical_models.preprocessing import (
 )
 from language_reading_predictors.statistical_models.factories.base import (
     BuiltModel,
+    _tensor_data,
 )
 from language_reading_predictors.statistical_models import priors as _priors
 
@@ -218,11 +219,11 @@ def build_lcsm_model(
     from dse_research_utils.math.constants import EPSILON  # local import
 
     with pm.Model(coords=coords) as model:
-        age = pm.Data("age_std", panel.age_std, dims=("child", "wave"))
+        age = _tensor_data("age_std", panel.age_std, dims=("child", "wave"))
         cov_data: dict[str, pt.TensorVariable] = {}
         for name in covariate_block:
             dims = ("child", "wave") if cov_is_wave[name] else ("child",)
-            cov_data[name] = pm.Data(f"cov_{name}", cov_arrays[name], dims=dims)
+            cov_data[name] = _tensor_data(f"cov_{name}", cov_arrays[name], dims=dims)
 
         # Structural parameters (time-invariant, pooled over transitions).
         mu1 = _priors.declare(

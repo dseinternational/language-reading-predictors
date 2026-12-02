@@ -11,7 +11,7 @@ from __future__ import annotations
 import inspect
 
 from dataclasses import dataclass
-from typing import Any, Generic, Iterable, TypeVar
+from typing import Any, Generic, Iterable, Sequence, TypeVar, cast
 
 import numpy as np
 import pymc as pm
@@ -42,6 +42,17 @@ _MECH_HSGP_C = 1.5
 
 def _scalar_prior(name: str, prior_ctor) -> pt.TensorVariable:
     return prior_ctor().to_pymc(name)
+
+
+def _tensor_data(name: str, value: Any, *, dims: str | Sequence[str]) -> pt.TensorVariable:
+    """Register ``value`` with ``pm.Data`` and type the result as a tensor.
+
+    PyMC annotates ``pm.Data`` as returning a bare ``SharedVariable``, which has
+    no indexing or arithmetic. For array data the object is a
+    ``TensorSharedVariable``, a ``TensorVariable`` subclass, so the cast only
+    corrects the static type; the model graph is unchanged.
+    """
+    return cast(pt.TensorVariable, pm.Data(name, value, dims=dims))
 
 
 def _tau_sigma_for(outcome_symbol: str, override: float | None = None) -> float:

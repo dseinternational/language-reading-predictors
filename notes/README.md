@@ -4,6 +4,8 @@
 > Boosting-refit link added by a LLM-based AI tool (Claude Code/Opus 5).
 >
 > September-rebuild link added by a LLM-based AI tool (Claude Code/Opus 5.5).
+>
+> Type-checking decision link added by a LLM-based AI tool (Claude Code/Opus 5.5).
 
 # Notes and decision records
 
@@ -38,6 +40,7 @@ Earlier rebuilds remain evidence of their own runs. Check each fit's configurati
 | Data provenance              | [Trial archive](202609071500-incorporate-deposited-trial-archive.md), [Byrne source reconciliation](202608161340-byrne-source-provenance-reconciliation.md) and [word-repetition quarantine](202608262120-erb-word-repetition-quarantine-631.md) |
 | Assessment intervals         | [Unequal intervals, t2 timing scenarios and `lcsm-167`](202609212100-assessment-interval-lengths.md)                                                                                                                                             |
 | Retired analysis             | [Pooled-moderation command](20260912-pooled-moderation-retirement.md)                                                                                                                                                                            |
+| Type checking                | [ty and Ruff annotation rules](20261202-ty-type-checking.md)                                                                                                                                                                                     |
 
 Other retained design notes, source audits and reviews provide the evidence behind these decisions. A proposal is not an approved method. A completed audit's list of open issues describes its date; check later remediation notes and current code before treating those issues as unresolved.
 
