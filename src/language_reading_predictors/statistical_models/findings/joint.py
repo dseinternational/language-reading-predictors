@@ -88,12 +88,12 @@ def _kf_build_joint(output_dir: str | Path, config: Mapping) -> list[dict[str, s
     required = {"outcome", "items_median", "items_lo", "items_hi", "prob_pos"}
     if not required.issubset(df.columns):
         raise _KeyFindingsUnavailable("joint_treatment_marginal.csv does not have the expected columns")
-    marginal_rows = {str(row["outcome"]): row for _, row in df.iterrows()}
+    marginal_rows = {str(row["outcome"]): row for row in df.to_dict("records")}
 
     tau = _kf_csv(output_dir, "tau_summary.csv")
     pp_cols = {"outcome", "ame_prob_median", "ame_prob_lo", "ame_prob_hi", "prob_ame_pos"}
     tau_rows = (
-        {str(row["outcome"]): row for _, row in tau.iterrows()}
+        {str(row["outcome"]): row for row in tau.to_dict("records")}
         if tau is not None and pp_cols.issubset(tau.columns)
         else None
     )

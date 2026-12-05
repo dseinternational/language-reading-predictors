@@ -329,7 +329,7 @@ def gb_ranking_markdown(
         "association:",
         "",
     ]
-    for _, r in lead.iterrows():
+    for r in lead.to_dict("records"):
         direction = sign_word.get(str(r.get("sign", "")).strip(), "an unclear link to the")
         shap = r.get("mean_abs_shap")
         shap_txt = f", mean|SHAP| {shap:.2f}" if pd.notna(shap) else ""
