@@ -18,7 +18,7 @@ from language_reading_predictors.statistical_models.findings.common import (
 )
 
 
-def _kf_jm_interval(row: pd.Series) -> str:
+def _kf_jm_interval(row: pd.Series | Mapping) -> str:
     """One coefficient as median + inner 50% + outer reporting interval.
 
     The house standard is median with an inner 50% and outer 89% equal-tailed
@@ -40,7 +40,7 @@ def _kf_jm_wave_series(rows: pd.DataFrame, *, decimals: int = 2) -> str:
     was most extreme, which is exactly the selection a reader would have to discount
     (2026-08-23 follow-up review, finding 1).
     """
-    return ", ".join(f"{str(r['wave'])} {_kf_float(r['median']):+.{decimals}f}" for _, r in rows.iterrows())
+    return ", ".join(f"{str(r['wave'])} {_kf_float(r['median']):+.{decimals}f}" for r in rows.to_dict("records"))
 
 
 def _kf_jm_psense_flags(output_dir: str | Path, rows: pd.DataFrame) -> list[str]:
@@ -52,7 +52,7 @@ def _kf_jm_psense_flags(output_dir: str | Path, rows: pd.DataFrame) -> list[str]
     """
     terms = ("beta_mech[W]", "beta_mech[N]", "delta_ls_decoding", "rho_outcome")
     flags: list[str] = []
-    for _, row in rows.iterrows():
+    for row in rows.to_dict("records"):
         wave = str(row.get("wave", "")).strip()
         filename = str(row.get("psense_file") or "").strip() or "psense_summary.csv"
         flagged = [term for term in terms if _kf_psense_diagnosis(output_dir, term, filename=filename) is not None]
@@ -309,7 +309,7 @@ def _kf_build_joint_mechanism(output_dir: str | Path, config: Mapping) -> list[d
 
     slopes = df[df["term"].isin([f"beta_mech[{lo_sym}]", f"beta_mech[{hi_sym}]"])]
     if not per_wave and len(slopes) == 2:
-        at = {str(r["term"]): r for _, r in slopes.iterrows()}
+        at = {str(r["term"]): r for r in slopes.to_dict("records")}
         sentences.append(
             _kf_sentence(
                 f"The two letter-sound slopes: {_kf_measure_label(hi_sym)} "

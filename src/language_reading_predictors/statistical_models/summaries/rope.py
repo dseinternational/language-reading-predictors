@@ -282,7 +282,7 @@ def rope_sensitivity_markdown(sens: pd.DataFrame, *, is_risk_difference: bool = 
         f"| δ ({unit}) | P(benefit ≥ δ) | P(inside ROPE) | P(harm ≥ δ) | evidence |",
         "| ---: | ---: | ---: | ---: | :--- |",
     ]
-    for _, r in sens.iterrows():
+    for r in sens.to_dict("records"):
         lines.append(
             f"| {r['delta_items'] * scale:g} | {r['prob_benefit_ge_delta']:.3f} | "
             f"{r['prob_in_rope']:.3f} | {r['prob_harm_ge_delta']:.3f} | "

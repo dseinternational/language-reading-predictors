@@ -42,7 +42,7 @@ def _kf_moderation_sentences(output_dir: str | Path) -> list[str]:
     if df.empty or not needed.issubset(df.columns):
         return []
     out: list[str] = []
-    for _, row in df.iterrows():
+    for row in df.to_dict("records"):
         term = str(row["term"])
         label = _KF_MODERATION_LABELS.get(term)
         if label is None:

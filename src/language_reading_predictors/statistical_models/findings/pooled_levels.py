@@ -26,7 +26,7 @@ def _kf_build_pooled_levels(output_dir: str | Path, config: Mapping) -> list[dic
     if table is None:
         raise _KeyFindingsUnavailable("pooled_levels_summary.csv is not present")
     plan = config.get("resolved_run_plan") or {}
-    rows = {str(r["term"]): r for _, r in table.iterrows()}
+    rows = {str(r["term"]): r for r in table.to_dict("records")}
     outcome = _kf_measure_label(plan.get("outcome_symbol"))
     exposure = _kf_measure_label(plan.get("mechanism_symbol"))
     # A raw-score covariate exposure (#553) is read in its own units: the fit

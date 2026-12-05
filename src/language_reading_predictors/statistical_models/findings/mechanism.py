@@ -128,7 +128,8 @@ def _kf_mechanism_slope_sentences(output_dir: str | Path) -> list[dict[str, str]
     table = _kf_csv(output_dir, "mechanism_slope_summary.csv")
     if table is None or "component" not in table.columns:
         return []
-    by = {str(r["component"]): r for _, r in table.iterrows()}
+    records = table.to_dict("records")
+    by = {str(r["component"]): r for r in records}
     out: list[dict[str, str]] = []
 
     if "between" in by and "within" in by:
@@ -151,7 +152,7 @@ def _kf_mechanism_slope_sentences(output_dir: str | Path) -> list[dict[str, str]
 
     # ``by`` collapses repeated components, so the per-period rows are taken from
     # the table itself; only the singleton components are looked up by key.
-    slopes = [r for _, r in table.iterrows() if str(r.get("component")) == "phase_slope"]
+    slopes = [r for r in records if str(r["component"]) == "phase_slope"]
     scale = by.get("phase_scale")
     if slopes:
         listed = "; ".join(
@@ -410,7 +411,7 @@ def _kf_moderation_items_sentence(
     table = _kf_csv(output_dir, "moderation_items.csv")
     if table is None or "quantity" not in table.columns:
         return None
-    by = {str(r["quantity"]): r for _, r in table.iterrows()}
+    by = {str(r["quantity"]): r for r in table.to_dict("records")}
     needed = (
         "increment_at_moderator_low",
         "increment_at_moderator_high",
