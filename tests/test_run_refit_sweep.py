@@ -89,6 +89,12 @@ def test_a_parent_qualified_against_a_later_model_in_the_same_sweep_is_flagged(
     assert any("regenerate_key_findings.py" in x for x in lines)
 
 
+def test_a_parent_fitted_after_its_companion_does_not_need_regeneration(sweep, models_root):
+    _fit(models_root, "lrp-rlm-jc-102")
+    _fit(models_root, "lrp-rlm-jc-002", "lrp-rlm-jc-102 has a different effect")
+    assert sweep._stale_by_ordering("statistical", ["lrp-rlm-jc-102", "lrp-rlm-jc-002"], "reporting") == []
+
+
 def test_a_cleared_qualification_is_silent(sweep, models_root):
     _fit(models_root, "lrp-rlm-jc-002")
     _fit(models_root, "lrp-rlm-jc-102")

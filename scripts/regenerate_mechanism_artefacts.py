@@ -59,30 +59,9 @@ _console = Console()
 NEEDS_REFIT: dict[str, str] = {}
 
 
-def _subdirs(root: Path) -> list[Path]:
-    """Published fit directories, excluding transactions and manual backups.
-
-    A published directory is exactly ``<model-id>-<config>``. A leading dot is an
-    in-flight or abandoned output transaction (``.reset_output_dir`` stages there),
-    and a dot anywhere else marks a manual backup copy — the house convention for a
-    remediation batch is ``<dir>.pre-review-fix-<date>`` beside the live directory.
-    Backfilling into either writes artefacts nobody will read, or silently updates a
-    snapshot that exists precisely to preserve the pre-change state.
-    """
-    if not root.is_dir():
-        return []
-    return sorted(d for d in root.iterdir() if d.is_dir() and "." not in d.name)
-
-
 def resolve_targets(target: str) -> list[Path]:
     """Mechanism fit output dirs for the requested target."""
-    root = _paths.stat_models_dir()
-    candidates = (
-        _subdirs(root)
-        if target == "all"
-        else [d for d in _subdirs(root) if d.name == target or d.name.startswith(f"{target}-")]
-    )
-    return [d for d in candidates if "-mech-" in d.name]
+    return [d for d in _paths.stat_fit_dirs(None if target == "all" else target) if "-mech-" in d.name]
 
 
 def _spec_for(model_id: str):

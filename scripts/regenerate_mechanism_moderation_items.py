@@ -55,28 +55,10 @@ from language_reading_predictors.statistical_models.registry import discover_mod
 _console = Console()
 
 
-def _subdirs(root: Path) -> list[Path]:
-    if not root.is_dir():
-        return []
-    return sorted(
-        d for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")
-    )
-
-
 def resolve_targets(target: str) -> list[Path]:
     """Stored moderated ``mechanism`` fit dirs for the requested target."""
-    root = _paths.stat_models_dir()
-    candidates = (
-        _subdirs(root)
-        if target == "all"
-        else [
-            d
-            for d in _subdirs(root)
-            if d.name == target or d.name.startswith(f"{target}-")
-        ]
-    )
     out: list[Path] = []
-    for d in candidates:
+    for d in _paths.stat_fit_dirs(None if target == "all" else target):
         cfg_path = d / "config.json"
         if not cfg_path.exists() or not (d / "trace.nc").exists():
             continue
