@@ -5,8 +5,10 @@
 
 from __future__ import annotations
 
+import re
 import runpy
 import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -87,6 +89,49 @@ def test_report_copies_the_theme(tmp_path, family):
     assert "theme/dse.scss" in (tmp_path / "index.qmd").read_text(encoding="utf-8")
     for filename in ("dse.scss", "project.scss"):
         assert (tmp_path / "theme" / filename).read_bytes() == (THEME / filename).read_bytes()
+
+
+@pytest.mark.parametrize("model_id", ["lrp-rli-gbg-001", "test-variant"])
+def test_boosting_template_includes_resolve_in_fit_directory(tmp_path, model_id):
+    config = SimpleNamespace(model_id=model_id, variant_of="lrp-rli-gbg-001")
+    pipeline = SimpleNamespace(context=SimpleNamespace(config=config, output_dir=tmp_path))
+    EstimatorPipeline.report(pipeline)  # type: ignore[arg-type]
+
+    template = (tmp_path / "index.qmd").read_text(encoding="utf-8")
+    assert (tmp_path / "_gb_partials/optional-figures.lua").is_file()
+    for name in ("_configuration.qmd", "_validation.qmd", "_waterfalls.qmd"):
+        relative = f"_gb_partials/{name}"
+        assert "{{< include " + relative + " >}}" in template
+        assert (tmp_path / relative).read_bytes() == (MODELS / relative).read_bytes()
+
+
+def test_boosting_waterfalls_accept_a_fit_without_shap(tmp_path, monkeypatch):
+    import pandas as pd
+
+    template = MODELS / "_gb_partials/_waterfalls.qmd"
+    block = re.search(r"```\{python\}\n(.*?)\n```", template.read_text(), re.DOTALL)
+    assert block is not None
+    monkeypatch.chdir(tmp_path)
+    exec(compile(block[1], str(template), "exec"), {"Path": Path, "pd": pd})
+
+
+@pytest.mark.skipif(shutil.which("quarto") is None, reason="Quarto is not installed")
+def test_boosting_optional_plot_filter_keeps_existing_images(tmp_path):
+    (tmp_path / "present.png").touch()
+    result = subprocess.run(
+        [
+            "quarto", "pandoc", "--from", "markdown", "--to", "html",
+            "--lua-filter", str(MODELS / "_gb_partials/optional-figures.lua"),
+        ],
+        cwd=tmp_path,
+        input="![Present](present.png)\n\n![Skipped](skipped.png)\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert 'src="present.png"' in result.stdout
+    assert 'src="skipped.png"' not in result.stdout
+    assert "Figure unavailable" in result.stdout and "<code>skipped.png</code>" in result.stdout
 
 
 def test_book_report_uses_shared_theme_and_file_fonts():

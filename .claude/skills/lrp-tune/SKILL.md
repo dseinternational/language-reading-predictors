@@ -4,6 +4,8 @@ description: Tune LightGBM hyperparameters with Optuna for one model, a family o
 ---
 
 > [!NOTE]
+> Batch reuse guidance updated by a LLM-based AI tool (Codex/GPT-6).
+>
 > pnpm check commands updated by a LLM-based AI tool (Codex/GPT-6).
 >
 > Clarity and currency edits by a LLM-based AI tool (Codex/GPT-6).
@@ -37,7 +39,7 @@ uv run python scripts/tune_models_batch.py --models lrp-rli-gbg-012 lrp-rli-gbl-
 uv run python scripts/tune_models_batch.py --force                      # re-tune models already complete
 ```
 
-A model whose `best_params.json` matches the requested policy is skipped unless `--force`. The batch continues past failures and lists them at the end.
+The batch skips a completed study when its validation method, model settings and trial budget match the request. A shorter study can qualify if it ran under the same time cap and allowed at least the requested number of trials. Use `--force` to replace a matching study. If any model fails, the batch records the failures and exits with a non-zero status.
 
 ## Outputs
 

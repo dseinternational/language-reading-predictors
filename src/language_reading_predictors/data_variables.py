@@ -1096,8 +1096,8 @@ class Variables:
     can share predictive information, so grouped importance complements the
     individual-feature rankings.
 
-    Unknown features (including ``_GAIN`` / ``_NEXT`` suffixed variants)
-    fall through to ``"other"``.
+    Gains and next-wave values inherit their base measure's construct.
+    Unlisted measures map to ``"other"``.
     """
 
     @staticmethod

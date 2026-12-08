@@ -54,8 +54,12 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dse_research_utils.metadata.provenance import sha256_file
+
 from language_reading_predictors import paths as _paths
+from language_reading_predictors.data_utils import RLI_DATA_PATH
 from language_reading_predictors.models.registry import MODELS
+from language_reading_predictors.models.tuning import tuning_design
 
 # Canonical GB model ids since #168 Phase 2, e.g. ``lrp-rli-gbg-012`` /
 # ``lrp-rli-gbl-028`` (MODELS is keyed on the canonical CLI id).
@@ -118,41 +122,35 @@ def _is_complete(
     seed: int,
     n_trials: int,
     alpha_rule: str | None = None,
+    timeout: float | None = None,
 ) -> bool:
-    """A model is complete if its best_params.json exists and matches the policy.
-
-    Only treat as complete if it was tuned under the SAME policy we'd re-run,
-    so a leftover tune under a different policy doesn't masquerade as done:
-    scoring, LightGBM objective and seed must match exactly, and the recorded
-    trial count must reach the requested budget. A study with fewer recorded
-    trials is tolerated only when it recorded a study ``timeout`` — i.e. it was
-    deliberately time-capped, not tuned under a smaller trial budget (#631
-    finding 20b). Older ``best_params.json`` files predate the persisted
-    ``timeout`` key, so a short study without one re-tunes. When the batch
-    derives the Huber threshold by rule, the stored study must record the same
-    rule; a study tuned with a hand-set ``--alpha`` does not count.
-    """
+    """Reuse only a study with compatible validation, objective and trial budget."""
     bp = _paths.gb_tuning_dir() / model_id / "best_params.json"
     if not bp.is_file():
         return False
     try:
         data = json.loads(bp.read_text())
-    except (json.JSONDecodeError, OSError):
+    except (ValueError, OSError):
         return False
-    if data.get("scoring") != scoring:
+    expected = tuning_design(MODELS[model_id], sha256_file(RLI_DATA_PATH))
+    if not isinstance(data, dict) or any(key not in data or data[key] != value for key, value in expected.items()):
         return False
-    if data.get("params", {}).get("objective") != objective:
+    params = data.get("params")
+    if not isinstance(params, dict) or params.get("objective") != objective:
         return False
-    if data.get("seed") != seed:
+    if data.get("scoring") != scoring or data.get("seed") != seed:
         return False
-    if alpha_rule is not None and data.get("alpha_rule") != alpha_rule:
+    if data.get("alpha_rule") != alpha_rule or (alpha_rule is None and "alpha" in params):
         return False
-    recorded_trials = data.get("n_trials")
-    if not isinstance(recorded_trials, int):
+    trials = data.get("n_trials")
+    if type(trials) is not int or trials <= 0:
         return False
-    if recorded_trials < n_trials and data.get("timeout") is None:
-        return False
-    return True
+    if trials >= n_trials:
+        return True
+    # A timeout excuses fewer trials only under the same time cap and when the
+    # original request allowed at least this many trials.
+    requested = data.get("requested_trials")
+    return timeout is not None and data.get("timeout") == timeout and type(requested) is int and requested >= n_trials
 
 
 def _rule(args: argparse.Namespace) -> str | None:
@@ -245,7 +243,7 @@ def main() -> None:
         for m in models:
             done = _is_complete(
                 m, args.scoring, args.lgbm_objective, args.seed, args.n_trials,
-                alpha_rule=_rule(args),
+                alpha_rule=_rule(args), timeout=args.timeout,
             )
             action = "SKIP (complete)" if (done and not args.force) else "TUNE"
             print(f"  [{action:15s}] {m}")
@@ -285,7 +283,7 @@ def main() -> None:
     for i, model_id in enumerate(models, 1):
         if not args.force and _is_complete(
             model_id, args.scoring, args.lgbm_objective, args.seed, args.n_trials,
-            alpha_rule=_rule(args),
+            alpha_rule=_rule(args), timeout=args.timeout,
         ):
             print(f"[{i}/{len(models)}] {model_id}: SKIP (already complete)")
             skipped.append(model_id)
@@ -350,6 +348,8 @@ def main() -> None:
     if failures:
         print(f"Failures: {', '.join(failures)}")
     print(f"Manifest: {manifest_path}")
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

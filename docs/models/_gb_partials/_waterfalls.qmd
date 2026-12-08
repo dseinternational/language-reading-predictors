@@ -1,0 +1,16 @@
+#### Waterfall plots at the 25th, 50th and 75th percentiles of the outcome
+
+One waterfall for each of the three observations whose observed outcome lies nearest the 25th, 50th and 75th percentiles of the fitted target (ties go to the observation the model fits best), showing how the leading predictors move the prediction from the base value for a low, a typical and a high scorer. Each waterfall names its ten largest contributions and pools the rest. The table records which child-wave each plot explains, with the observed and predicted values.
+
+```{python}
+_waterfalls = Path("shap_waterfall_observations.csv")
+pd.read_csv(_waterfalls) if _waterfalls.is_file() else "No waterfall observations were saved for this fit."
+```
+
+::: {layout-ncol=3}
+![25th percentile](shap_waterfall_p25.png){.lightbox}
+
+![50th percentile](shap_waterfall_p50.png){.lightbox}
+
+![75th percentile](shap_waterfall_p75.png){.lightbox}
+:::

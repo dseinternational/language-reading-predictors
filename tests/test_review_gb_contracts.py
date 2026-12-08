@@ -32,10 +32,10 @@ def test_support_file_alone_cannot_certify_headline_rankings(tmp_path, metadata)
     text = gb_ranking_markdown(_ranking(), artifact_dir=tmp_path)
     current = metadata == {"permutation_design": PERMUTATION_DESIGN_VERSION}
     assert ("headline ranking is withheld" in text) == (not current)
-    assert ("The model leans most on" in text) == current
+    assert ("largest mean increases in held-out RMSE" in text) == current
     if current:
         assert "Not assessable under this permutation design: `time`" in text
-        assert "The model leans most on `signal`" in text
+        assert "came from shuffling `signal`" in text
         assert "`signal`, `time`" not in text
 
 

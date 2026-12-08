@@ -1,12 +1,13 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Statistical reporting text edited by a LLM-based AI tool (Codex/GPT-6).
 
 """Summarise cross-validation performance and predictor direction for a gain model.
 
 Read the saved metrics, out-of-fold predictions, permutation importance and SHAP
-direction tables. Refit grouped cross-validation models to check the mean
-baseline and compare the full predictor set with a set without period-related
-predictors. A ranking CSV can supply a different predictor set.
+direction tables. Score the stored predictions against each fold's training
+mean. Refit only when removing period-related predictors or when a ranking CSV
+supplies a different predictor set.
 
 Pooled R-squared is the proportional reduction in squared prediction error
 against each fold's training-mean prediction. It is not a causal measure of
@@ -24,46 +25,28 @@ from __future__ import annotations
 
 import argparse
 import json
+from builtins import print as print_markdown
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from rich import print
-from sklearn.dummy import DummyRegressor
-from sklearn.model_selection import GroupKFold
+from sklearn.model_selection import GroupKFold, cross_val_predict
 
 import language_reading_predictors.data_utils as data_utils
 from language_reading_predictors import model_ids
 from language_reading_predictors import figure_io
 from language_reading_predictors import paths as _paths
 from language_reading_predictors.data_variables import Variables as V
+from language_reading_predictors.models.common import RunConfig
+from language_reading_predictors.models.lgbm_log_pipeline import LGBMLogPipeline
+from language_reading_predictors.models.lgbm_pipeline import LGBMPipeline
+from language_reading_predictors.models.lgbm_signed_log_pipeline import LGBMSignedLogPipeline
 from language_reading_predictors.models.registry import MODELS
 
-# ``lrpgbg12_prediction`` is a retired variant id (no such model in the registry);
-# it is left as-is here and simply reports "Unknown model" if requested — only the
-# real base id was renamed to its canonical form (#168 Phase 2). The registry is
-# keyed on the canonical id; a legacy id supplied on the CLI still resolves (see
-# ``_resolve_model_id``).
-_DEFAULT_MODELS = ["lrpgbg12_prediction", "lrp-rli-gbg-012"]
-
-
-def _resolve_model_id(model_id: str) -> str:
-    """Resolve a user-supplied id (legacy or canonical, any form) to its registry key.
-
-    Returns the input unchanged when unrecognised so the caller's own "Unknown
-    model" handling still fires (e.g. for the retired ``lrpgbg12_prediction``).
-    """
-    aliases: dict[str, str] = {}
-    for key in MODELS:
-        aliases[key.lower()] = key
-        try:
-            mid = model_ids.parse_canonical(key)
-        except model_ids.ModelIdError:
-            continue
-        for form in (mid.legacy, mid.display, mid.module):
-            aliases[form.lower()] = key
-    return aliases.get(model_id.strip().lower(), model_id)
+_DEFAULT_MODELS = ["lrp-rli-gbg-012"]
 
 
 def _display_path(path: Path) -> str:
@@ -106,106 +89,78 @@ def _pooled_metrics(
     }
 
 
-def _dummy_baseline(model_id: str, cv_splits: int) -> dict[str, float]:
-    """Run a predict-the-mean baseline through the model's GroupKFold splits.
-
-    Reloads the model's data exactly as the fit pipeline does (same target,
-    predictors, outlier threshold and — once present — row filter), so the
-    deterministic ``GroupKFold`` folds match. Returns the baseline's pooled
-    RMSE (the denominator of the model's skill) and pooled R² (≈ 0).
-    """
-    cfg = MODELS[model_id]
-    row_filter = getattr(cfg, "row_filter", None)
-    if row_filter is not None:
-        _, X, y, groups = data_utils.load_and_filter(
-            cfg.target_var, cfg.predictor_vars, cfg.outlier_threshold, row_filter
-        )
-    else:
-        _, X, y, groups = data_utils.load_and_filter(
-            cfg.target_var, cfg.predictor_vars, cfg.outlier_threshold
-        )
-
+def _score_predictor_sets(
+    model_id: str, config: dict, full_predictors: list[str], saved_oof: pd.DataFrame
+) -> tuple[dict, dict, dict | None, list[str]]:
+    """Compare predictor sets on the saved fit's children, outcomes and folds."""
+    target = config["target_var"]
+    prohibited = {target, V.SUBJECT_ID, *V.GAINS, *V.NEXTS}.intersection(full_predictors)
+    if prohibited:
+        raise ValueError(f"Invalid predictors for {target}: {sorted(prohibited)}")
+    frame, X, y, groups = data_utils.load_and_filter(
+        target, full_predictors, config["outlier_threshold"]
+    )
+    if config.get("data_sha256") and config["data_sha256"] != frame.attrs.get("data_sha256"):
+        raise ValueError("The source data have changed since this model was fitted.")
     y_true = y.to_numpy(dtype=float)
-    oof_pred = np.full_like(y_true, np.nan, dtype=float)
-    train_means = np.full_like(y_true, np.nan, dtype=float)
+    if not (
+        np.array_equal(saved_oof[V.SUBJECT_ID].astype(str), groups.astype(str))
+        and np.array_equal(saved_oof["y_true"], y_true)
+    ):
+        raise ValueError("Saved out-of-fold predictions do not match the current child and outcome rows.")
 
-    cv = GroupKFold(n_splits=cv_splits)
-    for tr_idx, val_idx in cv.split(X, y, groups):
-        dummy = DummyRegressor(strategy="mean").fit(X.iloc[tr_idx], y.iloc[tr_idx])
-        oof_pred[val_idx] = dummy.predict(X.iloc[val_idx])
-        train_means[val_idx] = float(np.mean(y_true[tr_idx]))
-
-    pooled = _pooled_metrics(y_true, oof_pred, train_means)
-    return {
-        "n_observations": int(len(y_true)),
+    cv = GroupKFold(n_splits=int(config["cv_splits"]))
+    splits = list(cv.split(X, y, groups))
+    train_means = np.empty_like(y_true)
+    for train, held_out in splits:
+        train_means[held_out] = y_true[train].mean()
+    mean_scores = _pooled_metrics(y_true, train_means, train_means)
+    base_rmse = mean_scores["pooled_rmse"]
+    baseline = {
+        "n_observations": len(y),
         "target_sd": float(np.std(y_true, ddof=1)),
-        "baseline_pooled_rmse": pooled["pooled_rmse"],
-        "baseline_pooled_r2": pooled["pooled_r2"],
-    }
-
-
-def _oof_skill(out_dir: Path, predictors: list[str]) -> dict[str, float]:
-    """Refit grouped cross-validation models with the requested predictors.
-
-    Use the saved target, parameters, seed and row-filter settings. A reduced set
-    measures predictive performance under those same choices, without replacing the
-    registered fit. Internal cross-validation does not account for model selection
-    on the same data."""
-    from lightgbm import LGBMRegressor
-
-    cfg = json.loads((out_dir / "config.json").read_text())
-    target = cfg["target_var"]
-    params = cfg["model_params"]
-    seed = int(cfg["random_seed"])
-    cv_splits = int(cfg["cv_splits"])
-    outlier = cfg["outlier_threshold"]
-
-    _, X, y, groups = data_utils.load_and_filter(target, predictors, outlier)
-    y_true = y.to_numpy(dtype=float)
-    oof_pred = np.full_like(y_true, np.nan, dtype=float)
-    train_means = np.full_like(y_true, np.nan, dtype=float)
-
-    cv = GroupKFold(n_splits=cv_splits)
-    for tr_idx, val_idx in cv.split(X, y, groups):
-        est = LGBMRegressor(**{**params, "random_state": seed})
-        est.fit(X.iloc[tr_idx], y.iloc[tr_idx])
-        oof_pred[val_idx] = est.predict(X.iloc[val_idx])
-        train_means[val_idx] = float(np.mean(y_true[tr_idx]))
-
-    pooled = _pooled_metrics(y_true, oof_pred, train_means)
-    base_rmse = float(np.sqrt(np.mean((y_true - train_means) ** 2)))
-    return {
-        "n_predictors": len(predictors),
-        "pooled_r2": pooled["pooled_r2"],
-        "pooled_rmse": pooled["pooled_rmse"],
         "baseline_pooled_rmse": base_rmse,
-        "rmse_reduction_pct": (1.0 - pooled["pooled_rmse"] / base_rmse) * 100.0
-        if base_rmse
-        else float("nan"),
+        "baseline_pooled_r2": mean_scores["pooled_r2"],
     }
 
+    def score(predictors: list[str]) -> dict:
+        if predictors == config["predictor_vars"]:
+            predictions = saved_oof["y_pred_oof"].to_numpy(dtype=float)
+        else:
+            registered = MODELS[model_id]
+            pipeline_classes = {
+                cls.__name__: cls for cls in (LGBMPipeline, LGBMLogPipeline, LGBMSignedLogPipeline)
+            }
+            pipeline_name = config.get("pipeline_cls", registered.pipeline_cls.__name__)
+            if pipeline_name not in pipeline_classes:
+                raise ValueError(f"Cannot reproduce saved pipeline {pipeline_name!r}.")
+            pipeline_cls = pipeline_classes[pipeline_name]
+            fit = replace(
+                registered, target_var=target, predictor_vars=predictors,
+                model_params=config["model_params"], random_seed=int(config["random_seed"]),
+                cv_splits=int(config["cv_splits"]),
+            )
+            # Saved parameters already include any cap from the original run preset.
+            pipe = pipeline_cls(fit, RunConfig(name="readout"))
+            pipe.context.y = y
+            pipe.configure_model()
+            predictions = cross_val_predict(pipe.context.pipeline, X[predictors], y, cv=splits)
+        pooled = _pooled_metrics(y_true, predictions, train_means)
+        return {
+            "n_predictors": len(predictors),
+            **pooled,
+            "baseline_pooled_rmse": base_rmse,
+            "rmse_reduction_pct": (1.0 - pooled["pooled_rmse"] / base_rmse) * 100.0 if base_rmse else float("nan"),
+        }
 
-def _baseline_only_skill(
-    out_dir: Path, full_predictors: list[str]
-) -> tuple[dict[str, float] | None, list[str]]:
-    """Model skill with concurrent/period-related predictors removed.
-
-    Drops ``Variables.PERIOD_RELATED`` (``attend``, ``tascore``, ``tachang`` —
-    measured *during* the gain window, so not knowable at baseline). Returns
-    ``(skill, dropped)``; ``skill`` is ``None`` when nothing was dropped (the
-    full set is already baseline-only).
-    """
-    period = set(V.PERIOD_RELATED)
-    dropped = [p for p in full_predictors if p in period]
-    baseline_predictors = [p for p in full_predictors if p not in period]
-    if not dropped:
-        return None, []
-    return _oof_skill(out_dir, baseline_predictors), dropped
+    dropped = [p for p in full_predictors if p in V.PERIOD_RELATED]
+    baseline_predictors = [p for p in full_predictors if p not in dropped]
+    reduced = score(baseline_predictors) if dropped and baseline_predictors else None
+    return baseline, score(full_predictors), reduced, dropped
 
 
-def _calibration_plot(model_id: str, out_dir: Path, pooled_r2: float | None) -> Path:
+def _calibration_plot(target: str, out_dir: Path, oof: pd.DataFrame, pooled_r2: float | None) -> Path:
     """Predicted-vs-actual calibration scatter from ``oof_predictions.csv``."""
-    oof = pd.read_csv(out_dir / "oof_predictions.csv")
     y_true = oof["y_true"].to_numpy(dtype=float)
     y_pred = oof["y_pred_oof"].to_numpy(dtype=float)
 
@@ -229,9 +184,9 @@ def _calibration_plot(model_id: str, out_dir: Path, pooled_r2: float | None) -> 
     ax.set_xlim(lims)
     ax.set_ylim(lims)
     ax.set_aspect("equal", adjustable="box")
-    ax.set_xlabel("Cross-validated predicted gain (out-of-fold)")
-    ax.set_ylabel("Observed gain")
-    title = f"{model_id}: predicted vs observed word-reading gain"
+    ax.set_xlabel("Held-out prediction")
+    ax.set_ylabel("Observed outcome")
+    title = f"Saved fit: predicted and observed {target}"
     if pooled_r2 is not None and not np.isnan(pooled_r2):
         title += f"\npooled out-of-fold R² = {pooled_r2:.3f}"
     ax.set_title(title)
@@ -255,7 +210,7 @@ def _direction_table(out_dir: Path, top_n: int, members: list[str] | None = None
     perm = pd.read_csv(out_dir / "permutation_importance.csv")
     if members is not None:
         perm = perm[perm["feature"].isin(members)]
-    perm = perm.sort_values("importance_mean", ascending=False).reset_index(drop=True)
+    perm = perm.dropna(subset=["importance_mean"]).sort_values("importance_mean", ascending=False).reset_index(drop=True)
     perm["rank"] = perm.index + 1
 
     diag_path = out_dir / "shap_direction_diagnostics.csv"
@@ -280,19 +235,18 @@ def _direction_table_from_ranking(
     For ``--from-ranking`` the printed/JSON top-predictor table must describe the
     predictors actually used, not the committed fitted model's subset.
     ``predictor_ranking.csv`` carries per-member ``perm_imp_mean`` and a SHAP ``sign``
-    (+/-/0); the continuous Spearman ρ is not retained, so ``feature_shap_spearman`` is
-    left NaN and the direction comes from the sign. Returns the same columns as
+    and, in newer tables, the Spearman correlation. Returns the same columns as
     :func:`_direction_table`.
     """
     rk = pd.read_csv(member_file)
     rk = rk[rk["member"].isin(members)].copy()
-    rk = rk.sort_values("perm_imp_mean", ascending=False).reset_index(drop=True)
+    rk = rk.dropna(subset=["perm_imp_mean"]).sort_values("perm_imp_mean", ascending=False).reset_index(drop=True)
     out = pd.DataFrame(
         {
             "feature": rk["member"],
             "importance_mean": rk["perm_imp_mean"],
-            "feature_shap_spearman": np.nan,
-            "shape_flag": rk["sign"].astype(str) if "sign" in rk.columns else "—",
+            "feature_shap_spearman": rk.get("feature_shap_spearman", np.nan),
+            "shape_flag": rk["sign"].fillna("undefined") if "sign" in rk.columns else "undefined",
         }
     )
     out["rank"] = out.index + 1
@@ -300,15 +254,21 @@ def _direction_table_from_ranking(
 
 
 _FLAG_DIRECTION = {
-    "monotonic_+": "higher → more gain",
-    "monotonic_-": "higher → less gain",
-    "noisy_+": "higher → more gain (noisy)",
-    "noisy_-": "higher → less gain (noisy)",
-    "non_monotonic": "mixed / non-monotonic",
-    # ranking-sourced direction (predictor_ranking.csv carries only the SHAP-sign):
-    "+": "higher → higher outcome",
-    "-": "higher → lower outcome",
-    "0": "no clear direction",
+    "strong_+": "strong positive rank correlation",
+    "strong_-": "strong negative rank correlation",
+    "moderate_+": "moderate positive rank correlation",
+    "moderate_-": "moderate negative rank correlation",
+    "weak": "weak rank correlation",
+    "undefined": "direction unavailable",
+    # Archived diagnostic and ranking tables.
+    "monotonic_+": "strong positive rank correlation",
+    "monotonic_-": "strong negative rank correlation",
+    "noisy_+": "moderate positive rank correlation",
+    "noisy_-": "moderate negative rank correlation",
+    "non_monotonic": "weak or undefined rank correlation",
+    "+": "positive rank correlation",
+    "-": "negative rank correlation",
+    "0": "zero or unavailable rank correlation",
 }
 
 
@@ -340,7 +300,7 @@ def _markdown_summary(
     r2_line = f"- **Skill vs predict-the-mean (pooled out-of-fold R²): {_fmt(r2, '.3f')}**"
     if r2 is not None:
         r2_line += (
-            f" ({r2 * 100:.0f}% of individual variation explained out of sample)"
+            f" ({abs(r2) * 100:.0f}% {'less' if r2 >= 0 else 'more'} squared error than the training-mean prediction)"
         )
 
     cv_rmse_mean = metrics.get("cv_rmse_mean")
@@ -349,23 +309,26 @@ def _markdown_summary(
     cv_mae_std = metrics.get("cv_mae_std")
 
     lines = [
-        f"### {model_id} — predictability readout",
+        "> [!NOTE]",
+        "> Readout text drafted by a LLM-based AI tool (Codex/GPT-6).",
+        "",
+        f"### Predictive performance of the saved fit {model_id}",
         "",
         f"- n = {baseline['n_observations']}, target SD = {baseline['target_sd']:.2f}",
         r2_line,
         f"- Pooled OOF RMSE {_fmt(rmse, '.2f')} vs mean-baseline RMSE "
         f"{base_rmse:.2f} → {_fmt(rmse_reduction, '.0f')}% RMSE reduction",
-        f"- DummyRegressor(mean) baseline pooled R² = "
-        f"{baseline['baseline_pooled_r2']:.3f} (≈ 0 by construction — confirms wiring)",
+        f"- Training-mean baseline pooled R² = "
+        f"{baseline['baseline_pooled_r2']:.3f} (zero when the outcome varies)",
         f"- CV RMSE {_fmt(cv_rmse_mean, '.2f')} ± "
         f"{_fmt(cv_rmse_std, '.2f')}; CV MAE "
         f"{_fmt(cv_mae_mean, '.2f')} ± {_fmt(cv_mae_std, '.2f')}",
         "",
-        "**Skill by predictor set** (which is the honest 'forecast from baseline' number?)",
+        "**Skill by predictor set**",
         "",
         "| predictor set | n predictors | pooled OOF R² | RMSE reduction vs mean |",
         "|---|---:|---:|---:|",
-        f"| full (includes concurrent `{'`, `'.join(dropped) if dropped else '—'}`) "
+        "| Selected predictors "
         f"| {full_skill['n_predictors']} | {full_skill['pooled_r2']:.3f} "
         f"| {full_skill['rmse_reduction_pct']:.0f}% |",
     ]
@@ -376,12 +339,8 @@ def _markdown_summary(
             f"| {base_skill['rmse_reduction_pct']:.0f}% |"
         )
         lines.append(
-            f"\n→ **From baseline information alone, pooled OOF R² = "
-            f"{base_skill['pooled_r2']:.3f}** "
-            f"({base_skill['pooled_r2'] * 100:.0f}% of variation). The "
-            f"{(full_skill['pooled_r2'] - base_skill['pooled_r2']) * 100:.0f} pp "
-            f"gap vs the full set is the share of predictability carried by "
-            f"concurrent `{'`, `'.join(dropped)}` (dose/timing), not baseline traits."
+            f"\nIncluding the period-related predictors changed pooled R² by "
+            f"{(full_skill['pooled_r2'] - base_skill['pooled_r2']) * 100:+.0f} percentage points."
         )
     lines += [
         "",
@@ -435,17 +394,15 @@ def _predictors_from_ranking(
     cols = set(df.columns)
     if mode == "cluster-reps":
         if "representative" in cols:  # cluster_ranking.csv (primary artefact)
-            df = df.sort_values("cluster_rank")
-            if top_k:
-                df = df.head(top_k)
             repcol = (
                 "representative_excl_same_skill"
                 if exclude_same_skill and "representative_excl_same_skill" in cols
                 else "representative"
             )
-            preds = [r for r in df[repcol].tolist() if isinstance(r, str)]
+            representatives = df.dropna(subset=["cluster_rank", repcol]).sort_values("cluster_rank")[repcol]
+            preds = (representatives.head(top_k) if top_k else representatives).tolist()
         elif {"member", "cluster_rank"} <= cols:  # predictor_ranking.csv
-            d = df.copy()
+            d = df.dropna(subset=["perm_imp_mean"])
             if exclude_same_skill and "same_skill_of_outcome" in cols:
                 d = d[~_truthy(d["same_skill_of_outcome"])]
             d = d.sort_values(["cluster_rank", "perm_imp_mean"], ascending=[True, False])
@@ -456,7 +413,7 @@ def _predictors_from_ranking(
     elif mode == "top-k":
         if "member" not in cols:
             raise SystemExit(f"{path}: top-k mode needs a per-member ranking (predictor_ranking.csv)")
-        d = df.copy()
+        d = df.dropna(subset=["perm_imp_mean"])
         if exclude_same_skill and "same_skill_of_outcome" in cols:
             d = d[~_truthy(d["same_skill_of_outcome"])]
         d = d.sort_values("perm_imp_mean", ascending=False)
@@ -486,9 +443,8 @@ def _readout(
         raise FileNotFoundError(msg)
 
     metrics = _read_json(out_dir / "metrics.json")
-    cv_splits = int(metrics.get("cv_splits"))
-
-    baseline = _dummy_baseline(model_id, cv_splits)
+    config = _read_json(out_dir / "config.json")
+    saved_oof = pd.read_csv(out_dir / "oof_predictions.csv", converters={"y_true": float, "y_pred_oof": float})
 
     if ranking_path is not None:
         # issue #116 seam: take the predictor list from the ranking artefact rather
@@ -504,22 +460,11 @@ def _readout(
             f"exclude_same_skill={rank_exclude_same_skill}): {full_predictors}"
         )
     else:
-        full_predictors = json.loads((out_dir / "config.json").read_text())["predictor_vars"]
-    full_skill = _oof_skill(out_dir, full_predictors)
-    base_skill, dropped = _baseline_only_skill(out_dir, full_predictors)
-
-    # The recomputed full-set skill should match the pipeline's metrics.json (it
-    # confirms the baseline-only number comes from the same machinery) — but only when
-    # we used the committed subset; a ranking-derived list is expected to differ.
-    metrics_r2 = metrics.get("cv_pooled_r2")
-    if ranking_path is None and metrics_r2 is not None and abs(full_skill["pooled_r2"] - metrics_r2) > 0.01:
-        print(
-            f"[yellow]Warning: recomputed full-set R² "
-            f"{full_skill['pooled_r2']:.3f} differs from metrics.json "
-            f"{metrics_r2:.3f} for {model_id}[/yellow]"
-        )
-
-    calib_path = _calibration_plot(model_id, out_dir, metrics.get("cv_pooled_r2"))
+        full_predictors = config["predictor_vars"]
+    baseline, full_skill, base_skill, dropped = _score_predictor_sets(
+        model_id, config, full_predictors, saved_oof
+    )
+    calib_path = _calibration_plot(config["target_var"], out_dir, saved_oof, metrics.get("cv_pooled_r2"))
     if ranking_path is not None:
         # Source the direction table from the ranking so it describes the predictors
         # actually used, not the committed fitted model's subset. predictor_ranking.csv
@@ -567,7 +512,10 @@ def _readout(
             ["rank", "feature", "importance_mean", "feature_shap_spearman", "shape_flag"]
         ].to_dict(orient="records"),
     }
-    (out_dir / "predictability_readout.json").write_text(json.dumps(summary, indent=2))
+    # A missing correlation or score must be valid JSON for downstream tools.
+    pd.Series(summary, dtype=object).to_json(
+        out_dir / "predictability_readout.json", orient="index", indent=2, double_precision=15
+    )
     print(f"[green]Wrote[/green] {_display_path(calib_path)}")
     print(
         f"[green]Wrote[/green] "
@@ -632,7 +580,7 @@ def main() -> None:
     figure_io.use_house_fonts()
 
     # Resolve legacy/canonical CLI ids forward to the canonical registry key.
-    models = [_resolve_model_id(m) for m in args.models]
+    models = [model_ids.resolve_to_canonical(m.strip().lower()) for m in args.models]
 
     for model_id in models:
         if model_id not in MODELS:
@@ -654,7 +602,7 @@ def main() -> None:
         )
         for model_id in models
     ]
-    print("\n" + "\n\n".join(blocks))
+    print_markdown("\n" + "\n\n".join(blocks))
 
 
 if __name__ == "__main__":
