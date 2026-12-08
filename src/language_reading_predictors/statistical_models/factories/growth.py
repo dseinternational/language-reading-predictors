@@ -175,12 +175,9 @@ def build_growth_model(
             ),
             role="nuisance",
             rationale=(
-                "Per-measure intercept on the logit scale, its mean anchored on the "
-                "grand mean observed logit across all waves (not a baseline wave). "
-                "Empirical Bayes: the prior mean is computed from the same observed "
-                "outcomes that enter the likelihood, so this prior is not "
-                "independent of the data and the reported prior-predictive "
-                "distribution is partly data-informed."
+                "The prior mean uses the observed mean logit across waves for this measure"
+                + (" within each reading group" if adjust_for_group else "")
+                + ". These scores also enter the likelihood, so they inform the prior predictions."
             ),
         )
         beta = _priors.declare(
@@ -192,19 +189,19 @@ def build_growth_model(
                 "adjusted-coupling term."
             ),
         )
-        # Baseline non-verbal ability -> trajectory shape (the Q5 estimands):
-        # delta on the baseline level, gamma on the growth rate (headline).
+        # Delta relates the baseline predictor to the level at mean age.
+        # Gamma relates the same predictor to the rate of change with age.
         delta = _priors.predictor_slope_prior(sigma=assoc_prior_sigma).to_pymc(
             "delta",
             dims="outcome",
             role="association",
-            rationale="Baseline non-verbal ability associated with the level at the pooled-mean observed age. An adjusted association that does not control latent general ability.",
+            rationale=f"Association between baseline {baseline_covariate} and the score level at the pooled mean age.",
         )
         gamma = _priors.predictor_slope_prior(sigma=assoc_prior_sigma).to_pymc(
             "gamma",
             dims="outcome",
             role="association",
-            rationale="Baseline non-verbal ability on the growth *rate* — this family's headline shape estimand; an adjusted, latent-GA-confounded association, never causal.",
+            rationale=f"Association between baseline {baseline_covariate} and the rate of change in score logit with age. Latent general ability can affect both.",
         )
         # Child-level random intercept + slope (independent per measure).
         sigma_intercept = _priors.declare(

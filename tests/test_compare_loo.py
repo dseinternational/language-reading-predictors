@@ -55,8 +55,17 @@ def _fake_trace(child_idx=(0, 1), phase_idx=(0, 0)):
     return SimpleNamespace(
         groups=("/posterior", "/constant_data", "/log_likelihood"),
         posterior=posterior,
+        observed_data=xr.Dataset({"y": ("obs_id", np.ones(n_obs))}, coords={"obs_id": range(n_obs)}),
         constant_data=constant_data,
         log_likelihood=log_likelihood,
+    )
+
+
+def _score(k=(0.1, 0.2), *, threshold=0.7, dim="obs_id"):
+    return SimpleNamespace(
+        elpd=-2.0, se=0.2, p=0.1, good_k=threshold,
+        elpd_i=xr.DataArray(np.full(len(k), -1.0), dims=dim),
+        pareto_k=xr.DataArray(np.asarray(k), dims=dim),
     )
 
 
@@ -126,12 +135,34 @@ def test_loo_excludes_gate_failures(cmp_mod, out_root, monkeypatch):
     # Each model is scored on its own declared predictive unit before comparison,
     # so the fake traces need a stand-in for that step too; this test is about
     # which models are *eligible*, not about the scoring itself.
-    monkeypatch.setattr(cmp_mod, "_loo_for", lambda trace, **kwargs: trace)
+    monkeypatch.setattr(cmp_mod, "_loo_for", lambda trace, **kwargs: _score())
     out = out_root / "comparison.csv"
     assert cmp_mod._loo_compare(ids, "dev", str(out))
     assert compared["ids"] == {"pass-a", "pass-b"}
     written = pd.read_csv(out)
     assert written["comparison_valid"].all()
+
+
+def test_matching_row_coordinates_do_not_hide_different_outcomes(cmp_mod, out_root, monkeypatch):
+    ids = ["model-a", "model-b"]
+    traces = {_install_run(cmp_mod, mid, passed=True): _fake_trace() for mid in ids}
+    second = traces[Path(cmp_mod._run_dir(ids[1], "dev"))]
+    second.observed_data["y"].values[0] = 2
+    monkeypatch.setattr(cmp_mod.az, "from_netcdf", lambda path: traces[Path(path).parent])
+    monkeypatch.setattr(cmp_mod, "_loo_for", lambda *args, **kwargs: _score())
+    out = out_root / "comparison.csv"
+    assert cmp_mod._loo_compare(ids, "dev", str(out))
+    table = pd.read_csv(out)
+    assert not table["comparison_valid"].any()
+    assert "observed outcomes" in table.iloc[0]["comparison_reason"]
+
+
+def test_child_aggregates_require_the_same_cell_membership(cmp_mod):
+    left, right = _fake_trace(), _fake_trace()
+    for trace, mapping in ((left, [0, 1]), (right, [1, 0])):
+        trace.log_likelihood[cmp_mod.LOO_CHILD_AGGREGATE_NODE] = trace.log_likelihood["y"]
+        trace.constant_data["loo_child_idx"] = ("obs_id", mapping)
+    assert not cmp_mod._same_observed_outcomes(left, right)
 
 
 def test_equal_counts_but_different_row_order_do_not_produce_delta(
@@ -157,7 +188,7 @@ def test_equal_counts_but_different_row_order_do_not_produce_delta(
     monkeypatch.setattr(
         cmp_mod.az,
         "loo",
-        lambda _: SimpleNamespace(elpd=-10.0, se=2.0, p=1.5),
+        lambda _, **kwargs: _score(),
     )
 
     out = out_root / "comparison.csv"
@@ -170,20 +201,13 @@ def test_equal_counts_but_different_row_order_do_not_produce_delta(
 def test_unreliable_pareto_k_invalidates_the_comparison(
     cmp_mod, out_root, monkeypatch
 ):
-    """#390 P1: when a fit's persisted Pareto-k is unreliable (> good_k), PSIS-LOO
-    and therefore elpd_diff are untrustworthy, so the comparison must fall back to
-    per-model elpd_loo marked invalid rather than az.compare deltas."""
+    """Reliability follows the pointwise scores, even when a stored CSV looks clean."""
     ids = ["model-a", "model-b"]
     for model_id in ids:
         run_dir = _install_run(cmp_mod, model_id, passed=True)
-        max_k = 1.2 if model_id == "model-b" else 0.3  # model-b is unreliable
-        pd.DataFrame(
-            {
-                "observation_index": [0, 1],
-                "pareto_k": [max_k, 0.1],
-                "good_k_threshold": [0.7, 0.7],
-            }
-        ).to_csv(run_dir / "pareto_k.csv", index=False)
+        pd.DataFrame({"pareto_k": [0.2, 0.1], "good_k_threshold": [0.7, 0.7]}).to_csv(
+            run_dir / "pareto_k.csv", index=False
+        )
     traces = {model_id: _fake_trace() for model_id in ids}
     monkeypatch.setattr(
         cmp_mod.az,
@@ -198,7 +222,7 @@ def test_unreliable_pareto_k_invalidates_the_comparison(
     monkeypatch.setattr(
         cmp_mod.az,
         "loo",
-        lambda _: SimpleNamespace(elpd=-10.0, se=2.0, p=1.5),
+        lambda t, **kwargs: _score((1.2, 0.1)) if t is traces["model-b"] else _score(),
     )
 
     out = out_root / "comparison.csv"
@@ -299,6 +323,7 @@ def _mech_trace(mech_logit, *, curve=None, beta=None):
     return SimpleNamespace(
         groups=("/posterior", "/constant_data"),
         posterior=posterior,
+        observed_data=xr.Dataset({"y": ("obs_id", np.ones(n_obs))}, coords={"obs_id": range(n_obs)}),
         constant_data=constant_data,
     )
 
@@ -448,16 +473,37 @@ def test_mechanism_comparisons_are_copied_beside_both_paired_runs(
 
 
 @pytest.mark.parametrize("bad_k", [np.nan, np.inf, -np.inf])
-def test_nonfinite_pareto_k_cannot_hide_beside_finite_values(cmp_mod, out_root, bad_k):
-    d = _install_run(cmp_mod, "bad-k", passed=True)
-    pd.DataFrame({"pareto_k": [.1, bad_k], "good_k_threshold": [.7, .7]}).to_csv(d / "pareto_k.csv", index=False)
-    assert cmp_mod._unreliable_pareto_k(["bad-k"], "dev") == {"bad-k": float("inf")}
+def test_nonfinite_pareto_k_cannot_hide_beside_finite_values(cmp_mod, bad_k):
+    assert not cmp_mod._reliable_loo(_score((0.1, bad_k)))
 
 
-def test_zero_pareto_threshold_is_preserved(cmp_mod, out_root):
-    d = _install_run(cmp_mod, "zero-k", passed=True)
-    pd.DataFrame({"pareto_k": [.1], "good_k_threshold": [0.]}).to_csv(d / "pareto_k.csv", index=False)
-    assert cmp_mod._max_pareto_k("zero-k", "dev") == (.1, 0.)
+def test_zero_pareto_threshold_is_preserved(cmp_mod):
+    assert not cmp_mod._reliable_loo(_score((0.1,), threshold=0.0))
+
+
+@pytest.mark.parametrize("case", ["different_children", "archived", "high_k", "valid"])
+def test_lcsm_comparison_requires_matching_cells_and_reliable_scores(cmp_mod, out_root, monkeypatch, case):
+    models = cmp_mod.LCSM_REVERSE_LOO_IDS
+    traces = {}
+    for i, mid in enumerate(models):
+        run_dir = _install_run(cmp_mod, mid, passed=True)
+        labels = ["1|1|L", "2|1|L"]
+        if i and case == "different_children":
+            labels[0] = "3|1|L"
+        cells = (xr.DataArray([1, 1], dims="y_obs_dim_0") if case == "archived"
+                 else xr.DataArray([1, 1], coords={"y_obs_cell": labels}, dims="y_obs_cell"))
+        traces[run_dir] = SimpleNamespace(observed_data=xr.Dataset({"y_obs": cells}))
+    monkeypatch.setattr(cmp_mod.az, "from_netcdf", lambda path: traces[Path(path).parent])
+    monkeypatch.setattr(cmp_mod.az, "loo", lambda t, **kwargs: _score((1.2, .1) if case == "high_k" else (.1, .2)))
+    def compare(scores):
+        assert case == "valid"
+        return pd.DataFrame({"elpd_diff": [0.0, 1.0]}, index=list(scores))
+    monkeypatch.setattr(cmp_mod.az, "compare", compare)
+    table = out_root / "lcsm.csv"
+    assert cmp_mod.lcsm_reverse_coupling_loo_compare("dev", str(table))
+    frame = pd.read_csv(table)
+    assert list(frame["comparison_valid"]) == [case == "valid"] * 2
+    assert ("elpd_diff" in frame) == (case == "valid")
 
 
 def test_old_hsgp_comparison_is_pending_despite_clean_diagnostics(cmp_mod, out_root):

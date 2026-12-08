@@ -582,6 +582,12 @@ def test_generate_is_calibration_uses_gate_passed_dose_sources(tmp_path):
     ):
         source = models_dir / f"{model_id}-dev"
         source.mkdir(parents=True)
+        (source / "config.json").write_text(json.dumps({
+            "model_id": model_id,
+            "config_name": "dev",
+            "outcome_symbol": "L" if model_id.endswith("083") else "B",
+            "data_sha256": prepared.data_sha256,
+        }))
         with (source / "diagnostics_summary.json").open("w") as f:
             json.dump(
                 {
@@ -639,7 +645,6 @@ def test_generate_is_calibration_uses_gate_passed_dose_sources(tmp_path):
             "robust_over_full_sweep": False,
             "tipping_delta": 0.5,
         },
-        data_path=data_path,
     )
     assert result is not None
     row = result.iloc[0]
@@ -648,6 +653,19 @@ def test_generate_is_calibration_uses_gate_passed_dose_sources(tmp_path):
     assert "lrp-rli-dose-084-dev" in row["outcome_source"]
     assert np.isfinite(row["delta_is_point"])
     assert row["n_calibration"] == built.prepared.n_obs
+
+    companion_path = models_dir / "lrp-rli-dose-083-dev" / "config.json"
+    original = companion_path.read_text()
+    companion = json.loads(original)
+    companion["data_sha256"] = "different source with the same number of children"
+    companion_path.write_text(json.dumps(companion))
+    mismatch = generate_is_calibration(
+        spec, config="dev", output_dir=output_dir, prepared=built.prepared, med=med,
+        sweep=sweep, sensitivity_summary={},
+    )
+    assert mismatch.iloc[0]["status"] == "not_available"
+    assert "source data" in mismatch.iloc[0]["reason"]
+    companion_path.write_text(original)
 
     invalid_gate = models_dir / "lrp-rli-dose-083-dev" / "diagnostics_summary.json"
     with invalid_gate.open("w") as f:

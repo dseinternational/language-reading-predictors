@@ -1,4 +1,6 @@
 ::: {.callout-note}
+Review corrections by a LLM-based AI tool (Codex/GPT-6).
+
 Substantially edited by a LLM-based AI tool (Codex/GPT-5).
 :::
 
@@ -14,9 +16,9 @@ else:
     print("This is a one-row-per-child between-child association model. It is useful for triangulating predictor patterns, but it does not identify causal effects.")
 ```
 
-### Adjusted vs Bivariate Associations
+### Single-predictor and mutually adjusted associations
 
-_In plain terms:_ each predictor gets two numbers — a _bivariate_ association (its raw link to the outcome on its own) and an _adjusted_ association (the same link after holding the other predictors constant). Comparing them shows how much of a raw relationship survives once overlapping predictors are accounted for. These are adjusted associations, not causal effects.
+The bivariate columns come from separate fits with one focal predictor at a time. Each fit still adjusts for the outcome's starting score and retains any cohort, transition and child terms specified for that model. The mutually adjusted columns come from a fit that also includes the other predictors.
 
 ```{python}
 # | echo: false
@@ -24,13 +26,13 @@ predictor_associations = _csv("predictor_associations.csv")
 predictor_associations if predictor_associations is not None else "No predictor associations."
 ```
 
-_How to read the table:_ one row per predictor. The bivariate columns are the predictor's standalone link to the outcome; the adjusted columns are the same link with the other predictors held fixed. Each estimate carries an 89% credible interval (the range the value plausibly falls in); an interval that stays on one side of zero points to a consistent direction.
+Each row gives the estimates for one predictor and their 89% credible intervals. Differences between the two estimates describe how the fitted association changes with the adjustment set.
 
 ```{python}
 # | echo: false
 # | output: asis
 print(_img("predictor_associations.png", "Adjusted vs bivariate associations"))
-print(f"\n_How to read the plot:_ one row per baseline predictor. Each row shows two estimates of its standardised association with the modelled {outcome_label} gain (per-SD, on the logit scale): the blue circle is the *adjusted* coefficient with the other predictors held constant, the grey square the *bivariate* coefficient on its own; the bars are 89% credible intervals. The dotted line at 0 is no association — markers to its right associate with more gain, to the left with less, and a bar crossing it means the sign is uncertain. When the blue circle sits closer to 0 than the grey square, adjustment has absorbed part of that raw link. Read every marker as an adjusted association, not a causal effect.")
+print(f"\nThe circles show mutually adjusted coefficients for {outcome_label}. The squares show the corresponding single-predictor coefficients. The bars show 89% credible intervals. A positive coefficient means a higher predicted end score for children with the same starting score.")
 ```
 
 ### Natural-Scale Differences
@@ -65,7 +67,7 @@ prior_sensitivity = _csv("prior_sensitivity.csv")
 prior_sensitivity if prior_sensitivity is not None else "No prior-sensitivity table."
 ```
 
-_How to read the table:_ each row re-fits under a different prior setting (the assumption fed in before seeing the data): `predictor_slope_sigma` is the SD of the slope prior, `gamma_own_sigma` the SD of the own-baseline coupling prior (the first block of rows is the fitted model itself). Compare the estimates across rows — small shifts mean the data, not the prior, is doing the work.
+The table compares the main fit with refits under different prior widths. Compare the same predictor across rows to see how its estimated association changes across the choices tested.
 
 ```{python}
 # | echo: false
@@ -100,7 +102,7 @@ _ses_extra = config.get("extra") or {}
 if ses_sensitivity is not None:
     print("#### SES complete-case refit (RLI only)\n")
     display(ses_sensitivity)
-    print("\n_How to read the table:_ it refits the headline model on the children with parental-education data, with SES added as a covariate; a predictor whose estimate stays put is not merely standing in for SES. `n_children` is the complete-case count.")
+    print("\nThis refit includes only children with parental-education data and adds socioeconomic status to the model. Differences from the main fit can reflect both the change in children and the extra adjustment. The n_children column gives the refit sample size.")
 elif "ses_error" in _ses_extra:
     # An RLI fit promised the refit (the key is written, null on success); a
     # missing table here is a recorded failure, never a silent omission (#631
@@ -123,7 +125,7 @@ elif "ses_error" in _ses_extra:
 
 ### Influence
 
-_In plain terms:_ this flags whether any single child is pulling the results — the children whose removal would move the leave-one-out fit the most, measured by the PSIS-LOO Pareto-k value.
+Pareto-k measures the reliability of the importance weights used to approximate each leave-one-out fit. A direct refit can show how much a particular coefficient changes when a child is omitted. [Vehtari et al. (2024)](https://jmlr.org/papers/v25/19-556.html).
 
 ```{python}
 # | echo: false
@@ -137,14 +139,14 @@ if _pareto is not None and {"pareto_k", "good_k_threshold"}.issubset(_pareto.col
     _flag_threshold = float(pd.to_numeric(_pareto["good_k_threshold"], errors="coerce").iloc[0])
     _n_flagged = int((_k > _flag_threshold).sum())
 if _adjusted_plan.get("transition_waves"):
-    print("_What the unit is here:_ the LOO is **child-level** — each child's transition rows are left out together and the child's random intercept is integrated away (new-child prediction). Importance sampling handles that target poorly under a per-child intercept, so a substantial share of flagged children is the expected failure mode of the LOO score, not evidence against the sampler or the reported associations; the score should not be used for model comparison while children are flagged.")
+    print("Each point represents all observed transitions for one child. The score uses that child's fitted random intercept. Assessing prediction for an unseen child requires integrating the intercept over its population distribution. See the technical checks for the fit-specific Pareto-k threshold.")
 else:
     print("_What the unit is here:_ one row per child, so each point is one child left out.")
 if _flag_threshold is not None and _n_flagged is not None:
     print(f"\n{_n_flagged} of {len(_pareto)} leave-one-out points exceed the Pareto-k reliability threshold {_flag_threshold:.2f}.")
 if influence is not None:
     display(influence.head(10))
-    print("\n_How to read the table:_ rows are the most influential children (top ten), ranked by Pareto-k — how much dropping each one would shift the leave-one-out fit. Values above the threshold warrant a look; if even the top rows are small, no one child is driving the conclusions.")
+    print("\nThe table lists up to ten children in descending order of Pareto-k.")
 else:
     print("\n_No per-child influence table was written for this fit._")
 ```

@@ -30,7 +30,8 @@ def _validation_row():
 
 
 @pytest.mark.parametrize("change", [{}, {"reliable": "False"}, {"validation_schema_version": 1},
-                                   {"validation_schema_version": 2}, {"max_pareto_k": np.nan}, {"elpd_se": np.nan},
+                                   {"validation_schema_version": 2}, {"validation_schema_version": 3},
+                                   {"max_pareto_k": np.nan}, {"elpd_se": np.nan},
                                    {"n_unreliable": np.nan}, {"n_unreliable": "broken"},
                                    {"n_children": np.nan}, {"n_children": "broken"}, {"n_children": 2.5},
                                    {"good_k_threshold": "broken"}, {"posterior_draws_used": 0},

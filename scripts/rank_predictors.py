@@ -35,7 +35,7 @@ import pandas as pd
 from language_reading_predictors import model_ids
 from language_reading_predictors import paths as _paths
 from language_reading_predictors.data_variables import Variables
-from language_reading_predictors.models.base_pipeline import _clear_directory
+from language_reading_predictors.output_transaction import OutputTransaction
 from language_reading_predictors.models.cluster_ranking import (
     SAME_SKILL_SIBLINGS,
     assemble_ranking,
@@ -54,29 +54,6 @@ from language_reading_predictors.stats_utils import (
 
 def _ranking_root() -> Path:
     return _paths.output_root() / "ranking"
-
-
-def _models_root() -> Path:
-    return _paths.gb_models_dir()
-
-
-def _resolve_model_id(model_id: str) -> str:
-    """Resolve a user-supplied id (legacy or canonical, any form) to its registry key.
-
-    The registry is keyed on the canonical id (``lrp-rli-gbl-006``) since #168
-    Phase 2; a legacy id (``lrpgbl06``) still resolves. Returns the input unchanged
-    when unrecognised so ``run_model``'s own "unknown model" check still fires.
-    """
-    aliases: dict[str, str] = {}
-    for key in MODELS:
-        aliases[key.lower()] = key
-        try:
-            mid = model_ids.parse_canonical(key)
-        except model_ids.ModelIdError:
-            continue
-        for form in (mid.legacy, mid.display, mid.module):
-            aliases[form.lower()] = key
-    return aliases.get(model_id.strip().lower(), model_id)
 
 
 def _fmt(x, spec: str = "{:.3f}") -> str:
@@ -141,12 +118,12 @@ def make_run(base_cfg, *, cv_splits, perm_repeats, quick):
     )
 
 
-def run_stages(cfg, run, *, cluster_cutoff=0.4, do_cluster=True, do_shap=True, do_stability=True):
+def run_stages(cfg, run, *, scratch, cluster_cutoff=0.4, do_cluster=True, do_shap=True, do_stability=True):
     """Instantiate the pipeline and drive the stages we need, in dependency order."""
     pipe = cfg.pipeline_cls(cfg, run)
     ctx = pipe.context
-    ctx.output_dir.mkdir(parents=True, exist_ok=True)
-    _clear_directory(ctx.output_dir)  # parity with fit(): clears files AND subdirs
+    ctx.output_dir = scratch / cfg.model_id
+    ctx.output_dir.mkdir(parents=True)
 
     pipe.prepare_data()
     pipe.configure_model()
@@ -267,8 +244,19 @@ def conditional_dropout_check(model_id, run, cluster_imp, clusters_by_feature, b
         model_id=f"rank_{model_id}_drop_top_cluster",
         predictor_vars=[p for p in cfg.predictor_vars if p not in top_members],
     )
+    if not cfg.predictor_vars:
+        # Pooled R² compares squared errors with the fold-specific training-mean
+        # predictor. That predictor scores zero whenever the denominator is defined.
+        full_r2 = base_full_pipe.context.pooled_cv_metrics["pooled_r2"]
+        return {
+            "status": "training-mean baseline after dropping all predictors",
+            "top_cluster_members": top_members,
+            "r2_full": full_r2,
+            "r2_drop_top_cluster": 0.0 if full_r2 is not None else None,
+        }
     pipe = cfg.pipeline_cls(cfg, run)
-    pipe.context.output_dir.mkdir(parents=True, exist_ok=True)
+    pipe.context.output_dir = base_full_pipe.context.output_dir.parent / cfg.model_id
+    pipe.context.output_dir.mkdir()
     pipe.prepare_data()
     pipe.configure_model()
     pipe.cross_validate()
@@ -285,15 +273,16 @@ def run_model(model_id, *, cutoff=0.4, cv_splits=None, perm_repeats=None, quick=
         raise SystemExit(f"unknown model id {model_id!r}; known: {sorted(MODELS)}")
     base = MODELS[model_id]
     run = make_run(base, cv_splits=cv_splits, perm_repeats=perm_repeats, quick=quick)
-    out = _ranking_root() / model_id
-    out.mkdir(parents=True, exist_ok=True)
+    transaction = OutputTransaction.create(_ranking_root() / model_id)
+    out = transaction.staging_dir
+    scratch = out / "work"
     print(f"\n{'=' * 78}\n  RANK PREDICTORS — {model_id}  "
           f"(cutoff={cutoff}, cv_splits={run.cv_splits}, quick={quick})\n{'=' * 78}")
 
     try:
         # 1. full-set fit (the ranking)
         cfg_full, target, siblings = make_config(model_id, kind="full")
-        full = run_stages(cfg_full, run, cluster_cutoff=cutoff, do_stability=not quick)
+        full = run_stages(cfg_full, run, scratch=scratch, cluster_cutoff=cutoff, do_stability=not quick)
         clusters_tbl = pd.read_csv(full.context.output_dir / "cluster_table.csv")
         clusters_by_feature = dict(
             zip(clusters_tbl["feature"], clusters_tbl["cluster_id"], strict=True)
@@ -318,7 +307,7 @@ def run_model(model_id, *, cutoff=0.4, cv_splits=None, perm_repeats=None, quick=
         noskill = None
         if siblings:
             cfg_ns, _, _ = make_config(model_id, kind="noskill")
-            ns = run_stages(cfg_ns, run, cluster_cutoff=cutoff, do_stability=False)
+            ns = run_stages(cfg_ns, run, scratch=scratch, cluster_cutoff=cutoff, do_stability=False)
             ns.context.perm_importance_df.to_csv(out / "ranking_excluding_same_skill.csv", index=False)
             noskill = {"dropped": siblings,
                        "top5": ns.context.perm_importance_df.dropna(subset=["importance_mean"]).head(5)["feature"].tolist(),
@@ -348,18 +337,13 @@ def run_model(model_id, *, cutoff=0.4, cv_splits=None, perm_repeats=None, quick=
             if src.exists():
                 shutil.copy(src, out / fn)
 
+        shutil.rmtree(scratch)
+        published = transaction.publish()
         _print_summary(model_id, target, siblings, full, ranking, cluster_rank, sens,
-                       cond, noskill, out)
+                       cond, noskill, published)
         return ranking
     finally:
-        # The helper fits land in output/models/rank_<id>_* (full / noskill /
-        # drop_top_cluster) because EstimatorPipeline derives output_dir
-        # from model_id. They are scratch — never real models — but upload.py globs every
-        # output/models/ subdir, so leaving them would publish them as if fitted. Remove
-        # them here (success or failure); the ranking artefacts are under output/ranking/<id>/.
-        for d in _models_root().glob(f"rank_{model_id}_*"):
-            if d.is_dir():
-                shutil.rmtree(d, ignore_errors=True)
+        transaction.abandon()
 
 
 def _print_summary(model_id, target, siblings, full, ranking, cluster_rank, sens,
@@ -369,11 +353,7 @@ def _print_summary(model_id, target, siblings, full, ranking, cluster_rank, sens
     print(f"\n  outcome={target}  n_obs={len(full.context.X)}  "
           f"n_children={full.context.groups.nunique()}  "
           f"full_set={len(full.context.X.columns)}  pooled_OOF_R2={_fmt(r2)}")
-    if pd.isna(max_z):
-        verdict = "no defined per-feature z: importance unavailable or SD zero"
-    else:
-        verdict = "PLATEAU: none > 1 SD above 0" if max_z < 1 else "top feature clears z=1"
-    print(f"  max |z| (per-feature perm imp / SD) = {_fmt(max_z, '{:.2f}')}  ({verdict})")
+    print(f"  Largest absolute per-feature mean/SD across shuffles: {_fmt(max_z, '{:.2f}')}")
     print("\n  PRIMARY — cluster ranking (grouped permutation importance):")
     for _, r in cluster_rank.dropna(subset=["cluster_rank"]).head(4).iterrows():
         skill = " *same-skill present*" if r["any_same_skill"] else ""
@@ -415,7 +395,7 @@ def main() -> None:
     args = ap.parse_args()
     _paths.set_output_root(args.output_dir)
     print(f"Output root: {_paths.describe_output_root()}")
-    model_id = _resolve_model_id(args.model)
+    model_id = model_ids.resolve_to_canonical(args.model.strip().lower())
     run_model(model_id, cutoff=args.cutoff, cv_splits=args.cv_splits,
               perm_repeats=args.perm_repeats, quick=args.quick)
 

@@ -1,4 +1,6 @@
 > [!NOTE]
+> December review entry added by a LLM-based AI tool (Codex/GPT-6).
+>
 > Drafted by a LLM-based AI tool (Codex/GPT-6).
 >
 > Boosting-refit link added by a LLM-based AI tool (Claude Code/Opus 5).
@@ -15,6 +17,7 @@ Notes record what was known or decided on their stated date. They are not all cu
 
 Choose the record for the question you need to answer:
 
+- [8 December repository review](20261208-repository-review.md) records corrections to child-level validation, boosting, model comparisons and reporting, with the scope of the verification.
 - [1 October rebuild](20261001-full-rebuild-both-layers.md) records the latest full rebuild retained here. It includes the Windows Numba workaround, convergence remediation and comparisons with the preceding run.
 - [4 October corrections](20261004-statistical-review-corrections.md) changed mediation sensitivity, pooled-level row identity, interpretation and new-child K-fold validation after that rebuild. A stored result must meet the current requirements before reuse.
 - [September statistical findings](202609011800-findings-00-overview.md) and [boosting findings](202609012030-gb-findings-review.md) are the latest full narrative series, but their numbers describe older fits. The boosting series used MAE. The [Huber decision and retune](202609221800-gb-huber-retune-refit.md) changed that policy.

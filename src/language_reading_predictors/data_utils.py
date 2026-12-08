@@ -9,11 +9,12 @@ import warnings
 import numpy as np
 import pandas as pd
 
-from pathlib import Path
+from language_reading_predictors.paths import DATA_DIR
 
 from language_reading_predictors.data_variables import Variables as vars
 from language_reading_predictors.data_variables import Categories as cats
 
+RLI_DATA_PATH = DATA_DIR / "rli_data_long.csv"
 DEFAULT_GROUPKFOLD_SPLITS = 5
 
 # Known-corrupt source cells quarantined to missing at load (#631 finding 3).
@@ -70,46 +71,31 @@ def quarantine_known_bad_cells(df: pd.DataFrame) -> None:
 
 
 def validate_erb_consistency(df: pd.DataFrame) -> None:
-    """Fail loud on any NEW ERB word/nonword-repetition inconsistency.
+    """Check the observed ERB word and nonword repetition scores.
 
-    On rows where all three ERB columns are present, require the additivity
-    identity ``erbword + erbnw == erbto``, non-negative values, and the
-    observed-maximum soft caps ``erbword <= 18``, ``erbnw <= 18``,
-    ``erbto <= 36`` (the caps are observed maxima pending documentation of the
-    ERB test ceilings — not confirmed denominators). :data:`KNOWN_BAD_CELLS` is
-    the single sanctioned bypass: cells named there are set to missing by the
-    quarantine before this check runs, and any surviving violation raises,
-    naming the subject and time.
+    Check each observed score against zero and its observed maximum
+    (18 for each part, 36 for their sum). These maxima are provisional
+    until the test ceilings can be verified. Also check additivity on
+    complete rows. Only the raw cells listed in :data:`KNOWN_BAD_CELLS`
+    are exempt. The loader has already set them to missing.
     """
-    cols = (vars.ERBWORD, vars.ERBNW, vars.ERBTO)
-    if any(c not in df.columns for c in cols):
+    caps = {vars.ERBWORD: 18, vars.ERBNW: 18, vars.ERBTO: 36}
+    present = [col for col in caps if col in df]
+    if not present:
         return
-    word, nw, total = (
-        pd.to_numeric(df[c], errors="coerce").astype("float64") for c in cols
-    )
-    present = word.notna() & nw.notna() & total.notna()
-    violates = present & (
-        (word + nw != total)
-        | (word < 0)
-        | (nw < 0)
-        | (total < 0)
-        | (word > 18)
-        | (nw > 18)
-        | (total > 36)
-    )
-    known = {(subject, time) for subject, time, _ in KNOWN_BAD_CELLS}
-    is_known = pd.Series(
-        [
-            (subject, time) in known
-            for subject, time in zip(
-                df[vars.SUBJECT_ID], df[vars.TIME], strict=True
-            )
-        ],
-        index=df.index,
-    )
-    new_violations = violates & ~is_known
-    if new_violations.any():
-        rows = df.loc[new_violations, [vars.SUBJECT_ID, vars.TIME]]
+    scores = df[present].copy()
+    for subject, time, columns in KNOWN_BAD_CELLS:
+        quarantined = [col for col in columns if col in scores]
+        if quarantined:
+            mask = (df[vars.SUBJECT_ID] == subject) & (df[vars.TIME] == time)
+            scores.loc[mask, quarantined] = pd.NA
+    scores = scores.apply(pd.to_numeric, errors="raise").astype("float64")
+    violates = (scores.lt(0) | scores.gt(pd.Series(caps).loc[present])).any(axis=1)
+    if len(present) == len(caps):
+        complete = scores.notna().all(axis=1)
+        violates |= complete & (scores[vars.ERBWORD] + scores[vars.ERBNW] != scores[vars.ERBTO])
+    if violates.any():
+        rows = df.loc[violates, [vars.SUBJECT_ID, vars.TIME]]
         pairs = ", ".join(f"{s}@t{t}" for s, t in rows.itertuples(index=False))
         raise ValueError(
             "ERB word/nonword repetition inconsistency (erbword + erbnw != "
@@ -121,9 +107,7 @@ def validate_erb_consistency(df: pd.DataFrame) -> None:
 
 
 def load_data() -> pd.DataFrame:
-    data_path = (
-        Path(__file__).resolve().parent.parent.parent / "data" / "rli_data_long.csv"
-    )
+    data_path = RLI_DATA_PATH
     # Hash the exact bytes parsed, then carry their identity through filtering.
     source = data_path.read_bytes()
     df = pd.read_csv(io.BytesIO(source)).convert_dtypes()
@@ -165,16 +149,12 @@ def _broadcast_t1_only_baselines(df: pd.DataFrame) -> None:
     The statistical models do not depend on this — they pull the ability covariate
     from t1 themselves — so this is about the boosting/exploratory path.
     """
+    baseline = df.loc[df[vars.TIME] == 1].set_index(vars.SUBJECT_ID)
+    if not baseline.index.is_unique:
+        raise ValueError("A child has more than one t1 row for the baseline subtests.")
     for column in _T1_ONLY_BASELINES:
-        if column not in df.columns:
-            continue
-        # Recorded once per child (t1); map that single value to all of the child's
-        # rows. Taking the first non-null is independent of the frame's row order
-        # and well-defined even if a future extract ever carried more than one
-        # non-null value for a child — unlike ``ffill().bfill()``, which would knit
-        # together neighbouring values in that case.
-        first = df.dropna(subset=[column]).groupby(vars.SUBJECT_ID)[column].first()
-        df[column] = df[vars.SUBJECT_ID].map(first)
+        if column in baseline:
+            df[column] = df[vars.SUBJECT_ID].map(baseline[column])
 
 
 def add_intervention_schema(df: pd.DataFrame) -> None:

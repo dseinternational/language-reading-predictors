@@ -13,6 +13,12 @@
 #     name: python3
 # ---
 
+# %% [markdown]
+# > [!NOTE]
+# > Interpretation notes edited by a LLM-based AI tool (Codex/GPT-6).
+#
+# This historical Random Forest analysis holds out whole children to score prediction error. Its permutation table instead measures the drop in training-set R² when individual rows are shuffled. For rankings based on held-out children, use the registered boosting models. The SHAP plots below describe inputs with missing predictors replaced by column means.
+
 # %%
 # %config InlineBackend.figure_format = 'retina'
 
@@ -38,10 +44,9 @@ import dse_research_utils.plot.styles as plot_styles
 
 import language_reading_predictors.data_utils as data_utils
 
-# constrained layout causes issues with some of the SHAP plots
-mpl.rcParams["figure.constrained_layout.use"] = False
-
 setup.init_workbook()
+# SHAP calls tight_layout after adding its colour bar.
+mpl.rcParams["figure.constrained_layout.use"] = False
 
 # %%
 WORKBOOK = "0003-predictors-word-reading-gain-random-forest-exc-outliers"
@@ -145,7 +150,7 @@ y_pred = model.predict(X)
 
 df_eval = pd.DataFrame(
     {
-        "group": groups,
+        "subject_id": groups,
         "y_true": y,
         "y_pred": y_pred,
     }
@@ -209,7 +214,6 @@ df_eval["representative_score"] = (
 best_idx = df_eval["representative_score"].idxmin()
 pos_idx = df_eval.index.get_loc(best_idx)
 
-explainer_2 = shap.Explainer(rf_fitted, X_shap)
 explanation_2 = explainer(X_shap)
 
 shap.plots.waterfall(explanation_2[pos_idx], max_display=12)
@@ -218,6 +222,7 @@ shap.plots.waterfall(explanation_2[pos_idx], max_display=12)
 explanation_2
 
 # %%
+plt.figure()
 shap.summary_plot(shap_values, X_shap, plot_size=0.25)
 
 # %%
@@ -284,7 +289,6 @@ for idx, feature in enumerate(features_ordered):
     ax.set_title(f"Partial dependence of {feature}")
     ax.set_xlabel(feature)
     ax.set_ylabel("Predicted reading gain")
-    ax.set_ylim(1.0, 5.0)
 
 # Hide empty subplots (if any)
 for j in range(idx + 1, n_rows * n_cols):
@@ -308,7 +312,7 @@ yarclet_interactions_df = pd.DataFrame(
 yarclet_interactions_df
 
 # %%
-top_feature = yarclet_interactions_df.iloc[1]["feature"]  # skip 'yarclet' itself
+top_feature = yarclet_interactions_df.loc[yarclet_interactions_df["feature"] != "yarclet", "feature"].iloc[0]
 shap.dependence_plot(("yarclet", top_feature), shap_inter, X_shap)
 
 # %%
@@ -333,7 +337,7 @@ idx_yarclet = feature_names.index("yarclet")
 idx_celf = feature_names.index("celf")
 
 # Extract the interaction term for YARCLET×CELF for each sample
-interaction_yarclet_celf = shap_inter[:, idx_yarclet, idx_celf]
+interaction_yarclet_celf = shap_inter[:, idx_yarclet, idx_celf] + shap_inter[:, idx_celf, idx_yarclet]
 
 df_int = pd.DataFrame(
     {
@@ -350,8 +354,8 @@ n_bins_c = 25
 y_bins = np.linspace(df_int["yarclet"].min(), df_int["yarclet"].max(), n_bins_y + 1)
 c_bins = np.linspace(df_int["celf"].min(), df_int["celf"].max(), n_bins_c + 1)
 
-y_idx = np.digitize(df_int["yarclet"], y_bins) - 1
-c_idx = np.digitize(df_int["celf"], c_bins) - 1
+y_idx = np.minimum(np.digitize(df_int["yarclet"], y_bins) - 1, n_bins_y - 1)
+c_idx = np.minimum(np.digitize(df_int["celf"], c_bins) - 1, n_bins_c - 1)
 
 Z = np.full((n_bins_c, n_bins_y), np.nan)
 
@@ -388,7 +392,7 @@ feature_names = X_shap.columns.tolist()
 idx_attend = feature_names.index("attend")
 idx_celf = feature_names.index("celf")
 
-interaction_attend_celf = shap_inter[:, idx_attend, idx_celf]
+interaction_attend_celf = shap_inter[:, idx_attend, idx_celf] + shap_inter[:, idx_celf, idx_attend]
 
 df_int = pd.DataFrame(
     {

@@ -4,15 +4,13 @@
 
 """Cluster-first predictor-ranking tables (#116).
 
-The library home for the ranking-table assembly shared by two callers:
+Two callers produce cluster rankings:
 
-- :meth:`models.base_pipeline.EstimatorPipeline.cluster_ranking_analysis` — run on
-  **every** GB fit, using a light per-cluster *aggregate* of the already-computed
-  permutation importance (:func:`aggregate_cluster_importance`). This is what the
-  per-model report renders.
-- ``scripts/rank_predictors.py`` — the dedicated ranking run, which computes a more
-  rigorous **grouped-permutation** cluster importance (re-permuting whole clusters)
-  but then assembles the same tables via the functions here.
+- :meth:`models.base_pipeline.EstimatorPipeline.cluster_ranking_analysis`
+  averages the per-feature permutation scores within each cluster for model
+  reports that include clustering and SHAP outputs.
+- ``scripts/rank_predictors.py`` shuffles all members of each cluster together
+  and scores the resulting change in held-out prediction error.
 
 Both share :func:`assemble_ranking` (per-feature, cluster-first detail) and
 :func:`cluster_ranking_table` (one row per cluster, with a representative), so the
@@ -137,7 +135,8 @@ def aggregate_cluster_importance(
 
     A light, single-fit proxy for the dedicated ranking run's grouped-permutation
     cluster importance: the cluster score is the **mean** per-feature out-of-fold
-    permutation importance of its assessable members (with the member SDs propagated). Ranks
+    permutation importance of its assessable members. The spread column gives the
+    root mean square of the member permutation standard deviations. Ranks
     clusters by that mean. Returns the same schema the grouped-permutation path
     produces, so :func:`assemble_ranking` / :func:`cluster_ranking_table` are shared.
 
@@ -199,9 +198,7 @@ def assemble_ranking(pipe, target, siblings, cluster_imp):
         )
     )
     df["z"] = df["perm_imp_mean"] / df["perm_imp_sd"].replace(0.0, np.nan)
-    df["sign"] = (
-        np.sign(df["feature_shap_spearman"]).map({1.0: "+", -1.0: "-"}).fillna("0")
-    )
+    df["sign"] = np.sign(df["feature_shap_spearman"]).map({1.0: "+", -1.0: "-", 0.0: "0"})
     df["same_skill_of_outcome"] = df["feature"].isin(siblings)
     df = df.rename(
         columns={
@@ -218,7 +215,7 @@ def assemble_ranking(pipe, target, siblings, cluster_imp):
     cols = [
         "cluster_rank", "cluster_id", "within_cluster_rank", "member",
         "cluster_perm_imp_mean", "perm_imp_mean", "perm_imp_sd", "z",
-        "mean_abs_shap", "topk_freq", "sign", "same_skill_of_outcome", "permutation_status",
+        "mean_abs_shap", "topk_freq", "sign", "feature_shap_spearman", "same_skill_of_outcome", "permutation_status",
     ]
     return df[cols]
 

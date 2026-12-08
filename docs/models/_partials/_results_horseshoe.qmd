@@ -1,4 +1,6 @@
 ::: {.callout-note}
+Ranking ties and missing-data interpretation corrected by a LLM-based AI tool (Codex/GPT-6).
+
 Substantially edited by a LLM-based AI tool (Codex/GPT-5).
 :::
 
@@ -12,11 +14,18 @@ In plain terms: predictors are ranked by the posterior probability that their st
 
 ```{python}
 # | echo: false
+from language_reading_predictors.statistical_models.summaries.horseshoe import rank_horseshoe_probabilities
+
 ranking = _csv("predictor_ranking.csv")
+if ranking is not None:
+    try:
+        ranking = rank_horseshoe_probabilities(ranking)
+    except ValueError as exc:
+        ranking = f"Predictor ranking unavailable: {exc}."
 ranking if ranking is not None else "No predictor ranking (run at test/reporting tier)."
 ```
 
-_How to read the ranking:_ each row is one predictor; rows are ordered by `p_abs_gt_delta`, the probability that the predictor's association clears a small "worth-noticing" size, so higher rows have more posterior support for clearing that threshold. `beta_mean` is the association's size and direction (per 1 SD, on the logit scale) and the HDI columns give its plausible range; `lambda_mean` says how far the predictor was squashed toward zero (small = treated as noise, large = it escaped and stands out); `sign` is which way it points.
+_How to read the ranking:_ each row is one predictor; rows are ordered by `p_abs_gt_delta`, the probability that the predictor's association clears a small "worth-noticing" size, so higher probabilities have more posterior support for clearing that threshold. Equal probabilities share a rank. `beta_mean` is the association's size and direction (per 1 SD, on the logit scale) and the HDI columns give its plausible range; `lambda_mean` says how far the predictor was squashed toward zero (small = treated as noise, large = it escaped and stands out); `sign` is which way it points.
 
 - `p_abs_gt_delta`: posterior `P(|beta| > delta)` with `delta` on the logit / per-SD scale — the ranking key (the horseshoe analogue of permutation importance when a tree-model reference exists).
 - `beta_mean` / `beta_sd` / `beta_hdi_lo` / `beta_hdi_hi`: the standardised coefficient's posterior mean, SD and 89% HDI.
@@ -34,7 +43,7 @@ if config.get("study_id") == "rlm":
 elif _hs_plan.get("gain", True):
     print("_Missing data:_ this gain model uses a complete-case span frame: a child is included only when the outcome and every declared predictor, composite component and covariate have observed pre-scores. No predictor values are imputed. The interpretation assumes that complete-case selection has not materially distorted these associations.")
 else:
-    print("_Missing values are mean-imputed._ This level model requires only the observed outcome, group and age per row; unlike the gradient-boosting reference (LightGBM handles `NaN` natively), PyMC cannot take missing inputs, so any missing standardised predictor value is mean-imputed (0 on the standardised scale) before fitting. This is a sensitivity read rather than a calibrated fit, but a construct with more missingness is pulled toward the null, so read its rank cautiously.")
+    print("_Missing predictors._ This level model requires an observed outcome, group and age for each row. It replaces each missing standardised predictor with zero, its observed mean. This treats the replacement as known. The effect on a coefficient or its rank depends on which values are missing and how the predictors relate to one another and to the outcome.")
 ```
 
 ### Agreement with the gradient-boosting ranking

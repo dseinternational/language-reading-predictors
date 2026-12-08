@@ -45,6 +45,8 @@ from language_reading_predictors.statistical_models.fitted_payloads import Empty
 from language_reading_predictors.statistical_models.measures import MEASURES
 from language_reading_predictors.statistical_models.preprocessing import (
     Standardiser,
+    _validate_bounded_counts,
+    read_source_csv,
     standardise,
 )
 from language_reading_predictors.statistical_models.settings_validation import (
@@ -265,9 +267,10 @@ def resolve_survival_run_plan(spec: ModelSpec) -> SurvivalRunPlan:
             "headline."
         )
     else:
+        scale = "log hazard" if settings.hazard_link == "cloglog" else "log odds"
         estimand = (
             "The interval-specific probability of first moving above the floor. The "
-            "headline tau is the pooled intervention-aligned log-hazard shift (the "
+            f"headline tau is the pooled intervention-aligned {scale} shift (the "
             "legacy comparator). Every person-period row outside the randomised "
             "first interval is treatment-on, so the likelihood identifies this "
             "pooled coefficient only through the first-interval arm contrast; its "
@@ -381,15 +384,6 @@ class SurvivalPanel:
         return len(_INTERVALS)
 
 
-def _first_off_floor_wave(scores: dict[int, float]) -> int | None:
-    """First wave with an observed score above zero (the PRIMARY event), or ``None``."""
-    for t in (1, 2, 3, 4):
-        s = scores.get(t)
-        if s is not None and np.isfinite(s) and s > 0:
-            return t
-    return None
-
-
 def prepare_survival(symbol: str, df: pd.DataFrame | None = None) -> SurvivalPanel:
     """Build the person-period at-risk table for a floored outcome (``"P"`` or ``"N"``).
 
@@ -401,7 +395,9 @@ def prepare_survival(symbol: str, df: pd.DataFrame | None = None) -> SurvivalPan
         raise ValueError(f"Unknown outcome symbol {symbol!r}.")
     col = MEASURES[symbol].column
     if df is None:
-        df = pd.read_csv(_paths.DATA_DIR / "rli_data_long.csv")
+        df = read_source_csv(_paths.DATA_DIR / "rli_data_long.csv")
+
+    _validate_bounded_counts(df[col], MEASURES[symbol].n_trials, f"Survival outcome {symbol!r}")
 
     # Unique child-wave rows and a stable valid arm code are required for expansion.
     dup = df.duplicated(subset=[V.SUBJECT_ID, V.TIME], keep=False)
@@ -441,14 +437,13 @@ def prepare_survival(symbol: str, df: pd.DataFrame | None = None) -> SurvivalPan
         group = int(by_time[V.GROUP].iloc[0])
         G = 2 - group  # positive-benefit coding: 1 = immediate, 0 = waitlist
         base = {name: (by_time[c].get(1) if 1 in by_time.index else np.nan) for name, c in _COVARIATES}
-        off_wave = _first_off_floor_wave(scores)
         for k, (t_start, t_end) in enumerate(_INTERVALS, start=1):
             # Still at risk requires being at the floor at the interval's start wave.
             if not (np.isfinite(scores[t_start]) and scores[t_start] == 0):
                 break
             if not np.isfinite(scores[t_end]):
                 break  # censored: post-wave unobserved
-            ev = 1 if (off_wave is not None and t_end == off_wave) else 0
+            ev = int(scores[t_end] > 0)
             subject_ids.append(sid)
             interval_idx.append(k - 1)
             event.append(ev)

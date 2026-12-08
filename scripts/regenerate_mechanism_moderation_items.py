@@ -39,6 +39,10 @@ from types import SimpleNamespace
 import arviz as az
 from rich.console import Console
 
+from language_reading_predictors.statistical_models.run_metadata import (
+    require_matching_reconstruction,
+    require_matching_trace,
+)
 from language_reading_predictors import paths as _paths
 from language_reading_predictors.statistical_models.hsgp_migration import hsgp_refit_pending
 from language_reading_predictors.statistical_models.fitted_payloads import MechanismDesign
@@ -105,13 +109,9 @@ def regenerate(fit_dir: Path) -> int:
     raw_design = (cfg.get("extra") or {}).get("mechanism_design")
     frozen = MechanismDesign.from_dict(raw_design) if raw_design is not None else None
     built = build_mechanism_for_plan(plan, frozen_design=frozen)
+    require_matching_reconstruction(cfg, run_plan, built)
+    require_matching_trace(cfg, fit_dir / "trace.nc")
     trace = az.from_netcdf(fit_dir / "trace.nc")
-    n_fitted = int(trace.posterior.sizes["obs_id"])
-    if int(built.prepared.n_obs) != n_fitted:
-        raise SystemExit(
-            f"{fit_dir.name}: rebuilt frame has {built.prepared.n_obs} rows but the "
-            f"stored posterior has {n_fitted}; refusing to write."
-        )
     ctx = SimpleNamespace(
         spec=spec,
         resolved_plan=run_plan,

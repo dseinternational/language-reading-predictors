@@ -978,7 +978,7 @@ def run_extended_diagnostics(
             out,
             lambda: azp.plot_khat(context.loo),
             "pareto_k.png",
-            title="Pareto-k (LOO influence; flag k > 0.7)",
+            title="Pareto-k diagnostic for leave-one-out importance sampling",
         )
 
     # Thin draw-based plots to limit cost. Visible detail can change; numeric

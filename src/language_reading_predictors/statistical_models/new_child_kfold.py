@@ -38,6 +38,7 @@ from language_reading_predictors.statistical_models.new_child_evidence import K_
 from language_reading_predictors.statistical_models.new_child_predictive import (
     NewChildEvidenceUnavailable,
     NewChildPlan,
+    _aggregate_to_child,
     _dataset,
     _observed_node_names,
     _pit_draw_choice,
@@ -92,28 +93,11 @@ def subset_panel_children(panel: Any, child_indices: Sequence[int]) -> Any:
 
 
 def mask_prepared_children(prepared: Any, held_out: Sequence[int], outcome_symbols: Sequence[str]) -> Any:
-    """A copy of ``prepared`` with the held-out children's **outcome counts** removed.
+    """Copy the prepared data and mask each held-out child's outcome counts.
 
-    The other way to hold a child out is to drop its rows, which is what
-    :func:`subset_panel_children` does for the historical joint-growth panel. That is
-    safe there because its factory reads the panel as given. It is **not** safe for a
-    family whose factory re-standardises a predictor on the rows it receives: the
-    joint-mechanism builder standardises its exposure inside
-    ``build_joint_mechanism_model``, so a fold fitted on 80% of the children would
-    estimate ``beta_mech`` per *fold* standard deviation. Transplanting that into the
-    full model would score held-out children against a coefficient on a different
-    scale — the alignment failure :mod:`loo_refit` exists to refuse.
-
-    Masking keeps every row, so the standardisation, the coordinates and every shape
-    are identical to the full fit, and the coefficients mean the same thing. The
-    factory already drops ``NaN`` outcome cells from the likelihood (the per-outcome
-    observation mask it builds for outcome-specific missingness), so a masked child
-    contributes no likelihood term and its latent is informed by its prior alone —
-    which is exactly the new-child latent this module re-draws anyway.
-
-    Predictors are deliberately **not** masked. The declared target is a new child *at
-    its observed covariates*, so the exposure and adjusters stay in place; only what
-    the model would be scored against is withheld.
+    The joint-mechanism factory drops rows with no observed outcome. Its caller
+    supplies the full fit's exposure mean and standard deviation so each fold's
+    coefficients retain the units used to score children at their observed covariates.
     """
     import dataclasses
 
@@ -124,10 +108,11 @@ def mask_prepared_children(prepared: Any, held_out: Sequence[int], outcome_symbo
     if child_idx.size and (max(held) >= int(child_idx.max()) + 1 or min(held) < 0):
         raise ValueError("held-out child index outside the prepared child range")
     drop = np.isin(child_idx, list(held))
+    outcomes = set(outcome_symbols)
     post_counts = {}
     for symbol, values in prepared.post_counts.items():
         arr = np.asarray(values, dtype=float).copy()
-        if symbol in set(outcome_symbols):
+        if symbol in outcomes:
             arr[drop] = np.nan
         post_counts[symbol] = arr
     return dataclasses.replace(prepared, post_counts=post_counts)
@@ -309,10 +294,12 @@ def _fold_assignment(n_children: int, groups: np.ndarray | None, kfold: KFoldPla
     if groups is None:
         raise ValueError("Stratified child folds require a group label for every child")
     groups = _valid_group_labels(groups, n_children)
+    start = 0
     for value in np.unique(groups):
         members = np.flatnonzero(groups == value)
         order = members[rng.permutation(members.size)]
-        folds[order] = np.arange(members.size) % kfold.n_folds
+        folds[order] = (start + np.arange(members.size)) % kfold.n_folds
+        start = (start + members.size) % kfold.n_folds
     return folds
 
 
@@ -413,7 +400,10 @@ def _transplant(
                 f"fold posterior reshaped {name!r} ({actual} vs {expected}); the "
                 "training subset changed the model, not only its rows"
             )
-        kept[name] = candidate
+        for dim in expected:
+            if not variable.get_index(dim).equals(candidate.get_index(dim)):
+                raise ValueError(f"fold posterior changed the {dim!r} coordinates for {name!r}")
+        kept[name] = candidate.transpose(*variable.dims)
     return xr.Dataset(kept)
 
 
@@ -628,9 +618,7 @@ def _score_held_out(
         child_ll: np.ndarray = np.zeros((n_chain, n_draw, n_children), dtype=float)
         for node in nodes:
             cell = np.asarray(log_likelihood[node].transpose("chain", "draw", ...).values, dtype=float)
-            rows = maps[node]
-            for child in range(n_children):
-                child_ll[..., child] += cell[..., rows == child].sum(axis=-1)
+            child_ll += _aggregate_to_child(cell, maps[node], n_children)
         batch = index % 2
         previous = running[batch]
         running[batch] = child_ll if previous is None else np.logaddexp(previous, child_ll)

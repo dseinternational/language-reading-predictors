@@ -643,6 +643,20 @@ def test_load_and_prepare_aligned_onset_windows(tmp_path):
     assert set(post[prep.G == 0].astype(int)) == {4}
 
 
+def test_aligned_windows_use_known_assignment_and_count_unavailable_children(tmp_path):
+    frame = _make_synthetic_long(n_children=12, seed=21)
+    frame[V.GROUP] = frame[V.GROUP].astype(float)
+    frame.loc[(frame[V.SUBJECT_ID] == "S000") & (frame[V.TIME] == 1), V.GROUP] = np.nan
+    frame.loc[frame[V.SUBJECT_ID] == "S001", V.GROUP] = np.nan
+    frame = frame.loc[(frame[V.SUBJECT_ID] != "S002") | (frame[V.TIME] == 1)]
+    path = tmp_path / "aligned.csv"
+    frame.to_csv(path, index=False)
+    with pytest.warns(UserWarning, match="dropped 2 of 12"):
+        prepared = load_and_prepare_aligned(path=path)
+    assert "S000" in prepared.subject_ids
+    assert prepared.dropped_by_reason == {"loader": 2}
+
+
 def test_load_and_prepare_aligned_ability_merged_from_t1(tmp_path):
     """Ability (a t1-only baseline) is merged from t1 for BOTH arms, so even the
     wait-list arm (onset t2) gets a finite, standardised value and no row drops."""

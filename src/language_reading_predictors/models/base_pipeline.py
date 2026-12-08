@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Statistical reporting text edited by a LLM-based AI tool (Codex/GPT-6).
 
 """
 Generic estimator pipeline base class.
@@ -23,7 +24,6 @@ consistent name.
 import json
 import math
 import shutil
-from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -39,6 +39,7 @@ from sklearn.model_selection import GroupKFold, cross_validate
 import language_reading_predictors.data_utils as data_utils
 from language_reading_predictors.data_variables import Variables as V
 from language_reading_predictors.figure_io import save_styled_figure
+from language_reading_predictors.output_transaction import OutputTransaction
 from language_reading_predictors.report_assets import copy_report_theme
 from language_reading_predictors.plot_utils import (
     SHAP_SCATTER_ALPHA,
@@ -505,10 +506,9 @@ class EstimatorPipeline:
           of predictive association; magnitude describes rank alignment.
           A value near zero can reflect a weak, noisy or non-monotonic
           relationship and does not distinguish these explanations.
-        - ``shape_flag`` — a categorical verdict:
-          ``"monotonic_+"`` / ``"monotonic_-"`` when ``|spearman| > 0.7``,
-          ``"noisy_+"`` / ``"noisy_-"`` when ``0.3 < |spearman| ≤ 0.7``,
-          and ``"non_monotonic"`` otherwise.
+        - ``shape_flag`` summarises the signed rank correlation. The absolute
+          thresholds are 0.3 and 0.7. A constant series or fewer than three
+          observed pairs leaves the direction undefined.
 
         Reads ``context.shap_values`` so must run after
         :meth:`shap_analysis`. The flags describe the fitted predictions;
@@ -529,23 +529,23 @@ class EstimatorPipeline:
         for i, feat in enumerate(X.columns):
             feat_vals = X.iloc[:, i].to_numpy()
             shap_col = shap_vals[:, i]
-            mask = ~np.isnan(feat_vals)
-            if mask.sum() < 3:
+            mask = np.isfinite(feat_vals) & np.isfinite(shap_col)
+            observed = feat_vals[mask]
+            contributions = shap_col[mask]
+            if len(observed) < 3 or np.ptp(observed) == 0 or np.ptp(contributions) == 0:
                 spearman = float("nan")
             else:
-                res = _stats.spearmanr(feat_vals[mask], shap_col[mask])
-                # ``.statistic`` is the modern scipy attribute; ``.correlation``
-                # is a deprecated alias scheduled for removal.
-                stat = float(res.statistic)
-                spearman = stat if not np.isnan(stat) else 0.0
+                spearman = float(_stats.spearmanr(observed, contributions).statistic)
             mean_abs = float(np.mean(np.abs(shap_col)))
             std = float(np.std(shap_col))
-            if abs(spearman) > 0.7:
-                flag = "monotonic_+" if spearman > 0 else "monotonic_-"
+            if not np.isfinite(spearman):
+                flag = "undefined"
+            elif abs(spearman) > 0.7:
+                flag = "strong_+" if spearman > 0 else "strong_-"
             elif abs(spearman) > 0.3:
-                flag = "noisy_+" if spearman > 0 else "noisy_-"
+                flag = "moderate_+" if spearman > 0 else "moderate_-"
             else:
-                flag = "non_monotonic"
+                flag = "weak"
             rows.append(
                 {
                     "feature": feat,
@@ -740,7 +740,8 @@ class EstimatorPipeline:
         Records:
 
         - ``appearance_rate_top_k`` — fraction of assessable bootstraps where
-          the feature placed in the top *top_k* by importance;
+          the feature placed in the top *top_k* by importance. Tied members
+          share the available places equally;
         - ``n_assessable_bootstraps`` — samples in which a permitted donor
           could change the predictor, the denominator for that frequency;
         - ``importance_mean`` / ``importance_std`` — bootstrap distribution
@@ -749,14 +750,9 @@ class EstimatorPipeline:
           distribution of the feature's rank across bootstraps (the IQR is
           ``rank_q75 - rank_q25``).
 
-        High appearance rate + low rank IQR → robustly important.
-        Compare against the single-point permutation importance to
-        identify features whose ranking is fold-luck rather than signal
-        — especially useful for the low-R² gain models (LRPGBG12, LRPGBG06)
-        where a single fit's ranking is least stable.
-
-        Gated to reporting configs via ``fit()``; costly for large
-        predictor sets but not ruinous at the current n.
+        Ties receive the mean of their possible ranks. A high appearance
+        rate describes relative rank. Check the absolute importance and
+        held-out error before drawing conclusions about prediction.
         """
         from sklearn.base import clone
         from sklearn.utils import resample
@@ -770,9 +766,9 @@ class EstimatorPipeline:
         unique_subjects = np.asarray(context.groups.unique())
         n_sub = max(1, int(round(len(unique_subjects) * subject_fraction)))
 
-        rank_records: dict[str, list[int]] = {f: [] for f in context.X.columns}
+        rank_records: dict[str, list[float]] = {f: [] for f in context.X.columns}
         imp_records: dict[str, list[float]] = {f: [] for f in context.X.columns}
-        appearance_top: dict[str, int] = {f: 0 for f in context.X.columns}
+        appearance_top: dict[str, float] = {f: 0.0 for f in context.X.columns}
 
         print(
             f"  Bootstraps: {n_bootstraps}, subjects per draw: {n_sub} "
@@ -835,21 +831,16 @@ class EstimatorPipeline:
             importance_means = np.asarray([deltas[i].mean() for i in range(X_eval.shape[1])])
             completed_bootstraps += 1
 
-            # Rank features in this bootstrap (highest importance = rank 1).
-            # ``kind="stable"`` keeps tie-breaking deterministic across
-            # numpy versions so bootstrap rank IQRs are reproducible
-            # under the project's fixed seed.
-            eligible = np.flatnonzero(np.isfinite(importance_means))
-            order = eligible[np.argsort(-importance_means[eligible], kind="stable")]
-            ranks = np.full(len(importance_means), np.nan)
-            ranks[order] = np.arange(1, len(order) + 1)
-            for i, feat in enumerate(context.X.columns):
-                if not np.isfinite(ranks[i]):
-                    continue
-                rank_records[feat].append(int(ranks[i]))
-                imp_records[feat].append(float(importance_means[i]))
-                if ranks[i] <= top_k:
-                    appearance_top[feat] += 1
+            scores = pd.Series(importance_means, index=context.X.columns).dropna()
+            first = scores.rank(ascending=False, method="min")
+            last = scores.rank(ascending=False, method="max")
+            ranks = (first + last) / 2
+            # A tie spanning places 4 to 7 shares two top-five slots four ways.
+            top_share = ((top_k - first + 1) / (last - first + 1)).clip(0.0, 1.0)
+            for feature, score in scores.items():
+                rank_records[feature].append(float(ranks[feature]))
+                imp_records[feature].append(float(score))
+                appearance_top[feature] += float(top_share[feature])
 
         support_frame = pd.DataFrame(support_records)
         support_frame.to_csv(context.output_dir / "stability_permutation_support.csv", index=False)
@@ -868,6 +859,7 @@ class EstimatorPipeline:
                     "feature": feat,
                     "n_assessable_bootstraps": len(imps_arr),
                     "permutation_status": "assessable" if len(imps_arr) else "not assessable under this design",
+                    "rank_tie_method": "average rank and equal share of top-k places",
                     "appearance_rate_top_k": appearance_top[feat] / len(imps_arr) if len(imps_arr) else np.nan,
                     "importance_mean": float(np.mean(imps_arr)) if len(imps_arr) else np.nan,
                     "importance_std": float(np.std(imps_arr)) if len(imps_arr) else np.nan,
@@ -1603,16 +1595,13 @@ class EstimatorPipeline:
 
         qmd_dest = context.output_dir / "index.qmd"
         shutil.copy(template, qmd_dest)
+        shutil.copytree(
+            _paths.DOCS_DIR / "models" / "_gb_partials",
+            context.output_dir / "_gb_partials",
+            dirs_exist_ok=True,
+        )
         print(f"  Template used: {template.relative_to(_paths.ROOT_DIR)}")
         copy_report_theme(context.output_dir, docs_dir=_paths.DOCS_DIR)
-
-        print(f"  Report template copied to: {qmd_dest}")
-        print(
-            f"\n  [bold yellow]To render:[/bold yellow] [blue]quarto render {qmd_dest}[/blue]"
-        )
-        print(
-            f"  [bold yellow]To preview:[/bold yellow] [blue]quarto preview {qmd_dest}[/blue]"
-        )
 
     # ── orchestrator ─────────────────────────────────────────────────────
 
@@ -1635,24 +1624,20 @@ class EstimatorPipeline:
             )
         )
 
-        output_dir = context.output_dir
-        output_dir.mkdir(parents=True, exist_ok=True)
-        # Invalidate the previous completion record before touching its outputs.
-        # If this fails, leave the earlier fit intact and stop the new attempt.
-        (output_dir / "metrics.json").unlink(missing_ok=True)
-        _clear_directory(output_dir)
+        transaction = OutputTransaction.create(context.output_dir)
+        context.output_dir = transaction.staging_dir
+        try:
+            self._fit_stages()
+            transaction.publish()
+        finally:
+            context.output_dir = transaction.final_dir
+            transaction.abandon()
+        print_panel(run_summary_panel(output_dir=context.output_dir))
+        return context
 
-        # Write config.json FIRST, before any long stage. The GB output dir has no
-        # config suffix (it is output/models/{model_id}/ — set in __init__ — and the
-        # Quarto reports look artefacts up there, so the scheme is deliberately left
-        # unchanged rather than adding a suffix that would break report lookups), and
-        # it is cleared above. Persisting the config immediately means a mid-fit
-        # crash leaves a dir that is still identifiable (which model, which run
-        # config — save_config records run_config prominently) instead of an empty
-        # directory. save_config() is idempotent and is called again at the end so
-        # any late-resolved fields are captured.
-        self.save_config()
-
+    def _fit_stages(self) -> None:
+        """Write this fit's complete set of outputs before publication."""
+        run = self.context.run_config
         self.prepare_data()
         self.configure_model()
         self.cross_validate()
@@ -1701,11 +1686,6 @@ class EstimatorPipeline:
         # Sweep resumption must distinguish a finished fit from one that failed
         # during permutation importance, SHAP, ranking or report preparation.
         self.save_metrics(fit_complete=True)
-
-        print()
-        print_panel(run_summary_panel(output_dir=output_dir))
-
-        return context
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -1782,18 +1762,6 @@ def _in_sample_metrics(eval_df: pd.DataFrame, y_true: pd.Series) -> dict[str, fl
         "medae": float(eval_df["abs_residual"].median()),
         "r2": float(1.0 - ss_res / ss_tot) if ss_tot > 0 else None,
     }
-
-
-def _clear_directory(path: Path) -> None:
-    """Remove all files and subdirectories inside ``path`` without removing
-    ``path`` itself. Stop on failure so a fit cannot mix old and new outputs.
-    Directory symlinks are unlinked without touching their targets.
-    """
-    for entry in path.iterdir():
-        if entry.is_dir() and not entry.is_symlink():
-            shutil.rmtree(entry)
-        else:
-            entry.unlink()
 
 
 def _cap_n_estimators(model_params: dict, run_config: RunConfig) -> dict:

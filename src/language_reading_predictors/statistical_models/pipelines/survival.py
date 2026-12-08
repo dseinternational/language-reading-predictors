@@ -24,6 +24,7 @@ from language_reading_predictors.statistical_models import run_metadata as _meta
 import numpy as np
 import pandas as pd
 from rich import print as rprint
+from scipy.special import expit
 
 from language_reading_predictors.models._reporting import (
     print_table,
@@ -37,6 +38,7 @@ from language_reading_predictors.statistical_models.context import (
     StatisticalFitContext,
     make_context,
 )
+from language_reading_predictors.statistical_models.posteriors import coefficient_summary
 from language_reading_predictors.statistical_models.publication import (
     print_header,
     render_model_graph,
@@ -59,52 +61,45 @@ def _survival_summary(
     use_treatment: bool,
     treatment_window: str = "randomised",
 ) -> pd.DataFrame:
-    """Off-floor discrete-time hazard summary (log-hazard, ratio, P>0).
+    """Summarise coefficients on the fitted link scale and interval event probabilities.
 
-    Reports the treatment hazard term and baseline-covariate slopes on the
-    log-hazard scale (with ``exp`` as a hazard ratio under the cloglog link — the
-    column is named ``odds_ratio`` under the logistic-hazard sensitivity link,
-    where ``exp`` is an odds ratio, 2026-08-21 survival review, finding 4 — and
-    ``P(effect > 0)``), plus the per-interval off-floor probability at mean
-    covariates on the model's ``hazard_link`` scale. Under the default
-    ``treatment_window="randomised"`` the first-interval row is the untreated
-    baseline and the later rows are the identified both-arms-treated interval
-    hazards; under the legacy pooled comparator the later "untreated" rows are
-    prior-mediated extrapolations (no untreated children exist there) and are
-    labelled as such. Equal-tailed intervals at ``ci_prob`` with the posterior
-    median as the point estimate (the suite convention).
+    Exponentiating a coefficient gives a hazard ratio under the complementary
+    log-log link or an odds ratio under the logistic link. Interval probabilities
+    use mean baseline covariates.
     """
     post = trace.posterior
-    lo, hi = (1 - ci_prob) / 2, 1 - (1 - ci_prob) / 2
     ratio_col = "hazard_ratio" if hazard_link == "cloglog" else "odds_ratio"
+    scale = "log hazard" if hazard_link == "cloglog" else "log odds"
 
     def _row(term: str, draws: np.ndarray, *, as_ratio: bool) -> dict:
-        d = np.asarray(draws).reshape(-1)
+        summary = coefficient_summary(draws, ci_prob)
         return {
             "term": term,
-            "median": float(np.median(d)),
-            "ci_low": float(np.quantile(d, lo)),
-            "ci_high": float(np.quantile(d, hi)),
-            ratio_col: float(np.exp(np.median(d))) if as_ratio else float("nan"),
-            "P(>0)": float(np.mean(d > 0)) if as_ratio else float("nan"),
+            "median": summary["median"],
+            "ci_low": summary["lo"],
+            "ci_high": summary["hi"],
+            "lo50": summary["lo50"],
+            "hi50": summary["hi50"],
+            ratio_col: float(np.exp(summary["median"])) if as_ratio else float("nan"),
+            "P(>0)": summary["prob_pos"] if as_ratio else float("nan"),
         }
 
     rows: list[dict] = []
     if use_treatment:
         tau_label = (
-            "tau (log hazard contrast, randomised interval t1->t2)"
+            f"tau ({scale} contrast, randomised interval t1->t2)"
             if treatment_window == "randomised"
-            else "tau (log hazard shift, treated, pooled)"
+            else f"tau ({scale} shift, treated, pooled)"
         )
         rows.append(_row(tau_label, post["tau"].values, as_ratio=True))
     for name in sorted(v for v in post.data_vars if str(v).startswith("beta_")):
-        rows.append(_row(f"{name} (log hazard, per SD)", post[name].values, as_ratio=True))
+        rows.append(_row(f"{name} ({scale}, per SD)", post[name].values, as_ratio=True))
 
     alpha = post["alpha"].stack(sample=("chain", "draw")).transpose("interval", "sample")
     labels = [str(v) for v in alpha.coords["interval"].values]
     for i, lab in enumerate(labels):
         a = alpha.values[i]
-        base = 1.0 - np.exp(-np.exp(a)) if hazard_link == "cloglog" else 1.0 / (1.0 + np.exp(-a))
+        base = np.clip(-np.expm1(-np.exp(a)), 1e-9, 1 - 1e-9) if hazard_link == "cloglog" else expit(a)
         if not use_treatment:
             term = f"off-floor prob [{lab}] (no treatment term)"
         elif treatment_window == "randomised":
@@ -120,16 +115,7 @@ def _survival_summary(
                 else f"baseline off-floor prob [{lab}] (untreated extrapolation; "
                 "no untreated children in this interval)"
             )
-        rows.append(
-            {
-                "term": term,
-                "median": float(np.median(base)),
-                "ci_low": float(np.quantile(base, lo)),
-                "ci_high": float(np.quantile(base, hi)),
-                ratio_col: float("nan"),
-                "P(>0)": float("nan"),
-            }
-        )
+        rows.append(_row(term, base, as_ratio=False))
     return pd.DataFrame(rows)
 
 

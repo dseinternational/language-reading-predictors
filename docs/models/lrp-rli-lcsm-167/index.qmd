@@ -62,7 +62,7 @@ Letter-sound and vocabulary changes follow a self-proportional form plus age, ag
 
 ## How to read it
 
-Compare $g_L$, $g_E$ and $d^{\text{age}}_W$ with LRP67's. If they agree, LRP67's pooled intercept was not driving them; if they differ, the difference measures how much it was. Both couplings remain **adjusted associations**: latent general ability is not blocked, and the intercepts only remove differences between transitions and arms. The window-1 cell contrast (`itt_window1_contrast.csv`) compares the arms over the randomised first transition on the latent change scale; it is a consistency check against the available-case modified ITT estimates, not an independent estimate.
+Compare $g_L$, $g_E$ and $d^{\text{age}}_W$ with LRP67's. Compare their intervals as well as their medians to see how sensitive the estimates are to allowing a separate intercept for each arm and window. Both couplings remain **adjusted associations**: latent general ability is not blocked, and the intercepts only remove differences between transitions and arms. The window-1 cell contrast (`itt_window1_contrast.csv`) compares the arms over the randomised first transition on the latent change scale; it is a consistency check against the available-case modified ITT estimates, not an independent estimate.
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}
 {{< include _partials/_results_lcsm.qmd >}}

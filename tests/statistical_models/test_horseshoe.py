@@ -18,6 +18,8 @@ from types import SimpleNamespace
 import numpy as np
 import pymc as pm
 import xarray as xr
+import pandas as pd
+import pytest
 
 from language_reading_predictors.statistical_models.factories.horseshoe import build_horseshoe_model
 from language_reading_predictors.statistical_models.preprocessing import (
@@ -126,6 +128,7 @@ def test_horseshoe_ranking_schema_and_order():
         ],
         axis=-1,
     )
+    beta[0, 0, 2] = 0.0  # strong signal wins and the noise predictors tie for third
     lam = np.abs(rng.normal(0.0, 1.0, (chains, draws, 4))) + 1e-3
     idata = _posterior(beta, ["signal", "n1", "moderate", "n2"], lam=lam)
 
@@ -145,7 +148,7 @@ def test_horseshoe_ranking_schema_and_order():
     }
     assert expected_cols.issubset(df.columns)
     assert len(df) == 4
-    assert list(df["rank"]) == [1, 2, 3, 4]
+    assert list(df["rank"]) == [1, 2, 3, 3]
     assert (df["p_abs_gt_delta"].between(0.0, 1.0)).all()
 
     # Strong signal on top, near-certain; noise predictors near zero.
@@ -154,7 +157,7 @@ def test_horseshoe_ranking_schema_and_order():
     assert df.iloc[0]["sign"] == "+"
     noise = df[df["predictor"].isin(["n1", "n2"])]
     assert (noise["p_abs_gt_delta"] < 0.1).all()
-    # Direction is read from the posterior-mean sign.
+    # Direction is read from the posterior median.
     assert df[df["predictor"] == "moderate"]["sign"].item() == "-"
 
 
@@ -166,3 +169,22 @@ def test_horseshoe_ranking_without_lambda():
     df = horseshoe_ranking(idata)
     assert "lambda_mean" not in df.columns
     assert len(df) == 3 and list(df["rank"]) == [1, 2, 3]
+
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_horseshoe_ranking_rejects_nonfinite_draws(bad):
+    beta = np.ones((2, 20, 2))
+    beta[1, 5, 0] = bad
+    with pytest.raises(ValueError, match="coefficient draws"):
+        horseshoe_ranking(_posterior(beta, ["one", "two"]))
+
+
+def test_horseshoe_findings_keep_all_joint_leaders_from_legacy_table(tmp_path):
+    from language_reading_predictors.statistical_models.findings.horseshoe import _kf_build_horseshoe
+
+    pd.DataFrame({"rank": [1, 2, 3], "predictor": ["age", "blocks", "behav"],
+                  "p_abs_gt_delta": [.9, .9, .7]}).to_csv(tmp_path / "predictor_ranking.csv", index=False)
+    headline = _kf_build_horseshoe(tmp_path, {})[0]["text"]
+    assert "tied for the highest rank" in headline
+    assert "age" in headline.casefold()

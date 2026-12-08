@@ -13,6 +13,12 @@
 #     name: python3
 # ---
 
+# %% [markdown]
+# > [!NOTE]
+# > Interpretation notes edited by a LLM-based AI tool (Codex/GPT-6).
+#
+# This historical Random Forest analysis holds out whole children to score prediction error. Its permutation table instead measures the drop in training-set R² when individual rows are shuffled. For rankings based on held-out children, use the registered boosting models. The SHAP plots below describe inputs with missing predictors replaced by column means.
+
 # %%
 # %config InlineBackend.figure_format = 'retina'
 
@@ -35,10 +41,9 @@ import dse_research_utils.metadata.packages as package_metadata
 
 import language_reading_predictors.data_utils as data_utils
 
-# constrained layout causes issues with some of the SHAP plots
-mpl.rcParams["figure.constrained_layout.use"] = False
-
 setup.init_workbook()
+# SHAP calls tight_layout after adding its colour bar.
+mpl.rcParams["figure.constrained_layout.use"] = False
 
 # %%
 WORKBOOK = "0010-predictors-word-reading"
@@ -169,4 +174,5 @@ shap.plots.bar(explainer(X_shap), max_display=20)
 
 # %%
 
+plt.figure()
 shap.summary_plot(shap_values, X_shap, plot_size=0.25)

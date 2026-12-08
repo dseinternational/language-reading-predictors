@@ -4,24 +4,17 @@
 """
 Optuna hyperparameter tuning for language-reading-predictors models.
 
-Uses ``GroupKFold`` CV grouped by ``subject_id`` to match the fit pipeline —
-both the grouping and (by default) the fold count, which is taken from the
-model's own ``cv_splits`` so the tuned ``n_estimators`` is calibrated against
-the same train-fold size the production fit uses (pass ``--cv-splits`` to
-override). Because hyperparameters are *selected* on these same grouped folds,
-the fit pipeline's later CV scores on them are post-selection internal
-cross-validation metrics, not independent generalisation estimates (#631
-finding 2). Each trial's CV loop carves an inner ``GroupShuffleSplit`` slice
-out of the training fold for early stopping — the outer val fold is never
-shown to ``early_stopping`` — so ``best_iteration_`` and the fold score are
-not contaminated by the early-stopping choice. The mean best iteration across
-folds is saved as the tuned ``n_estimators``.
+Tuning holds out whole children using the model's configured fold count. Within
+each training fold, a separate group of children determines when to stop adding
+trees. The tuner then refits on the full training fold at that tree count and
+scores predictions for the outer validation children in the original units.
+The mean selected tree count sets ``n_estimators``. Later fit scores on these
+same folds describe internal performance after hyperparameter selection.
 
 Writes results to ``output/tuning/{model_id}/``:
 
-- ``best_params.json`` — winning hyperparameters (ready to paste into the
-  per-problem model module, e.g. as a new ``lrpXX_select0N`` variant).
-- ``trials.csv`` — every trial's params + CV RMSE for post-hoc review.
+- ``best_params.json`` records the winning parameters and the settings used to score them.
+- ``trials.csv`` records the parameters and selected validation metric for each trial.
 - ``study_summary.json`` — n_trials, best_value, direction, seed, etc.
 
 Usage
@@ -36,38 +29,41 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
-import tempfile
-from pathlib import Path
 from typing import Any, Callable
 
 import numpy as np
 import optuna
 import pandas as pd
 from rich import print
+from rich.panel import Panel
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
 
 import language_reading_predictors.data_utils as data_utils
 from language_reading_predictors import model_ids
+from language_reading_predictors import paths as _paths
 from language_reading_predictors.models._reporting import (
     metrics_table,
     params_table,
     print_panel,
     print_table,
 )
-from language_reading_predictors.models.common import ModelConfig
 from language_reading_predictors.models.lgbm_signed_log_pipeline import (
     signed_expm1,
     signed_log1p,
 )
-from language_reading_predictors.models.registry import MODELS
 from language_reading_predictors.models.objective import (
     ROBUST_MAD_RULE,
     robust_huber_delta,
 )
-from rich.panel import Panel
-
-from language_reading_predictors import paths as _paths
+from language_reading_predictors.models.registry import MODELS
+from language_reading_predictors.models.tuning import (
+    DEFAULT_STOPPING_FRACTION,
+    DEFAULT_STOPPING_ROUNDS,
+    DEFAULT_TREE_LIMIT,
+    PIPELINE_TARGET_TRANSFORMS,
+    tuning_design,
+)
+from language_reading_predictors.output_transaction import OutputTransaction
 
 # GB tuning artefacts land under the configurable output root (#180); resolved at
 # write time via ``paths.gb_tuning_dir()`` so ``--output-dir`` and
@@ -81,26 +77,6 @@ _LGBM_FIXED: dict[str, Any] = {
     "n_jobs": -1,
     "verbosity": -1,
 }
-
-
-# ── helpers ─────────────────────────────────────────────────────────────
-
-
-def _load_frame(cfg: ModelConfig) -> tuple[pd.DataFrame, pd.Series, pd.Series]:
-    """Load data with the same filter rules as the fit pipeline."""
-    _df, X, y, groups = data_utils.load_and_filter(
-        cfg.target_var, cfg.predictor_vars, cfg.outlier_threshold
-    )
-    return X, y, groups
-
-
-def _clear_directory(path: Path) -> None:
-    """Stop if old outputs cannot be removed; never follow directory symlinks."""
-    for entry in path.iterdir():
-        if entry.is_dir() and not entry.is_symlink():
-            shutil.rmtree(entry)
-        else:
-            entry.unlink()
 
 
 # ── search spaces ───────────────────────────────────────────────────────
@@ -167,11 +143,19 @@ def _lgbm_objective(
     lgbm_objective: str = "regression",
     target_transform: str = "none",
     alpha: float | None = None,
+    alpha_rule: str | None = None,
 ) -> Callable[[optuna.Trial], float]:
     from lightgbm import LGBMRegressor, early_stopping, log_evaluation
 
     score_fn = _SCORING_FUNCS[scoring]
     forward, inverse = _TARGET_TRANSFORMS[target_transform]
+
+    def fit_params(base_params: dict, targets: np.ndarray) -> dict:
+        if alpha_rule == ROBUST_MAD_RULE:
+            # With a constant training target every fitted residual is zero.
+            delta = 1.0 if np.ptp(targets) == 0 else robust_huber_delta(targets).delta
+            return {**base_params, "alpha": delta}
+        return base_params
 
     def objective(trial: optuna.Trial) -> float:
         base_params = _lgbm_search_space(trial, seed, lgbm_objective, alpha=alpha)
@@ -184,9 +168,7 @@ def _lgbm_objective(
             X_val, y_val = X.iloc[val_idx], y.iloc[val_idx]
             groups_tr = groups.iloc[tr_idx]
 
-            # Carve an inner early-stopping slice out of the training fold so
-            # `best_iteration_` is chosen against held-out subjects that do NOT
-            # appear in the outer val fold. This keeps the fold score honest.
+            # Reserve whole training children to choose the tree count.
             inner = GroupShuffleSplit(
                 n_splits=1, test_size=early_stopping_fraction, random_state=seed
             )
@@ -203,7 +185,7 @@ def _lgbm_objective(
             y_tr_fit = forward(y_tr_inner.to_numpy())
             y_es_fit = forward(y_es.to_numpy())
 
-            model = LGBMRegressor(**base_params, n_estimators=max_n_estimators)
+            model = LGBMRegressor(**fit_params(base_params, y_tr_fit), n_estimators=max_n_estimators)
             model.fit(
                 X_tr_inner,
                 y_tr_fit,
@@ -213,17 +195,12 @@ def _lgbm_objective(
                     log_evaluation(0),
                 ],
             )
-            preds = inverse(model.predict(X_val))
-            fold_scores.append(score_fn(y_val.to_numpy(), preds))
-            # best_iteration_ may be None (early stopping never triggered)
-            # or 0 (val never improved past round 0). Either way, the
-            # fold's tuned n_estimators should fall back to the ceiling
-            # so the mean isn't dragged down by a "boost zero rounds"
-            # signal that would produce an untrainable final model.
-            best_iter = model.best_iteration_
-            if not best_iter:  # None or 0
-                best_iter = max_n_estimators
+            best_iter = model.best_iteration_ or max_n_estimators
             best_iters.append(int(best_iter))
+            y_outer_fit = forward(y_tr.to_numpy())
+            refit = LGBMRegressor(**fit_params(base_params, y_outer_fit), n_estimators=best_iter)
+            refit.fit(X_tr, y_outer_fit)
+            fold_scores.append(score_fn(y_val.to_numpy(), inverse(refit.predict(X_val))))
 
         trial.set_user_attr("mean_best_iteration", int(round(float(np.mean(best_iters)))))
         trial.set_user_attr(f"cv_{scoring}_std", float(np.std(fold_scores)))
@@ -246,18 +223,6 @@ def _make_log_trial(scoring: str):
             f"(best={best:.4f}){marker}"
         )
     return _log_trial
-
-
-_SUPPORTED_PIPELINES = {
-    "LGBMPipeline",
-    "LGBMLogPipeline",
-    "LGBMSignedLogPipeline",
-}
-_PIPELINE_DEFAULT_TRANSFORM = {
-    "LGBMPipeline": "none",
-    "LGBMLogPipeline": "log1p",
-    "LGBMSignedLogPipeline": "signed_log",
-}
 
 
 def tune(
@@ -302,15 +267,15 @@ def tune(
     if cv_splits is None:
         cv_splits = cfg.cv_splits
     pipeline_name = cfg.pipeline_cls.__name__
-    if pipeline_name not in _SUPPORTED_PIPELINES:
+    if pipeline_name not in PIPELINE_TARGET_TRANSFORMS:
         print(
-            f"[bold red]tune_model.py supports {sorted(_SUPPORTED_PIPELINES)}; "
+            f"[bold red]tune_model.py supports {sorted(PIPELINE_TARGET_TRANSFORMS)}; "
             f"{key} uses {pipeline_name}[/bold red]"
         )
         raise SystemExit(1)
 
     if target_transform is None:
-        target_transform = _PIPELINE_DEFAULT_TRANSFORM[pipeline_name]
+        target_transform = PIPELINE_TARGET_TRANSFORMS[pipeline_name]
     if target_transform not in _TARGET_TRANSFORMS:
         print(
             f"[bold red]Unknown target_transform {target_transform!r}; "
@@ -318,14 +283,13 @@ def tune(
         )
         raise SystemExit(1)
 
-    X, y, groups = _load_frame(cfg)
+    frame, X, y, groups = data_utils.load_and_filter(cfg.target_var, cfg.predictor_vars, cfg.outlier_threshold)
 
-    # A Huber threshold is a per-model constant derived from the target's
-    # spread, not a searched hyperparameter. ``--alpha`` fixes it by hand;
-    # ``--alpha-rule robust-mad`` derives it from the rows the tuner sees.
+    if target_transform == "log1p" and (y <= -1).any():
+        raise ValueError("log1p tuning requires every target to be greater than -1")
     alpha_derivation: dict[str, float | int | str] | None = None
     if alpha is not None and alpha_rule is not None:
-        print("[bold red]Pass either --alpha or --alpha-rule none, not both[/bold red]")
+        print("[bold red]Use --alpha-rule none when supplying --alpha[/bold red]")
         raise SystemExit(1)
     if alpha_rule is not None:
         if alpha_rule != ROBUST_MAD_RULE:
@@ -337,7 +301,8 @@ def tune(
                 f"(got {lgbm_objective!r}); pass --alpha-rule none[/bold red]"
             )
             raise SystemExit(1)
-        derived = robust_huber_delta(y.to_numpy())
+        forward, _ = _TARGET_TRANSFORMS[target_transform]
+        derived = robust_huber_delta(forward(y.to_numpy()))
         alpha = derived.delta
         alpha_derivation = derived.as_dict()
 
@@ -375,7 +340,8 @@ def tune(
         scoring=scoring,
         lgbm_objective=lgbm_objective,
         target_transform=target_transform,
-        alpha=alpha,
+        alpha=None if alpha_rule else alpha,
+        alpha_rule=alpha_rule,
     )
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -392,7 +358,6 @@ def tune(
     )
 
     out_dir = _paths.gb_tuning_dir() / key
-    out_dir.mkdir(parents=True, exist_ok=True)
 
     best = study.best_trial
 
@@ -408,10 +373,16 @@ def tune(
 
     cv_std_key = f"cv_{scoring}_std"
     best_params_out = {
-        "model_id": key,
-        "pipeline_cls": pipeline_name,
+        **tuning_design(
+            cfg,
+            frame.attrs["data_sha256"],
+            cv_splits=cv_splits,
+            target_transform=target_transform,
+            early_stopping_rounds=early_stopping_rounds,
+            max_n_estimators=max_n_estimators,
+            early_stopping_fraction=early_stopping_fraction,
+        ),
         "scoring": scoring,
-        "target_transform": target_transform,
         f"cv_{scoring}_mean": float(best.value),
         f"cv_{scoring}_std": float(best.user_attrs.get(cv_std_key, float("nan"))),
         # ``n_trials`` records the trials actually run; ``timeout`` records
@@ -422,10 +393,10 @@ def tune(
         "n_trials": len(study.trials),
         "timeout": timeout,
         "seed": seed,
-        "cv_splits": cv_splits,
         # How the Huber threshold was set (None when ``--alpha`` was given by
         # hand or the objective needs none); the batch orchestrator compares it.
         "alpha_rule": alpha_rule,
+        "requested_trials": n_trials,
         "alpha_derivation": alpha_derivation,
         "params": best_full_params,
     }
@@ -450,20 +421,18 @@ def tune(
         "early_stopping_fraction": early_stopping_fraction,
     }
 
-    # Stage all artifacts in a sibling temp directory, then swap them
-    # in once every write has succeeded. This way a crash mid-write
-    # leaves the previous tuning run untouched rather than wiping it.
-    with tempfile.TemporaryDirectory(prefix=f"{key}_", dir=_paths.gb_tuning_dir()) as tmp:
-        staging = Path(tmp)
+    transaction = OutputTransaction.create(out_dir)
+    try:
+        staging = transaction.staging_dir
         (staging / "best_params.json").write_text(
             json.dumps(best_params_out, indent=2)
         )
         trials_df.to_csv(staging / "trials.csv", index=False)
         (staging / "study_summary.json").write_text(json.dumps(summary, indent=2))
 
-        _clear_directory(out_dir)
-        for entry in staging.iterdir():
-            shutil.move(str(entry), out_dir / entry.name)
+        transaction.publish()
+    finally:
+        transaction.abandon()
 
     print()
     label = scoring.upper()
@@ -473,13 +442,7 @@ def tune(
         {"metric": f"CV {label} std", "value": float(cv_std)},
         {"metric": "Best trial number", "value": int(best.number)},
     ]
-    if pipeline_name in _SUPPORTED_PIPELINES:
-        summary_rows.append(
-            {
-                "metric": "Mean best iteration",
-                "value": int(best.user_attrs.get("mean_best_iteration", -1)),
-            }
-        )
+    summary_rows.append({"metric": "Mean best iteration", "value": best.user_attrs["mean_best_iteration"]})
     print_table(
         metrics_table(
             summary_rows,
@@ -494,8 +457,7 @@ def tune(
     print()
     print(f"[bold green]Artifacts saved to: {out_dir}[/bold green]")
     print(
-        "\n  [yellow]Paste the params dict into the matching per-problem module "
-        "(e.g. a new lrp-rli-gbg-012 selectNN variant) to reuse them in a fit.[/yellow]"
+        "\n  [yellow]Review best_params.json before updating the registered model.[/yellow]"
     )
 
 
@@ -523,19 +485,19 @@ def main() -> None:
     parser.add_argument(
         "--early-stopping-rounds",
         type=int,
-        default=50,
+        default=DEFAULT_STOPPING_ROUNDS,
         help="Early stopping patience.",
     )
     parser.add_argument(
         "--max-n-estimators",
         type=int,
-        default=2000,
+        default=DEFAULT_TREE_LIMIT,
         help="Ceiling that early stopping caps.",
     )
     parser.add_argument(
         "--early-stopping-fraction",
         type=float,
-        default=0.2,
+        default=DEFAULT_STOPPING_FRACTION,
         help=(
             "Early-stopping slice as a fraction of the outer training fold, "
             "carved out by GroupShuffleSplit so early stopping does not peek "

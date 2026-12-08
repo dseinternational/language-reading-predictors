@@ -76,11 +76,14 @@ def loo_delta(loo_a: az.ELPDData, loo_b: az.ELPDData) -> dict[str, float]:
     }
 
 
-def beta_summary(trace: xr.DataTree, name: str, ci_prob: float) -> dict[str, float]:
-    """Summarise ``name`` with median, mean, equal-tailed intervals and P(>0)."""
-    draws = trace.posterior[name].stack(sample=("chain", "draw")).values
+def coefficient_summary(draws: np.ndarray, ci_prob: float) -> dict[str, float]:
+    """Summarise one coefficient, withholding all estimates if a draw is undefined."""
     lo, hi = equal_tail_interval(draws, prob=ci_prob, axis=None, nonfinite="propagate")
     lo50, hi50 = band50(draws)
+    # An undefined draw has no sign. Counting it as non-positive would report a
+    # directional probability even when the effect could not be calculated.
+    if not np.isfinite(draws).all():
+        return dict.fromkeys(("median", "mean", "lo", "hi", "lo50", "hi50", "prob_pos"), float("nan"))
     return {
         "median": float(np.median(draws)),
         "mean": float(np.mean(draws)),
@@ -92,21 +95,15 @@ def beta_summary(trace: xr.DataTree, name: str, ci_prob: float) -> dict[str, flo
     }
 
 
+def beta_summary(trace: xr.DataTree, name: str, ci_prob: float) -> dict[str, float]:
+    """Summarise ``name`` with median, mean, equal-tailed intervals and P(>0)."""
+    draws = trace.posterior[name].stack(sample=("chain", "draw")).values
+    return coefficient_summary(draws, ci_prob)
+
+
 def coef_row(label: str, draws: np.ndarray, hdi_prob: float) -> dict[str, str | float]:
     """Return a labelled coefficient summary with equal-tailed intervals.
 
     ``hdi_prob`` retains its legacy name but sets equal-tailed coverage.
     """
-    d = np.asarray(draws).reshape(-1)
-    lo, hi = equal_tail_interval(d, prob=hdi_prob, axis=None, nonfinite="propagate")
-    lo50, hi50 = band50(d)
-    return {
-        "coefficient": label,
-        "median": float(np.median(d)),
-        "mean": float(np.mean(d)),
-        "lo": float(lo),
-        "hi": float(hi),
-        "lo50": lo50,
-        "hi50": hi50,
-        "prob_pos": float(np.mean(d > 0)),
-    }
+    return {"coefficient": label, **coefficient_summary(np.asarray(draws).reshape(-1), hdi_prob)}

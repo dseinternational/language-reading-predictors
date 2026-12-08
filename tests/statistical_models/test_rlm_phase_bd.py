@@ -111,6 +111,17 @@ def test_span_frame_rejects_unknown_or_empty_group_subset(tmp_path):
         load_rlm_span_frame(path=path, group_codes=(99,))
 
 
+@pytest.mark.parametrize(("code", "message"), [(1.5, "Unknown RLM reading-group"), (2, "changes within child")])
+def test_span_validates_group_membership_before_selecting_the_cohort(tmp_path, code, message):
+    path = _write_battery_csv(tmp_path)
+    frame = pd.read_csv(path)
+    frame["readgrp"] = frame["readgrp"].astype(float)
+    frame.loc[(frame.subject_id == "S10") & (frame.time == 3), "readgrp"] = code
+    frame.to_csv(path, index=False)
+    with pytest.raises(ValueError, match=message):
+        load_rlm_span_frame(path=path, group_codes=(1,))
+
+
 def test_duplicate_subject_wave_row_raises(tmp_path):
     # #358 review: a duplicated (subject, wave) row would silently multiply rows
     # through the wide-frame join - it must be rejected at load.

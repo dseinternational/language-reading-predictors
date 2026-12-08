@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Statistical reporting text edited by a LLM-based AI tool (Codex/GPT-6).
 
 """Rich-based formatting helpers for model pipeline console output.
 
@@ -311,55 +312,61 @@ def gb_ranking_markdown(
     )
     if df.empty:
         return "\n\n".join(value for value in (support, unavailable, "No assessable predictor ranking is available.") if value)
+    if "perm_imp_mean" not in df:
+        return "\n\n".join(filter(None, [support, "The ranking table lacks mean permutation importance."]))
+
+    perm = df.sort_values("perm_imp_mean", ascending=False)
+    lead = perm[perm["perm_imp_mean"] > 0].head(top_n)
+    lines: list[str] = []
+    if lead.empty:
+        lines.append("Shuffling individual predictors did not increase held-out RMSE on average for any assessable predictor.")
+    else:
+        lead_names = ", ".join(f"`{m}`" for m in lead["member"])
+        lines.append(
+            f"The largest mean increases in held-out RMSE came from shuffling {lead_names}. "
+            f"The SHAP values describe each feature's contribution to the fitted predictions{what}."
+        )
+        lines.append("")
     sign_word = {
-        "+": "higher values predict a larger",
-        "-": "higher values predict a smaller",
-        "0": "no clear directional link to the",
+        "+": "higher values tend to have higher SHAP contributions",
+        "-": "higher values tend to have lower SHAP contributions",
+        "0": "zero rank correlation with its SHAP contribution",
     }
-
-    has_perm = "perm_imp_mean" in df.columns
-    perm = df.sort_values("perm_imp_mean", ascending=False) if has_perm else df
-    nonzero = perm[perm["perm_imp_mean"] > 0] if has_perm else perm
-    lead = (nonzero if not nonzero.empty else perm).head(top_n)
-
-    lead_names = ", ".join(f"`{m}`" for m in lead["member"])
-    lines: list[str] = [
-        f"The model leans most on {lead_names}{what}. Ranked cluster-first by "
-        "out-of-fold permutation importance, with the SHAP direction of each "
-        "association:",
-        "",
-    ]
     for r in lead.to_dict("records"):
-        direction = sign_word.get(str(r.get("sign", "")).strip(), "an unclear link to the")
+        direction = sign_word.get(str(r.get("sign", "")).strip(), "SHAP direction unavailable")
+        rho = r.get("feature_shap_spearman")
+        if pd.notna(rho):
+            if abs(rho) <= 0.3:
+                direction = "little rank association with its SHAP contribution"
+            direction += f" (Spearman correlation {rho:+.2f})"
         shap = r.get("mean_abs_shap")
         shap_txt = f", mean|SHAP| {shap:.2f}" if pd.notna(shap) else ""
         flag = (
-            " — **concurrent restatement of the outcome (treat as leakage)**"
-            if bool(r.get("same_skill_of_outcome", False))
+            ", concurrent measure of the same skill"
+            if r.get("same_skill_of_outcome") is True
             else ""
         )
-        lines.append(f"- `{r['member']}` — {direction} outcome{shap_txt}{flag}")
+        lines.append(f"- `{r['member']}` ({direction}{shap_txt}{flag})")
 
-    if has_perm and "mean_abs_shap" in df.columns and not perm.empty:
+    if not lead.empty and "mean_abs_shap" in df.columns and df["mean_abs_shap"].notna().any():
         perm_top = perm.iloc[0]["member"]
         shap_top = df.sort_values("mean_abs_shap", ascending=False).iloc[0]["member"]
         if perm_top != shap_top:
             lines += [
                 "",
-                f"Permutation importance and SHAP disagree on the lead predictor "
-                f"(permutation: `{perm_top}`; mean|SHAP|: `{shap_top}`) — read both, "
-                "as they answer different questions (drop in held-out accuracy vs "
-                "average contribution to predictions).",
+                "Among assessable predictors, permutation importance and SHAP disagree on the lead predictor. "
+                f"Shuffling `{perm_top}` caused the largest average increase in held-out RMSE. "
+                f"`{shap_top}` had the largest average absolute contribution to fitted predictions.",
             ]
 
     if "same_skill_of_outcome" in df.columns:
-        leaks = df[df["same_skill_of_outcome"].astype(bool)]["member"].tolist()
+        leaks = df.loc[df["same_skill_of_outcome"].eq(True), "member"].tolist()
         if leaks:
             lines += [
                 "",
                 "**Leakage caution:** "
                 + ", ".join(f"`{m}`" for m in leaks)
-                + " concurrently restate the outcome skill and should be discounted.",
+                + " measure skills close to the outcome at the same wave. Some share test items with the outcome.",
             ]
 
     if "cluster_id" in df.columns:
@@ -369,13 +376,13 @@ def gb_ranking_markdown(
             if len(ms) > 1
         ]
         if multi:
-            grouped = "; ".join(
+            grouped = ", ".join(
                 "{" + ", ".join(f"`{m}`" for m in ms) + "}" for ms in multi
             )
             lines += [
                 "",
-                "Collinear predictors were clustered by distance-correlation and "
-                f"ranked as a group (importance is shared within a cluster): {grouped}.",
+                f"The following predictors clustered together by distance correlation: {grouped}. "
+                "Related predictors can substitute for one another when one is shuffled.",
             ]
 
     return "\n\n".join(value for value in (support, unavailable, "\n".join(lines)) if value)

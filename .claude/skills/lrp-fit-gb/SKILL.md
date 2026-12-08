@@ -4,6 +4,8 @@ description: Fit, check and render LightGBM models for gains and levels. Use the
 ---
 
 > [!NOTE]
+> Fit completion guidance corrected by a LLM-based AI tool (Codex/GPT-6).
+>
 > Clarity and currency edits by a LLM-based AI tool (Codex/GPT-6).
 >
 > Fit checks and interpretation guidance consolidated by a LLM-based AI tool (Codex/GPT-6).
@@ -27,7 +29,7 @@ uv run python scripts/fit_model.py all --config reporting --render
 
 `all` skips registered variants unless passed `--include-variants`. Development fits omit the extended ranking and SHAP-interaction analyses. Use `reporting` for the full outputs, and inspect the final failure count and process exit status.
 
-Results go to `output/models/<model_id>/` by default. Use `--output-dir` or `DSE_LRP_OUTPUT_DIR` to change the root. The command option takes precedence. Check `fit_complete` and the recorded source, data and environment identities in `config.json`.
+Results go to `output/models/<model_id>/` by default. Use `--output-dir` or `DSE_LRP_OUTPUT_DIR` to change the root. The command option takes precedence. Check `fit_complete` in `metrics.json`. Read the source commit, data checksum and environment identity from `config.json`.
 
 Use `scripts/run_refit_sweep.py --help` for resumable batches. Estimate duration from a comparable run on the same host and configuration.
 

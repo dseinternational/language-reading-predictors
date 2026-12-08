@@ -336,6 +336,36 @@ def test_a_missing_child_map_is_expected_absence_not_a_crash():
         child_row_maps(ctx, ("y_post",))
 
 
+def test_scoring_withholds_the_same_children_when_source_rows_are_reordered():
+    from language_reading_predictors.statistical_models.new_child_predictive import _subject_ids
+
+    prepared = types.SimpleNamespace(child_idx=np.array([1, 0]), subject_ids=["C2", "C1"], n_children=2)
+    ctx = types.SimpleNamespace(
+        trace=_trace_with({"y_post_cell_row": [0, 0, 1]}, {"y_post": [1, 2, 3]}),
+        prepared=prepared,
+    )
+    maps, n_children = child_row_maps(ctx, ("y_post",))
+    np.testing.assert_array_equal(maps["y_post"], [1, 1, 0])
+    assert _subject_ids(ctx, n_children) == ["C1", "C2"]
+
+
+def test_child_indices_keep_real_identifiers_with_repeated_rows():
+    from language_reading_predictors.statistical_models.new_child_predictive import _subject_ids
+
+    prepared = types.SimpleNamespace(child_idx=np.array([1, 0, 1]), subject_ids=["C2", "C1", "C2"])
+    assert _subject_ids(types.SimpleNamespace(prepared=prepared), 2) == ["C1", "C2"]
+
+
+@pytest.mark.parametrize("indices", [[0, 2], [0, 1]])
+def test_every_fitted_child_needs_an_observed_likelihood_cell(indices):
+    ctx = types.SimpleNamespace(
+        trace=_trace_with({"loo_child_idx": indices}, {"y_post": [2, 3]}),
+        prepared=types.SimpleNamespace(n_children=3),
+    )
+    with pytest.raises(ValueError, match="Every fitted child"):
+        child_row_maps(ctx, ("y_post",))
+
+
 def test_a_map_that_aligns_with_no_node_is_refused():
     ctx = types.SimpleNamespace(
         trace=_trace_with({"loo_child_idx": [0, 1]}, {"y_post": [1, 2, 3, 4]}),
@@ -364,6 +394,14 @@ def test_fold_assignment_is_deterministic():
     first = _fold_assignment(40, None, plan)
     second = _fold_assignment(40, None, plan)
     np.testing.assert_array_equal(first, second)
+
+
+def test_small_strata_collectively_fill_every_fold():
+    groups = np.repeat([0, 1, 2], 2)
+    folds = _fold_assignment(len(groups), groups, KFoldPlan(n_folds=5))
+    np.testing.assert_array_equal(np.bincount(folds), [2, 1, 1, 1, 1])
+    for group in np.unique(groups):
+        assert len(np.unique(folds[groups == group])) == 2
 
 
 def test_every_child_lands_in_exactly_one_fold():
@@ -479,6 +517,13 @@ def test_the_transplant_refuses_a_missing_global():
     full = xr.Dataset({"alpha": (("chain", "draw", "outcome"), np.zeros((1, 2, 1)))})
     with pytest.raises(ValueError, match="missing the free variable"):
         _transplant(model, full, xr.Dataset(), ())
+
+
+def test_the_transplant_refuses_reordered_outcome_labels():
+    model = _toy_model(with_child_latent=False)
+    full = xr.Dataset({"alpha": (("chain", "draw", "outcome"), np.zeros((1, 2, 2)))}, coords={"outcome": ["W", "N"]})
+    with pytest.raises(ValueError, match="coordinates"):
+        _transplant(model, full, full.sel(outcome=["N", "W"]), ())
 
 
 def test_a_partial_kfold_is_not_reported_as_the_declared_estimate():

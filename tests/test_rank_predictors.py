@@ -130,3 +130,60 @@ def test_pooled_perm_deltas_is_deterministic_per_seed(rank_predictors):
     )
     for c in cluster_cols:
         assert np.allclose(d1[c], d2[c])
+
+
+def test_failed_ranking_keeps_previous_tables_and_other_runs(rank_predictors, tmp_path, monkeypatch):
+    model_id = "lrp-rli-gbg-012"
+    published = tmp_path / "ranking" / model_id
+    published.mkdir(parents=True)
+    (published / "predictor_ranking.csv").write_text("finished")
+    other_work = tmp_path / "models" / f"rank_{model_id}_full"
+    other_work.mkdir(parents=True)
+    (other_work / "partial.csv").write_text("another process")
+    monkeypatch.setattr(rank_predictors, "_ranking_root", lambda: tmp_path / "ranking")
+
+    def fail(cfg, run, *, scratch, **options):
+        assert scratch.parent.parent == published.parent
+        assert scratch.parent != published
+        scratch.mkdir()
+        (scratch / "incomplete.txt").write_text("incomplete")
+        raise RuntimeError("failed while ranking")
+
+    monkeypatch.setattr(rank_predictors, "run_stages", fail)
+    with pytest.raises(RuntimeError, match="failed while ranking"):
+        rank_predictors.run_model(model_id, quick=True)
+    assert (published / "predictor_ranking.csv").read_text() == "finished"
+    assert (other_work / "partial.csv").read_text() == "another process"
+    assert not list(published.parent.glob(".*.staging-*"))
+
+
+@pytest.mark.parametrize("constant", [True, False])
+def test_all_predictors_dropped_scores_fold_training_means(rank_predictors, tmp_path, monkeypatch, constant):
+    from dataclasses import replace
+
+    from sklearn.dummy import DummyRegressor
+    from sklearn.metrics import r2_score
+
+    from language_reading_predictors.models.common import RunConfig
+
+    model_id = "lrp-rli-gbl-001"
+    original, target, siblings = rank_predictors.make_config(model_id, kind="full")
+    cfg = replace(original, predictor_vars=["x"])
+    monkeypatch.setattr(rank_predictors, "make_config", lambda *args, **kwargs: (cfg, target, siblings))
+    run = RunConfig(name="test", cv_splits=3)
+    pipe = cfg.pipeline_cls(cfg, run)
+    ctx = pipe.context
+    ctx.output_dir = tmp_path
+    ctx.X = pd.DataFrame({"x": np.arange(6)})
+    ctx.y = pd.Series([0] * 6 if constant else [0, 1, 10, 11, 30, 31])
+    ctx.groups = pd.Series([1, 1, 2, 2, 3, 3])
+    ctx.pipeline = DummyRegressor(strategy="mean")
+    pipe.cross_validate()
+    clusters = pd.DataFrame({"cluster_id": [1], "cluster_perm_imp_mean": [0.2]})
+    result = rank_predictors.conditional_dropout_check(model_id, run, clusters, {"x": 1}, pipe)
+    assert result["r2_drop_top_cluster"] == ctx.pooled_cv_metrics["pooled_r2"]
+    if constant:
+        assert result["r2_drop_top_cluster"] is None
+    else:
+        assert result["r2_drop_top_cluster"] == 0.0
+        assert r2_score(ctx.y, ctx.oof_predictions) < 0.0

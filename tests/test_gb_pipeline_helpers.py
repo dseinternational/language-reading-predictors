@@ -156,7 +156,8 @@ def _small_pipeline(tmp_path):
 @pytest.mark.parametrize("fail_at", ["permutation_importance_analysis", "report", None])
 def test_metrics_mark_only_a_completed_fit(tmp_path, monkeypatch, fail_at):
     pipe = _small_pipeline(tmp_path)
-    # An earlier successful run must not leave its completion marker behind.
+    previous_table = tmp_path / "previous.csv"
+    previous_table.write_text("previous results")
     marker = tmp_path / "metrics.json"
     marker.write_text("old metrics")
 
@@ -173,15 +174,19 @@ def test_metrics_mark_only_a_completed_fit(tmp_path, monkeypatch, fail_at):
         monkeypatch.setattr(pipe, name, stage(name))
     def save_metrics(*, fit_complete=False):
         assert fit_complete is True
-        marker.write_text("new metrics")
+        (pipe.context.output_dir / "metrics.json").write_text("new metrics")
     monkeypatch.setattr(pipe, "save_metrics", save_metrics)
     if fail_at is None:
         pipe.fit()
         assert marker.read_text() == "new metrics"
+        assert not previous_table.exists()
     else:
         with pytest.raises(RuntimeError, match="stage failed"):
             pipe.fit()
-        assert not marker.exists()
+        assert marker.read_text() == "old metrics"
+        assert previous_table.read_text() == "previous results"
+        assert not (tmp_path / "config.json").exists()
+    assert pipe.context.output_dir == tmp_path
 
 
 def test_bootstrap_importance_preserves_child_trajectories(tmp_path):
@@ -270,24 +275,20 @@ def test_unassessable_clusters_do_not_trigger_a_dropout_refit(rank_predictors):
     assert result["r2_drop_top_cluster"] is None
 
 
-def test_locked_completion_record_preserves_the_previous_fit(tmp_path, monkeypatch):
-    pipe = _small_pipeline(tmp_path)
-    marker = tmp_path / "metrics.json"
-    marker.write_text("completed")
-    report = tmp_path / "index.qmd"
-    report.write_text("previous report")
-    unlink = Path.unlink
+def test_failed_initial_fit_does_not_publish_partial_files(tmp_path, monkeypatch):
+    output = tmp_path / "new-model"
+    pipe = _small_pipeline(output)
 
-    def refuse_marker(path, *args, **kwargs):
-        if path == marker:
-            raise PermissionError("locked completion record")
-        return unlink(path, *args, **kwargs)
+    def fail_after_write():
+        (pipe.context.output_dir / "incomplete.csv").write_text("partial")
+        raise RuntimeError("failed after writing")
 
-    monkeypatch.setattr(Path, "unlink", refuse_marker)
-    with pytest.raises(PermissionError, match="locked completion record"):
+    monkeypatch.setattr(pipe, "prepare_data", fail_after_write)
+    with pytest.raises(RuntimeError, match="failed after writing"):
         pipe.fit()
-    assert marker.read_text() == "completed"
-    assert report.read_text() == "previous report"
+    assert pipe.context.output_dir == output
+    assert not output.exists()
+    assert not list(tmp_path.glob(".new-model.staging-*"))
 
 
 def test_config_records_loaded_data_identity_without_rehashing_it(tmp_path):
@@ -315,45 +316,6 @@ def test_config_records_loaded_data_identity_without_rehashing_it(tmp_path):
     assert hashlib.sha256(lock.read_bytes()).hexdigest() == config["environment_lock_sha256"]
 
 
-@pytest.fixture(params=["fit", "tune"])
-def clear_outputs(request):
-    if request.param == "fit":
-        from language_reading_predictors.models.base_pipeline import _clear_directory
-        return _clear_directory
-    script = _RANK_SCRIPT.with_name("tune_model.py")
-    spec = importlib.util.spec_from_file_location("tune_model_cleanup", script)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module._clear_directory
-
-
-def test_output_cleanup_does_not_suppress_deletion_failure(tmp_path, monkeypatch, clear_outputs):
-    (tmp_path / "old.csv").write_text("old result")
-
-    def locked(*args, **kwargs):
-        raise PermissionError("locked output")
-
-    monkeypatch.setattr(Path, "unlink", locked)
-    with pytest.raises(PermissionError, match="locked output"):
-        clear_outputs(tmp_path)
-
-
-def test_output_cleanup_unlinks_directory_symlinks(tmp_path, clear_outputs):
-    output = tmp_path / "output"
-    output.mkdir()
-    target = tmp_path / "target"
-    target.mkdir()
-    sentinel = target / "keep.txt"
-    sentinel.write_text("keep")
-    try:
-        (output / "linked").symlink_to(target, target_is_directory=True)
-    except OSError:
-        pytest.skip("directory symlinks unavailable on this platform")
-    clear_outputs(output)
-    assert list(output.iterdir()) == []
-    assert sentinel.read_text() == "keep"
-
-
 # ── importance pairing with unassessable predictors (#691) ─────────────────────
 
 
@@ -378,3 +340,38 @@ def test_importance_pairing_keeps_unassessable_predictors_unranked():
         "c": False,
     }
     assert pairing.set_index("feature").loc[["b", "c", "a"], "importance_rank"].tolist() == [1, 2, 3]
+
+
+def test_shap_direction_requires_varying_observed_pairs(tmp_path):
+    pipe = _small_pipeline(tmp_path)
+    pipe.context.X = pd.DataFrame({
+        "constant": [1., 1., 1., 1.],
+        "unused": [1., 2., 3., 4.],
+        "sparse": [1., np.nan, np.nan, 2.],
+        "positive": [1., 2., 3., 4.],
+        "weak": [1., 2., 3., 4.],
+    })
+    rising = np.arange(4)
+    pipe.context.shap_values = np.column_stack((rising, np.zeros(4), rising, rising, [1, 4, 3, 2]))
+    pipe.shap_direction_diagnostics()
+    saved = pd.read_csv(tmp_path / "shap_direction_diagnostics.csv").set_index("feature")
+    for name in ("constant", "unused", "sparse"):
+        assert pd.isna(saved.loc[name, "feature_shap_spearman"])
+        assert saved.loc[name, "shape_flag"] == "undefined"
+    assert saved.loc["positive", "shape_flag"] == "strong_+"
+    assert saved.loc["weak", "shape_flag"] == "weak"
+
+
+def test_tied_bootstrap_scores_share_ranks_and_top_k_places(tmp_path):
+    from sklearn.dummy import DummyRegressor
+
+    pipe = _small_pipeline(tmp_path)
+    pipe.context.groups = pd.Series(np.arange(16))
+    pipe.context.df = pd.DataFrame({Variables.TIME: np.ones(16)})
+    pipe.context.X = pd.DataFrame({"first": np.arange(16), "second": np.arange(16)[::-1]})
+    pipe.context.y = pd.Series(np.arange(16))
+    pipe.context.pipeline = DummyRegressor(strategy="mean")
+    pipe.stability_selection(n_bootstraps=3, n_repeats=2, top_k=1)
+    result = pd.read_csv(tmp_path / "stability_selection.csv")
+    np.testing.assert_allclose(result["rank_median"], [1.5, 1.5])
+    np.testing.assert_allclose(result["appearance_rate_top_k"], [.5, .5])

@@ -192,9 +192,7 @@ def test_validate_erb_consistency_rejects_values_above_observed_maximum_caps():
         validate_erb_consistency(frame)
 
 
-def test_validate_erb_consistency_skips_incomplete_rows():
-    """Rows with any of the three ERB columns missing are not checked — missing
-    remains the documented data state, not an inconsistency."""
+def test_incomplete_erb_rows_still_check_available_scores():
     frame = pd.DataFrame(
         {
             V.SUBJECT_ID: ["D"],
@@ -204,12 +202,14 @@ def test_validate_erb_consistency_skips_incomplete_rows():
             V.ERBTO: [99.0],
         }
     )
+    with pytest.raises(ValueError, match="D@t1"):
+        validate_erb_consistency(frame)
+    frame[V.ERBTO] = 10.0
     validate_erb_consistency(frame)
 
 
 def test_known_bad_cells_are_the_single_sanctioned_bypass():
-    """A frame reproducing the quarantined cell's values at its recorded
-    (subject, time) key passes; the same values anywhere else raise."""
+    """The recorded anomaly passes only at its quarantined source row."""
     values = {V.ERBWORD: [28.0], V.ERBNW: [14.0], V.ERBTO: [14.0]}
     sanctioned = pd.DataFrame(
         {V.SUBJECT_ID: [_ERB_BAD_SUBJECT], V.TIME: [4], **values}
@@ -220,3 +220,31 @@ def test_known_bad_cells_are_the_single_sanctioned_bypass():
     )
     with pytest.raises(ValueError, match="SOMEONE_ELSE@t4"):
         validate_erb_consistency(unsanctioned)
+
+
+def test_new_raw_erb_violations_at_t3_are_checked_after_quarantining_derived_scores():
+    frame = pd.DataFrame({
+        V.SUBJECT_ID: [_ERB_BAD_SUBJECT], V.TIME: [3],
+        V.ERBWORD: [8], V.ERBNW: [3], V.ERBTO: [9],
+    })
+    with pytest.raises(ValueError, match="@t3"):
+        validate_erb_consistency(frame)
+
+
+def test_later_scores_do_not_fill_missing_t1_baselines():
+    from language_reading_predictors.data_utils import _broadcast_t1_only_baselines
+
+    frame = pd.DataFrame({
+        V.SUBJECT_ID: ["b", "a", "a", "b"],
+        V.TIME: [2, 2, 1, 1],
+        V.BLOCKS: [20.0, 10.0, 1.0, float("nan")],
+    })
+    _broadcast_t1_only_baselines(frame)
+    assert frame.loc[frame[V.SUBJECT_ID] == "b", V.BLOCKS].isna().all()
+    assert frame.loc[frame[V.SUBJECT_ID] == "a", V.BLOCKS].eq(1).all()
+
+
+def test_nonword_score_is_still_checked_in_the_quarantined_t4_row():
+    frame = pd.DataFrame({V.SUBJECT_ID: [_ERB_BAD_SUBJECT], V.TIME: [4], V.ERBNW: [19.]})
+    with pytest.raises(ValueError, match="@t4"):
+        validate_erb_consistency(frame)

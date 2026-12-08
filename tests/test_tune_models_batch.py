@@ -1,16 +1,7 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Unit tests for ``scripts/tune_models_batch.py``'s completeness check (#631).
-
-``_is_complete`` decides whether a model's stored ``best_params.json`` was tuned
-under the requested policy and can be skipped on resume. Finding 20b: it used to
-compare only scoring + objective, so a study tuned under a different seed or a
-smaller trial budget masqueraded as complete. It must now also compare the seed
-exactly and require the recorded trial count to reach the requested budget,
-tolerating a shortfall only when the study recorded a ``timeout``. Scripts
-aren't on the import path, so the module is loaded by file path.
-"""
+"""Checks for resuming a batch of tuning studies under the requested policy."""
 
 from __future__ import annotations
 
@@ -19,8 +10,12 @@ import json
 from pathlib import Path
 
 import pytest
+from dse_research_utils.metadata.provenance import sha256_file
 
 from language_reading_predictors import paths as _paths
+from language_reading_predictors.data_utils import RLI_DATA_PATH
+from language_reading_predictors.models.registry import MODELS
+from language_reading_predictors.models.tuning import tuning_design
 
 _SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "tune_models_batch.py"
 
@@ -47,7 +42,8 @@ def tuning_root(tmp_path):
 
 def _write_best_params(tuning_root: Path, **overrides) -> None:
     data = {
-        "model_id": _MODEL_ID,
+        **tuning_design(MODELS[_MODEL_ID], sha256_file(RLI_DATA_PATH)),
+        "requested_trials": 150,
         "scoring": "mae",
         "n_trials": 150,
         "timeout": None,
@@ -90,7 +86,10 @@ def test_fewer_trials_without_timeout_is_incomplete(batch, tuning_root):
 def test_fewer_trials_with_recorded_timeout_is_tolerated(batch, tuning_root):
     # A deliberately time-capped study can legitimately record fewer trials.
     _write_best_params(tuning_root, n_trials=50, timeout=1800.0)
-    assert batch._is_complete(_MODEL_ID, "mae", "mae", 47, 150) is True
+    assert batch._is_complete(_MODEL_ID, "mae", "mae", 47, 150, timeout=1800.0)
+    assert not batch._is_complete(_MODEL_ID, "mae", "mae", 47, 150)
+    assert not batch._is_complete(_MODEL_ID, "mae", "mae", 47, 150, timeout=3600.0)
+    assert not batch._is_complete(_MODEL_ID, "mae", "mae", 47, 200, timeout=1800.0)
 
 
 def test_missing_n_trials_is_incomplete(batch, tuning_root):
@@ -119,5 +118,37 @@ def test_alpha_rule_must_match_when_requested(batch, tuning_root):
         alpha_rule="robust-mad",
     )
     assert batch._is_complete(_MODEL_ID, "rmse", "huber", 47, 150, alpha_rule="robust-mad") is True
-    # Without a requested rule the recorded rule is not checked.
-    assert batch._is_complete(_MODEL_ID, "rmse", "huber", 47, 150) is True
+    assert not batch._is_complete(_MODEL_ID, "rmse", "huber", 47, 150)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"tuning_cv_version": 1},
+        {"cv_splits": 2},
+        {"model_id": "other"},
+        {"target_transform": "log1p"},
+        {"data_sha256": "different"},
+        {"max_n_estimators": 2},
+        {"predictor_vars": []},
+    ],
+)
+def test_a_different_validation_design_or_model_requires_retuning(batch, tuning_root, change):
+    _write_best_params(tuning_root, **change)
+    assert not batch._is_complete(_MODEL_ID, "mae", "mae", 47, 150)
+
+
+def test_batch_reports_subprocess_failure_to_the_caller(batch, tuning_root, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        sys, "argv", ["tune_models_batch.py", "--models", _MODEL_ID, "--output-dir", str(tuning_root.parent)]
+    )
+    monkeypatch.setattr(batch, "_git_commit", lambda: "test")
+    monkeypatch.setattr(batch.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(returncode=1))
+    with pytest.raises(SystemExit) as exc:
+        batch.main()
+    assert exc.value.code == 1
+    record = json.loads((tuning_root / batch.MANIFEST_NAME).read_text())
+    assert record["models"][_MODEL_ID]["status"] == "failed"
