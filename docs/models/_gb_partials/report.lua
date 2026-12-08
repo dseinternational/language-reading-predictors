@@ -12,3 +12,12 @@ function Image(image)
     end
   end
 end
+
+-- Standalone Quarto renders leave links to sibling report sources unchanged.
+function Link(link)
+  local report, suffix = link.target:match("^(%.%./lrp%-rli%-gb[gl]%-%d%d%d/index)%.qmd(.*)$")
+  if report and (suffix == "" or suffix:match("^[#?]")) then
+    link.target = report .. ".html" .. suffix
+    return link
+  end
+end

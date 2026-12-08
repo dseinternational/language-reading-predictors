@@ -2,7 +2,7 @@
 title: "LRP-RLI-GBG-011: Predictors of phonetic-spelling gains"
 
 filters:
-  - _gb_partials/optional-figures.lua
+  - _gb_partials/report.lua
 
 format:
   html:

@@ -98,7 +98,7 @@ def test_boosting_template_includes_resolve_in_fit_directory(tmp_path, model_id)
     EstimatorPipeline.report(pipeline)  # type: ignore[arg-type]
 
     template = (tmp_path / "index.qmd").read_text(encoding="utf-8")
-    assert (tmp_path / "_gb_partials/optional-figures.lua").is_file()
+    assert (tmp_path / "_gb_partials/report.lua").is_file()
     for name in ("_configuration.qmd", "_validation.qmd", "_waterfalls.qmd"):
         relative = f"_gb_partials/{name}"
         assert "{{< include " + relative + " >}}" in template
@@ -116,19 +116,25 @@ def test_boosting_waterfalls_accept_a_fit_without_shap(tmp_path, monkeypatch):
 
 
 @pytest.mark.skipif(shutil.which("quarto") is None, reason="Quarto is not installed")
-def test_boosting_optional_plot_filter_keeps_existing_images(tmp_path):
+def test_boosting_filter_keeps_existing_images_and_links_to_rendered_reports(tmp_path):
     (tmp_path / "present.png").touch()
     result = subprocess.run(
         [
             "quarto", "pandoc", "--from", "markdown", "--to", "html",
-            "--lua-filter", str(MODELS / "_gb_partials/optional-figures.lua"),
+            "--lua-filter", str(MODELS / "_gb_partials/report.lua"),
         ],
         cwd=tmp_path,
-        input="![Present](present.png)\n\n![Skipped](skipped.png)\n",
+        input=(
+            "![Present](present.png)\n\n![Skipped](skipped.png)\n\n"
+            "[Sibling](../lrp-rli-gbg-003/index.qmd#overview)\n\n"
+            "[Source](https://example.com/source.qmd)\n"
+        ),
         text=True,
         capture_output=True,
         check=True,
     )
+    assert 'href="../lrp-rli-gbg-003/index.html#overview"' in result.stdout
+    assert 'href="https://example.com/source.qmd"' in result.stdout
     assert 'src="present.png"' in result.stdout
     assert 'src="skipped.png"' not in result.stdout
     assert "Figure unavailable" in result.stdout and "<code>skipped.png</code>" in result.stdout

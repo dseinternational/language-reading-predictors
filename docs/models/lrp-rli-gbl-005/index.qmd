@@ -2,7 +2,7 @@
 title: "LRP-RLI-GBL-005: Predictors of receptive vocabulary level"
 
 filters:
-  - _gb_partials/optional-figures.lua
+  - _gb_partials/report.lua
 
 format:
   html:

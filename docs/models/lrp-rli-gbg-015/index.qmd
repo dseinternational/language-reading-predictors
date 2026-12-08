@@ -2,7 +2,7 @@
 title: "LRP-RLI-GBG-015: Predictors of receptive-grammar (TROG-2) gains"
 
 filters:
-  - _gb_partials/optional-figures.lua
+  - _gb_partials/report.lua
 
 format:
   html:

@@ -2,7 +2,7 @@
 title: "LRP-RLI-GBL-020: Predictors of DEAP initial-consonant articulation level"
 
 filters:
-  - _gb_partials/optional-figures.lua
+  - _gb_partials/report.lua
 
 format:
   html:

@@ -2,7 +2,7 @@
 title: "LRP-RLI-GBL-025: Predictors of language sample maximum utterance length level"
 
 filters:
-  - _gb_partials/optional-figures.lua
+  - _gb_partials/report.lua
 
 format:
   html:
