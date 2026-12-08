@@ -154,26 +154,42 @@ def per_wave_matrices(df: pd.DataFrame) -> None:
         )
 
 
-def between_within(df: pd.DataFrame) -> None:
-    """Between-child (child means) vs within-child (departures from the child mean)
-    correlation matrices over the battery + age.
+def _paired_child_correlations(
+    df: pd.DataFrame, cols: list[str]
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Centre both measures on the same observed child-wave pairs."""
+    between = pd.DataFrame(np.nan, index=cols, columns=cols)
+    within = between.copy()
+    counts = []
+    for i, x_name in enumerate(cols):
+        for y_name in cols[i:]:
+            pair = pd.DataFrame({"child": df["subject_id"], "x": df[x_name], "y": df[y_name]}).dropna()
+            grouped = pair.groupby("child")
+            means = grouped[["x", "y"]].mean()
+            repeated = grouped["x"].transform("size") >= 2
+            centred = (pair[["x", "y"]] - grouped[["x", "y"]].transform("mean")).loc[repeated]
+            between_r = means["x"].corr(means["y"], min_periods=MIN_PAIRWISE)
+            within_r = centred["x"].corr(centred["y"], min_periods=MIN_PAIRWISE)
+            between.loc[x_name, y_name] = between.loc[y_name, x_name] = between_r
+            within.loc[x_name, y_name] = within.loc[y_name, x_name] = within_r
+            counts.append({
+                "measure_a": x_name, "measure_b": y_name, "between_children": len(means),
+                "within_children": pair.loc[repeated, "child"].nunique(), "within_rows": len(centred),
+            })
+    return between, within, pd.DataFrame(counts)
 
-    Restricted to the prespecified common w1-w3 window: pooling every wave would
-    compute child means over different developmental windows (the panel runs to w5,
-    but w4/w5 are progressively Down-syndrome-only), so a child's mean level and its
-    within-child departures would not be comparable across children. Even within
-    w1-w3 children contribute unequal numbers of observed waves, so the within-child
-    correlation still weights the better-observed children more heavily -- read these
-    as a descriptive decomposition, not a balanced variance partition."""
+
+def between_within(df: pd.DataFrame) -> None:
+    """Compare child means and departures from those means within waves 1 to 3.
+
+    Each pair uses waves with both scores. A child contributes to the within-child
+    correlation only if both scores were observed together at least twice.
+    Children with more paired waves contribute more rows to that correlation.
+    """
     df = df[df["time"].between(BASELINE_WAVE, GAIN_WAVE)]
     cols = ALL_MEASURES + ["age"]
-    grouped = df.groupby("subject_id")
-    child_means = grouped[cols].transform("mean")
-    between = df[["subject_id"]].join(child_means).groupby("subject_id").first()
-    within = df[cols] - child_means
-
-    between_corr = _pairwise_corr(between, cols)
-    within_corr = _pairwise_corr(within, cols)
+    between_corr, within_corr, counts = _paired_child_correlations(df, cols)
+    figure_io.save_plot_data(_OUT_DIR, "between_within_pair_counts", counts)
     _heatmap(
         between_corr,
         "Between-child correlations (child mean levels)",
@@ -278,12 +294,12 @@ def rtm_partials(df: pd.DataFrame) -> None:
         n_children = int(frame.shape[0])
         _heatmap(
             partial,
-            f"RTM-corrected baseline -> w1->w3 gain partials, {gname} (n = {n_children})",
+            f"Baseline-adjusted w1 to w3 gain correlations, {gname} (up to {n_children} children)",
             f"rtm_partial_{slug}",
         )
         _heatmap(
             raw,
-            f"Raw baseline -> w1->w3 gain correlations, {gname} (n = {n_children})",
+            f"Raw baseline and w1 to w3 gain correlations, {gname} (up to {n_children} children)",
             f"raw_baseline_gain_{slug}",
         )
 
@@ -317,7 +333,7 @@ def age_within_group(df: pd.DataFrame) -> None:
     y = np.arange(len(table))
     ax.scatter(table["raw_r"], y, label="raw", color="#999999", zorder=3)
     ax.scatter(
-        table["rtm_partial_r"], y, label="RTM-corrected", color="#b2182b", zorder=3
+        table["rtm_partial_r"], y, label="adjusted for baseline reading", color="#b2182b", zorder=3
     )
     ax.set_yticks(y)
     ax.set_yticklabels([f"{r.group} (n={r.n})" for r in table.itertuples()], fontsize=9)

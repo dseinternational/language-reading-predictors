@@ -18,9 +18,8 @@ scores use a Haldane-Anscombe corrected logit. Uncertainty is an 89% equal-taile
 interval from a non-parametric bootstrap of children, stratified by study group.
 These are exploratory associations, not causal effects. The cohorts use different
 instruments and follow-up spans, so directions may be compared but magnitudes must
-not be pooled. The Byrne source-lineage discrepancy (96 raw-export participants
-versus 97 in the prepared extract) also keeps every cross-cohort output explicitly
-non-publication-ready.
+not be pooled. Each output records whether both studies have confirmed their
+source data and measurement scales.
 
 Run::
 
@@ -447,18 +446,8 @@ def _forest_plot(results: pd.DataFrame, *, estimand: str, title: str, xlabel: st
     for estimate, lower_limit, upper_limit, ypos, colour in zip(
         estimates, lower, upper, y, colours, strict=True
     ):
-        ax.errorbar(
-            estimate,
-            ypos,
-            xerr=np.array([[estimate - lower_limit], [upper_limit - estimate]]),
-            fmt="o",
-            color=colour,
-            ecolor=colour,
-            markersize=7,
-            elinewidth=2.0,
-            capsize=4,
-            zorder=3,
-        )
+        ax.plot([lower_limit, upper_limit], [ypos, ypos], "|-", color=colour, linewidth=2, markersize=8)
+        ax.plot(estimate, ypos, "o", color=colour, markersize=7, zorder=3)
     ax.axvline(0.0, color="#555555", linewidth=1.0, linestyle=":")
     ax.set_yticks(y)
     ax.set_yticklabels(subset["study_plot_label"])
@@ -476,10 +465,13 @@ def _forest_plot(results: pd.DataFrame, *, estimand: str, title: str, xlabel: st
             fontsize=8,
         )
     fig.subplots_adjust(left=0.32, right=0.98, top=0.80, bottom=0.28)
+    caption = "89% child-bootstrap percentile intervals."
+    if not subset["study_input_ready"].all():
+        caption += " * Source or measurement confirmation is incomplete for the marked study."
     fig.text(
         0.01,
         0.025,
-        "89% child-bootstrap intervals. * Byrne source lineage unresolved; comparison is not publication-ready.",
+        caption,
         fontsize=8,
     )
     figure_io.save_styled_figure(output_dir.as_posix(), name, fig=fig, data=subset)

@@ -17,9 +17,9 @@ Both rankings are reduced to **construct level** and aligned:
   the "best representative" logic of the GB cluster table.
 
 The shared constructs are then compared by Spearman rank correlation and top-k
-overlap. Broad agreement is reassurance that the ranking reflects signal in the
-data rather than a tree-method artefact; divergences flag constructs whose apparent
-importance is method-dependent.
+overlap. The correlation compares shared, assessable constructs. The top lists
+use each method's own assessable constructs and include ties at the cutoff.
+Agreement describes the ordering in these analyses of the same data.
 
 Usage::
 
@@ -90,7 +90,7 @@ def gb_construct_ranking(gb: pd.DataFrame, col2sym: dict[str, str]) -> pd.DataFr
     """
     df = gb[["member", "perm_imp_mean"]].copy()
     df["symbol"] = df["member"].map(lambda x: member_to_symbol(x, col2sym))
-    df = df.dropna(subset=["symbol"])
+    df = df.loc[df["symbol"].notna() & np.isfinite(df["perm_imp_mean"])]
     grouped = (
         df.groupby("symbol", as_index=False)["perm_imp_mean"]
         .max()
@@ -111,7 +111,7 @@ def compare_rankings(
 ) -> tuple[pd.DataFrame, dict]:
     """Align a horseshoe construct ranking to a GB construct ranking.
 
-    ``horseshoe`` needs ``predictor`` + ``p_abs_gt_delta`` (+ optional ``rank``);
+    ``horseshoe`` needs ``predictor`` + ``p_abs_gt_delta``;
     ``gb`` needs ``member`` + ``perm_imp_mean``. Returns the merged per-construct
     table (shared constructs only) and a summary dict (tie-corrected Spearman rho
     and its two-sided p-value, top-k overlap, counts).
@@ -119,23 +119,21 @@ def compare_rankings(
     if col2sym is None:
         col2sym = column_to_symbol_map()
 
-    hs = horseshoe.copy()
-    if "rank" not in hs.columns:
-        hs["rank"] = (
-            hs["p_abs_gt_delta"].rank(ascending=False, method="min").astype(int)
-        )
-    hs = hs.rename(columns={"rank": "hs_rank"})[
-        ["predictor", "hs_rank", "p_abs_gt_delta"]
-    ]
+    if topk < 1:
+        raise ValueError("topk must be at least one")
+    hs = horseshoe.loc[horseshoe["predictor"].notna() & np.isfinite(horseshoe["p_abs_gt_delta"])].copy()
+    # Archived tables may have assigned different ranks to equal probabilities.
+    hs["hs_rank"] = hs["p_abs_gt_delta"].rank(ascending=False, method="min").astype(int)
+    hs = hs[["predictor", "hs_rank", "p_abs_gt_delta"]]
 
     gb_c = gb_construct_ranking(gb, col2sym)
     merged = hs.merge(
-        gb_c, left_on="predictor", right_on="symbol", how="inner"
+        gb_c, left_on="predictor", right_on="symbol", how="inner", validate="one_to_one"
     ).drop(columns="symbol")
     merged = merged.sort_values("hs_rank").reset_index(drop=True)
 
     n = len(merged)
-    if n >= 3:
+    if n >= 3 and merged["p_abs_gt_delta"].nunique() > 1 and merged["gb_perm_imp"].nunique() > 1:
         # Tie-corrected Spearman via scipy: ``spearmanr`` ranks internally with the
         # average-rank tie correction (the ``method="min"`` rank columns above are
         # for display only) and returns a two-sided p-value. Correlate the two
@@ -150,8 +148,8 @@ def compare_rankings(
         rho = float("nan")
         pval = float("nan")
 
-    hs_top = set(hs.sort_values("hs_rank")["predictor"].head(topk))
-    gb_top = set(gb_c.sort_values("gb_rank")["symbol"].head(topk))
+    hs_top = set(hs.nlargest(topk, "p_abs_gt_delta", keep="all")["predictor"])
+    gb_top = set(gb_c.nlargest(topk, "gb_perm_imp", keep="all")["symbol"])
     overlap = sorted(hs_top & gb_top)
 
     summary = {
@@ -191,19 +189,18 @@ def main(argv: list[str] | None = None) -> int:
     merged.to_csv(out, index=False)
 
     rho = summary["spearman_rho"]
-    pval = summary["spearman_p"]
     print(f"shared constructs: {summary['shared_constructs']}")
     print(
         "Spearman rho(hs, gb) = "
         + (
-            "n/a (<3 shared)"
+            "unavailable (fewer than three shared constructs or a constant score)"
             if np.isnan(rho)
-            else f"{rho:+.3f} (p = {pval:.3f})"
+            else f"{rho:+.3f}"
         )
     )
     print(
         f"top-{summary['topk']} overlap: "
-        f"{summary['topk_overlap']}/{summary['topk']} "
+        f"{summary['topk_overlap']} shared across the respective lists (ties included), "
         f"{summary['topk_overlap_symbols']}"
     )
     print(f"  horseshoe top-{summary['topk']}: {summary['hs_topk']}")

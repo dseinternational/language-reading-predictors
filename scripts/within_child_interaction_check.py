@@ -15,7 +15,8 @@ product using four OLS specifications:
 The last specification follows Giesselmann and Schmidt-Catran (2020), DOI
 10.1177/0081175020966850. Clustered standard errors allow dependence within a
 child but rely on their own finite-sample and model assumptions. They do not
-change the pooled point estimate.
+change the pooled point estimate. Clustered p-values use a Student's t reference
+with one fewer degree of freedom than the number of children.
 
 A smaller within-child interaction suggests sensitivity to the decomposition.
 It does not prove between-child confounding or identify a causal skill effect.
@@ -68,7 +69,8 @@ def run_check(mechanism: str, moderator: str, outcome: str) -> pd.DataFrame:
     mod_is_age = moderator.lower() in {"age", "a"}
     if not mod_is_age:
         symbols.add(moderator)
-    prepared = load_and_prepare(phase_mode="all", outcomes=tuple(symbols))
+    # Only period-end scores enter these regressions. Age is read at period start.
+    prepared = load_and_prepare(phase_mode="all", outcomes=tuple(sorted(symbols)), pre_required=())
 
     y_post = prepared.post_counts[outcome]
     l_post = prepared.post_counts[mechanism]
@@ -96,14 +98,14 @@ def run_check(mechanism: str, moderator: str, outcome: str) -> pd.DataFrame:
 
     pooled_naive = smf.ols("y ~ xL * xM", data=df).fit()
     pooled_cluster = smf.ols("y ~ xL * xM", data=df).fit(
-        cov_type="cluster", cov_kwds={"groups": groups}
+        cov_type="cluster", cov_kwds={"groups": groups}, use_t=True
     )
     within_fe = smf.ols("y ~ xL * xM + C(subject)", data=df).fit(
-        cov_type="cluster", cov_kwds={"groups": groups}
+        cov_type="cluster", cov_kwds={"groups": groups}, use_t=True
     )
     within_demeaned = smf.ols(
         "y ~ xL_dm + xM_dm + xLM_dm + C(subject)", data=df
-    ).fit(cov_type="cluster", cov_kwds={"groups": groups})
+    ).fit(cov_type="cluster", cov_kwds={"groups": groups}, use_t=True)
 
     rows = []
     for name, fit, term in [
@@ -159,11 +161,7 @@ def main() -> None:
     print(
         f"\nInteraction |t|: pooled-naive={abs(naive):.2f} -> within-child "
         f"(double-demeaned)={abs(within):.2f}. "
-        + (
-            "Collapses within-child => between-child confound."
-            if abs(within) < 2 <= abs(naive)
-            else "Interpret per the table."
-        )
+        "These comparisons describe sensitivity to the choice of model."
     )
 
 

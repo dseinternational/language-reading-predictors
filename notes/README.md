@@ -24,6 +24,8 @@ Choose the record for the question you need to answer:
 - [August findings by question](202608182200-findings-by-question.md) retains cross-model questions and author decisions. Its numerical evidence is historical.
 - [September report plan](202609071300-technical-report-plan-v2.md) remains a proposal. This cleanup does not approve its pending author decisions.
 
+The [8 December descriptive review](20261208-descriptive-analyses.md) records the corrected RLI follow-up counts and the Byrne correlations based on shared assessment waves.
+
 Earlier rebuilds remain evidence of their own runs. Check each fit's configuration, data and environment identities, diagnostics and current publication decision before citing a numerical result. The presence of a trace, table or report page does not establish that the result remains eligible for publication.
 
 ## Decisions that govern current work

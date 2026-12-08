@@ -101,3 +101,22 @@ def test_cross_cohort_contract_propagates_confirmed_byrne_source(mod):
     assert mod.RLM.source_provenance_confirmed is True
     assert "96" in mod.RLM.source_note
     assert "97" in mod.RLM.source_note
+
+
+@pytest.mark.parametrize("ready", [True, False])
+def test_plot_uses_recorded_input_status_and_can_show_noncentral_interval(mod, monkeypatch, tmp_path, ready):
+    table = pd.DataFrame({
+        "study_id": ["rlm"], "n_children": [12], "estimand": ["age"],
+        "estimate": [0.6], "lower_89": [0.1], "upper_89": [0.4],
+        "study_input_ready": [ready],
+    })
+
+    def capture(_directory, _name, *, fig, data):
+        try:
+            assert ("confirmation is incomplete" in fig.texts[-1].get_text()) is (not ready)
+            assert ("*" in data["study_plot_label"].iat[0]) is (not ready)
+        finally:
+            mod.plt.close(fig)
+
+    monkeypatch.setattr(mod.figure_io, "save_styled_figure", capture)
+    mod._forest_plot(table, estimand="age", title="Test", xlabel="Estimate", output_dir=tmp_path, name="test")

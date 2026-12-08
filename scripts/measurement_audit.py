@@ -4,8 +4,9 @@
 """Describe score floors, ceilings and movement in the randomised RLI window.
 
 For each bounded-count outcome, report scale use, floor and ceiling fractions,
-between-child spread and paired t1-to-t2 changes. A project heuristic labels
-observed score patterns as detection-limited or detection-adequate. These labels
+between-child spread and paired t1-to-t2 changes. Count and exclude observed
+values outside the registered whole-count scale before computing these summaries.
+A project heuristic labels observed score patterns as detection-limited or adequate. These labels
 are screening summaries, not validated estimates of reliability, statistical
 power or ability to detect a treatment effect. They cannot distinguish a true
 null effect from measurement limitations or establish a mediator's suitability.
@@ -29,6 +30,7 @@ from rich import print
 from language_reading_predictors import paths as _paths
 from language_reading_predictors.data_variables import Variables as V
 from language_reading_predictors.statistical_models.measures import MEASURES
+from language_reading_predictors.statistical_models.preprocessing import add_apt_derived_scores
 
 # Timepoints in the long format (1 = baseline/screening, 2 = post phase-0, ...).
 TIMEPOINTS: tuple[int, ...] = (1, 2, 3, 4)
@@ -39,7 +41,7 @@ ROUTE_SYMBOLS: tuple[str, ...] = ("L", "B", "P")
 
 # --- Detectability rule (heuristic, documented) ----------------------------
 # A measure is flagged "detection-limited" for the t1 -> t2 window if ANY hold:
-#   * post-window ceiling crowding leaves little room to rise;
+#   * many scores sit at the floor or ceiling at t2;
 #   * scores at t2 occupy only a tiny band of the scale; or
 #   * the measure is heavily floored at baseline AND few children move at all.
 CEILING_LIMIT = 0.40  # fraction at the test maximum
@@ -70,7 +72,7 @@ def _timepoint_stats(values: np.ndarray, n_trials: int) -> dict[str, float]:
         }
     obs_min = float(vals.min())
     obs_max = float(vals.max())
-    sd = float(vals.std(ddof=1)) if n > 1 else 0.0
+    sd = float(vals.std(ddof=1)) if n > 1 else float("nan")
     return {
         "n": n,
         "obs_min": obs_min,
@@ -94,7 +96,7 @@ def _change_stats(df: pd.DataFrame, column: str, t_pre: int = 1, t_post: int = 2
         df.loc[df[V.TIME] == t_post, [V.SUBJECT_ID, column]]
         .rename(columns={column: "post"})
     )
-    merged = pre.merge(post, on=V.SUBJECT_ID, how="inner").dropna(subset=["pre", "post"])
+    merged = pre.merge(post, on=V.SUBJECT_ID, how="inner", validate="one_to_one").dropna(subset=["pre", "post"])
     n_pairs = int(len(merged))
     if n_pairs == 0:
         return {
@@ -114,6 +116,9 @@ def _change_stats(df: pd.DataFrame, column: str, t_pre: int = 1, t_post: int = 2
 
 def _verdict(t1: dict[str, float], t2: dict[str, float], change: dict[str, float]) -> tuple[str, str]:
     """Apply the documented detectability rule; return (verdict, reason)."""
+    if change["n_pairs"] == 0:
+        return "unavailable", "no child has observed scores at both t1 and t2"
+
     reasons: list[str] = []
     ceiling_t2 = t2.get("ceiling_pct", np.nan)
     scale_t2 = t2.get("frac_scale_used", np.nan)
@@ -137,7 +142,9 @@ def _verdict(t1: dict[str, float], t2: dict[str, float], change: dict[str, float
 
     if reasons:
         return "detection-limited", "; ".join(reasons)
-    return "adequate", "range and movement adequate to detect change"
+    if not np.isfinite([ceiling_t2, scale_t2, floor_t1, floor_t2, movers]).all():
+        return "unavailable", "insufficient observed scores to assess range and movement"
+    return "adequate", "none of the specified floor, ceiling, range or movement thresholds was met"
 
 
 def build_audit(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -145,7 +152,11 @@ def build_audit(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     property_rows: list[dict[str, object]] = []
     verdict_rows: list[dict[str, object]] = []
 
+    df = add_apt_derived_scores(df).copy()
     for symbol, measure in MEASURES.items():
+        scores = df[measure.column]
+        invalid = scores.notna() & (~scores.between(0, measure.n_trials) | (scores != scores.round()))
+        df.loc[invalid, measure.column] = np.nan
         per_tp: dict[int, dict[str, float]] = {}
         for t in TIMEPOINTS:
             stats = _timepoint_stats(
@@ -160,6 +171,7 @@ def build_audit(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
                     "n_trials": measure.n_trials,
                     "n_trials_confirmed": measure.n_trials_confirmed,
                     "timepoint": t,
+                    "n_invalid": int((invalid & (df[V.TIME] == t)).sum()),
                     **stats,
                 }
             )
