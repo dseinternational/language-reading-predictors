@@ -34,6 +34,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -91,10 +92,25 @@ def _rank(values: pd.Series) -> pd.Series:
     return values.rank(ascending=False, method="average")
 
 
+def _merge_assessable(stats: list[dict], gb_model: str, comparison: str, columns: dict[str, str]) -> pd.DataFrame:
+    stat_frame = pd.DataFrame(stats, columns=["symbol", "stat_median", "stat_abs", "stat_prob"])
+    stat_frame = stat_frame.loc[np.isfinite(stat_frame["stat_abs"].astype(float))]
+    gb_path = paths.gb_models_dir() / gb_model / "predictor_ranking.csv"
+    if stat_frame.empty or not gb_path.is_file():
+        return pd.DataFrame()
+    gb_frame = gb_construct_ranking(pd.read_csv(gb_path), columns)
+    merged = stat_frame.merge(gb_frame, on="symbol", how="inner", validate="one_to_one")
+    merged["comparison"] = comparison
+    return merged
+
+
 def gain_comparison(config: str) -> pd.DataFrame:
     """GB word-reading change against the gain-factor adjusted associations."""
     stat_dir = paths.stat_models_dir() / f"lrp-rli-gf-001-{config}"
-    factor = pd.read_csv(stat_dir / "factor_summary.csv")
+    factor_path = stat_dir / "factor_summary.csv"
+    if not factor_path.is_file():
+        return pd.DataFrame()
+    factor = pd.read_csv(factor_path)
     stats = []
     for _, row in factor.iterrows():
         symbol = GF_TERM_TO_SYMBOL.get(str(row["term"]))
@@ -108,13 +124,7 @@ def gain_comparison(config: str) -> pd.DataFrame:
                 "stat_prob": float(row["prob_positive"]),
             }
         )
-    stat_frame = pd.DataFrame(stats)
-
-    gb = pd.read_csv(paths.gb_models_dir() / "lrp-rli-gbg-012" / "predictor_ranking.csv")
-    gb_frame = gb_construct_ranking(gb, column_to_symbol_map())
-    merged = stat_frame.merge(gb_frame, on="symbol", how="inner")
-    merged["comparison"] = "gain: gbg-012 vs gf-001"
-    return merged
+    return _merge_assessable(stats, "lrp-rli-gbg-012", "gain: gbg-012 vs gf-001", column_to_symbol_map())
 
 
 def level_comparison(config: str) -> pd.DataFrame:
@@ -136,19 +146,16 @@ def level_comparison(config: str) -> pd.DataFrame:
                 "stat_prob": float(row["prob_positive"]),
             }
         )
-    stat_frame = pd.DataFrame(stats)
-
-    gb = pd.read_csv(paths.gb_models_dir() / "lrp-rli-gbl-012" / "predictor_ranking.csv")
-    gb_frame = gb_construct_ranking(gb, {**column_to_symbol_map(), **EXTRA_COLUMN_SYMBOLS})
-    merged = stat_frame.merge(gb_frame, on="symbol", how="inner")
-    merged["comparison"] = "level: gbl-012 vs pooled_levels between-child"
-    return merged
+    return _merge_assessable(
+        stats, "lrp-rli-gbl-012", "level: gbl-012 vs pooled_levels between-child",
+        {**column_to_symbol_map(), **EXTRA_COLUMN_SYMBOLS},
+    )
 
 
 def summarise(frame: pd.DataFrame) -> dict[str, Any]:
     from scipy.stats import spearmanr
 
-    if len(frame) < 3:
+    if len(frame) < 3 or frame["stat_abs"].nunique() < 2 or frame["gb_perm_imp"].nunique() < 2:
         return {"n_shared": int(len(frame)), "spearman_rho": float("nan"), "spearman_p": float("nan")}
     result = spearmanr(frame["stat_abs"], frame["gb_perm_imp"])
     return {

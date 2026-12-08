@@ -78,10 +78,14 @@ def _floor_rates(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _four_wave_completers(df: pd.DataFrame, col: str) -> pd.DataFrame:
+    wide = df.pivot(index="subject_id", columns="time", values=col)
+    return wide.reindex(columns=TIMEPOINTS).dropna()
+
+
 def _completer_breakdown(df: pd.DataFrame, col: str) -> dict:
     """Sustained/flicker/persistent split among four-wave completers on ``col``."""
-    wide = df.pivot_table(index="subject_id", columns="time", values=col)
-    completers = wide.dropna(how="any")
+    completers = _four_wave_completers(df, col)
     tmax = max(TIMEPOINTS)
     never_off = (completers == 0).all(axis=1)
     ever_off = (completers > 0).any(axis=1)
@@ -166,8 +170,7 @@ def _fig_band_crosstab(tab: pd.DataFrame, out_dir) -> None:
 
 def _fig_child_trajectories(df: pd.DataFrame, out_dir) -> None:
     """Per-child nonword trajectories, coloured by completer category."""
-    wide = df.pivot_table(index="subject_id", columns="time", values="nonword")
-    completers = wide.dropna(how="any")
+    completers = _four_wave_completers(df, "nonword")
     tmax = max(TIMEPOINTS)
     fig, ax = plt.subplots(figsize=(7, 4.5))
     for sid, row in completers.iterrows():

@@ -147,6 +147,7 @@ def audit(df: pd.DataFrame) -> pd.DataFrame:
                 "n_t2": int(present[2].sum()),
                 "n_t3": int(present[3].sum()),
                 "n_t4": int(present[4].sum()),
+                "n_complete_t1_t2_t3": int((present[1] & present[2] & present[3]).sum()),
                 "itt_window_attrition": itt_attr,
                 "t2_to_t3_attrition": t2_to_t3_attr,
                 "t4_attrition": t4_attr,
@@ -195,10 +196,10 @@ def main() -> None:
     itt = int(table["itt_window_attrition"].sum())
     t2t3 = int(table["t2_to_t3_attrition"].sum())
     print(
-        f"\nITT-window (t1->t2) attrition (all outcomes): {itt}; "
-        f"t2->t3 attrition: {t2t3}; "
-        f"max t4 attrition on any outcome: {int(table['t4_attrition'].max())}. "
-        "(The DiD chain t1->t2->t3 is complete for an outcome iff both are 0.)"
+        f"\nChild-outcome pairs with an earlier score and a missing next score: "
+        f"{itt} from t1 to t2 and {t2t3} from t2 to t3. "
+        "One child can contribute to several outcomes. The table reports children with "
+        "all three scores separately for each outcome."
     )
     print(f"wrote {analysis_set_path}")
     print(f"wrote {out_path}")

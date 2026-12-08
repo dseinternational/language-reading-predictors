@@ -1,5 +1,5 @@
 > [!NOTE]
-> Clarity and currency edits by a LLM-based AI tool (Codex/GPT-6).
+> Clarity, currency and paired-wave methods edited by a LLM-based AI tool (Codex/GPT-6).
 
 # Exploratory analysis scripts
 
@@ -23,37 +23,11 @@ Writes to `output/exploratory/rlm/`:
 
 - **Per-wave level correlations** (`per_wave_corr_w{1..5}`): a cross-sectional
   correlation matrix over the battery plus age at each wave (pooled across groups).
-- **Between-child vs within-child decomposition** (`between_child_corr`,
-  `within_child_corr`, `reading_between_vs_within`): the between-child matrix
-  correlates children's mean levels ("do children who read well tend to score well
-  elsewhere"); the within-child matrix correlates each wave's departures from the
-  child's own mean ("is a good year for reading a good year for the other skill").
-  They answer different questions and are reported separately. Restricted to the
-  prespecified common w1–w3 window so child means are comparable across children
-  (the later waves are progressively Down-syndrome-only); within that window children
-  still contribute unequal numbers of observed waves, so read the within-child matrix
-  as a descriptive decomposition, not a balanced variance partition. Word reading
-  couples with age much more strongly within-child (developmental growth) than
-  between-child (where cohort composition flattens it).
-- **Baseline-adjusted gain correlations** (`rtm_partial_{pooled,group1,group2,group3}`,
-  with the uncorrected `raw_baseline_gain_*` alongside): for every predictor–outcome
-  pair, the correlation of the predictor's wave-1 level with the outcome's w1→w3 gain,
-  **conditioning on the outcome's own wave-1 level**. Conditioning on the starting outcome separates its linear association from the predictor's association. It does not eliminate measurement error, regression to the mean or unmeasured confounding. The predictor-equals-outcome diagonal is undefined after
-  conditioning and is left blank.
-- **Within-group age check** (`age_within_group_check`): a crude age → word-reading-gain
-  diagnostic, conditioning only on baseline word reading, pooled and within each
-  `readgrp`. This is deliberately crude and is **not** a reproduction of
-  `lrp-rlm-adj-001`: that model uses a different analytic sample (n ≈ 69) and a full
-  covariate adjustment set (`bpvs`, `trog`, `basdig`, `bassim`, `basnum` and group
-  nuisance terms), whereas this diagnostic uses the pooled n ≈ 77 with baseline word
-  reading alone, and the group-specific rows are child-level (between-child), not
-  within-child. Read the pattern — the pooled correlation running stronger than any
-  within-group one — as a descriptive prompt that the pooled age signal may be partly
-  cohort composition, not as an adjusted effect estimate.
+- **Between-child and within-child correlations** (`between_child_corr`, `within_child_corr`, `reading_between_vs_within`). For each pair of measures, both calculations use waves 1 to 3 where the child has both scores. The between-child correlation compares children's mean scores. The within-child correlation compares departures from each child's means among children with at least two paired waves. Children with more paired waves contribute more observations to the within-child correlation. The table `between_within_pair_counts.csv` gives the number of children and rows for each pair.
+- **Baseline-adjusted gain correlations** (`rtm_partial_{pooled,group1,group2,group3}` and `raw_baseline_gain_*`). Each cell relates a predictor's wave-1 level to the outcome's change from wave 1 to wave 3. The adjusted calculation removes the linear association of the outcome's wave-1 level from both variables. The diagonal is undefined because this adjustment removes all variation in the predictor. Baseline adjustment cannot eliminate measurement error or unmeasured confounding.
+- **Age and word-reading gain** (`age_within_group_check`). The plot compares correlations before and after adjustment for baseline word reading in each study group and across groups. With the archived data, 77 children contribute to the pooled estimate. The registered model `lrp-rlm-adj-001` uses additional covariates and a different set of children.
 
-Groups follow the catalogue labels (1 = Down syndrome, 2 = Average readers, 3 = Reading-matched). Correlations use Pearson's r throughout, for coherence with the between/within variance decomposition and the linear RTM residualisation. A rank-correlation sensitivity can check whether extreme values determine the pattern.
-
-**Not causal.** `readgrp` is an observational cohort factor and every number here is a descriptive correlate carrying the usual residual-confounding caveat. These figures are inputs to the still-gated modelling decisions in #338/#409 (instrument ceilings, group scope, the reading-matched selection collider), not publication estimates.
+The catalogue labels the groups Down syndrome (1), Average readers (2) and Reading-matched (3). The script uses Pearson correlations for these descriptive associations. Group composition, differences in measurement and other sources of confounding can affect the estimates.
 
 ## `cross_cohort_replication.py` — matched RLI/Byrne replication (#409)
 

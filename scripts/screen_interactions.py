@@ -57,17 +57,6 @@ TARGETS: dict[str, tuple[str, Sequence[str], str]] = {
 }
 
 
-def _prepare_X(X: pd.DataFrame) -> pd.DataFrame:
-    """Float64, NaN-filled with column means (mirrors notebooks/0003).
-
-    LightGBM handles NaN natively, but ``shap_interaction_values`` is computed
-    on a fully-observed matrix so the explanation aligns with a single fitted
-    model. The same matrix is used for the fit and the SHAP computation.
-    """
-    X = X.replace({pd.NA: np.nan}).astype("float64")
-    return X.fillna(X.mean())
-
-
 def _build_model(n_estimators: int, learning_rate: float) -> LGBMRegressor:
     return LGBMRegressor(
         objective="mae",
@@ -92,8 +81,10 @@ def _cv_mae(
     maes: list[float] = []
     for train_idx, test_idx in cv.split(X, y, groups=groups):
         model = _build_model(n_estimators, learning_rate)
-        model.fit(X.iloc[train_idx], y.iloc[train_idx])
-        pred = model.predict(X.iloc[test_idx])
+        train = X.iloc[train_idx]
+        means = train.mean()
+        model.fit(train.fillna(means), y.iloc[train_idx])
+        pred = model.predict(X.iloc[test_idx].fillna(means))
         maes.append(float(mean_absolute_error(y.iloc[test_idx], pred)))
     return float(np.mean(maes)), float(np.std(maes)), n_splits
 
@@ -150,12 +141,11 @@ def screen_target(
         f"n_features={len(feature_names)}"
     )
 
-    # Keep missing values for CV so test-fold data do not set training means.
-    # Mean-fill only the full-data fit used for the SHAP screen.
+    # Each fold estimates its own column means. The final screen uses all training rows.
     cv_mean, cv_sd, n_splits = _cv_mae(X_raw, y, groups, n_estimators, learning_rate)
     rprint(f"  GroupKFold({n_splits}) MAE: {cv_mean:.3f} +/- {cv_sd:.3f}")
 
-    X = _prepare_X(X_raw)
+    X = X_raw.fillna(X_raw.mean())
     model = _build_model(n_estimators, learning_rate)
     model.fit(X, y)
 
@@ -178,7 +168,7 @@ def screen_target(
             "2026-07-06 (notes/202607061945); this list is the ranking's provenance\n"
             f"lightgbm: objective=mae, n_estimators={n_estimators}, "
             f"learning_rate={learning_rate}, random_state={RANDOM_SEED}\n"
-            "cv_mae: GroupKFold on the raw matrix (LightGBM native NaN; no imputation leak)\n"
+            "cv_mae: GroupKFold with means estimated on training children in each fold\n"
             f"n_obs={len(X)}, n_children={groups.nunique()}\n"
             f"GroupKFold({n_splits}) MAE = {cv_mean:.4f} +/- {cv_sd:.4f}\n"
         )

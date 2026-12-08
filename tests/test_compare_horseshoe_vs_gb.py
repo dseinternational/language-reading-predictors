@@ -121,3 +121,21 @@ def test_real_column_map_has_core_measures(cmp_mod):
     assert m.get("eowpvt") == "E"
     assert m.get("rowpvt") == "R"
     assert m.get("age") == "age"
+
+
+def test_top_sets_include_ties_unshared_constructs_and_exclude_unassessable(cmp_mod):
+    hs = pd.DataFrame({"predictor": ["L", "R", "P", "E"], "p_abs_gt_delta": [0.9, 0.8, 0.8, np.nan]})
+    gb = pd.DataFrame({"member": ["L", "R", "P", "E"], "perm_imp_mean": [0.7, 0.6, np.nan, 0.9]})
+    _, summary = cmp_mod.compare_rankings(hs, gb, col2sym={x.lower(): x for x in "LRPE"}, topk=2)
+    assert summary["hs_topk"] == ["L", "P", "R"]
+    assert summary["gb_topk"] == ["E", "L"]
+    assert summary["topk_overlap_symbols"] == ["L"]
+    assert summary["shared_constructs"] == 2
+
+
+def test_archived_sequential_ranks_are_recomputed_for_ties(cmp_mod):
+    hs = pd.DataFrame({"predictor": ["L", "R", "P"], "rank": [1, 2, 3], "p_abs_gt_delta": [0.9, 0.8, 0.8]})
+    gb = pd.DataFrame({"member": ["L", "R", "P"], "perm_imp_mean": [0.7, 0.5, 0.5]})
+    table, summary = cmp_mod.compare_rankings(hs, gb, col2sym={x.lower(): x for x in "LRP"}, topk=2)
+    assert table.set_index("predictor")["hs_rank"].to_dict() == {"L": 1, "R": 2, "P": 2}
+    assert summary["topk_overlap"] == 3
