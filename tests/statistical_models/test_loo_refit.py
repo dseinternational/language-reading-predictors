@@ -316,12 +316,14 @@ def test_as_dataset_unwraps_a_datatree_group():
     assert np.asarray(unwrapped["alpha"].values).shape == (2, 3)
 
 
-def test_exact_refit_gate_refuses_unassessable_parameters(monkeypatch):
+@pytest.mark.parametrize(("bfmi", "unassessable"), [(0.9, ("stuck",)), (None, ()), (0.2, ())])
+def test_exact_refit_requires_parameter_and_energy_diagnostics(monkeypatch, bfmi, unassessable):
     from types import SimpleNamespace
-    from language_reading_predictors.statistical_models import loo_refit
+    import xarray as xr
+    from language_reading_predictors.statistical_models import diagnostics, loo_refit
 
-    monkeypatch.setattr(loo_refit, "sampling_quality", lambda _: SimpleNamespace(
-        max_rhat=1., min_ess=1000., min_bfmi=.9, n_divergences=0, unassessable=("stuck",)))
+    signals = SimpleNamespace(max_rhat=1.0, min_ess=1000.0, min_bfmi=bfmi, n_divergences=0, unassessable=unassessable)
+    monkeypatch.setattr(diagnostics, "_sampling_quality", lambda *args, **kwargs: signals)
     wrapper = object.__new__(loo_refit.MechanismSamplingWrapper)
-    with pytest.raises(ValueError, match="unassessable parameter diagnostics"):
-        wrapper._assert_refit_converged(object())
+    with pytest.raises(ValueError, match="refit failed the sampling-quality gate"):
+        wrapper._assert_refit_converged(SimpleNamespace(posterior=xr.Dataset()))

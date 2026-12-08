@@ -44,6 +44,7 @@ from language_reading_predictors.statistical_models.mediation_settings import (
 from language_reading_predictors.statistical_models.pipelines.mediation import (
     prepare_mediation_data,
 )
+from language_reading_predictors.statistical_models.run_metadata import archived_data_path, require_matching_reconstruction
 from language_reading_predictors.statistical_models.registry import discover_models
 
 _console = Console()
@@ -92,12 +93,13 @@ def regenerate_one(output_dir: Path, models: dict) -> pd.DataFrame:
     module = models[model_id]
     spec = module.SPEC
     plan = resolve_mediation_run_plan(spec)
-    prepared, confounders = prepare_mediation_data(spec)
+    prepared, confounders = prepare_mediation_data(spec, path=archived_data_path(config_json))
     plan = plan.with_effective_confounders(confounders)
     built, med_data = _mediation_factory.build_mediation_model(
         prepared,
         **plan.factory_kwargs(),
     )
+    require_matching_reconstruction(config_json, plan, built)
     sweep = pd.read_csv(sensitivity_path)
     sensitivity_summary = pd.read_csv(summary_path).iloc[0].to_dict()
     result = generate_is_calibration(

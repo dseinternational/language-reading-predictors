@@ -10,6 +10,21 @@ import pandas as pd
 import xarray as xr
 
 
+def rank_horseshoe_probabilities(table: pd.DataFrame) -> pd.DataFrame:
+    """Give equal probabilities the same rank, ordered by name within ties."""
+    if not {"predictor", "p_abs_gt_delta"}.issubset(table.columns):
+        raise ValueError("The horseshoe ranking is missing its predictor or probability column")
+    result = table.drop(columns="rank", errors="ignore").copy()
+    if result.empty or result["predictor"].isna().any() or result["predictor"].duplicated().any():
+        raise ValueError("A horseshoe ranking needs one row per named predictor")
+    p = pd.to_numeric(result["p_abs_gt_delta"], errors="coerce")
+    if p.isna().any() or not p.between(0, 1).all():
+        raise ValueError("Each horseshoe ranking probability must be finite and between zero and one")
+    result["p_abs_gt_delta"] = p
+    result.insert(0, "rank", p.rank(ascending=False, method="min").astype(int))
+    return result.sort_values(["rank", "predictor"], ignore_index=True)
+
+
 def horseshoe_ranking(trace: xr.DataTree, *, delta: float = 0.1) -> pd.DataFrame:
     """Per-predictor ranking from a horseshoe fit (LRPHS, #116 Phase E).
 
@@ -22,6 +37,8 @@ def horseshoe_ranking(trace: xr.DataTree, *, delta: float = 0.1) -> pd.DataFrame
     by ``p_abs_gt_delta`` descending — the horseshoe analogue of the GB
     permutation-importance order.
     """
+    if not np.isfinite(delta) or delta < 0:
+        raise ValueError("The coefficient threshold must be finite and non-negative")
     posterior = trace.posterior
     beta = posterior["beta"]  # (chain, draw, predictor)
     predictors = [str(p) for p in beta.coords["predictor"].values]
@@ -29,6 +46,8 @@ def horseshoe_ranking(trace: xr.DataTree, *, delta: float = 0.1) -> pd.DataFrame
     rows = []
     for i, name in enumerate(predictors):
         b = beta.isel(predictor=i).stack(sample=("chain", "draw")).values  # (S,)
+        if not b.size or not np.isfinite(b).all():
+            raise ValueError(f"{name}: horseshoe coefficient draws must be non-empty and finite")
         mean = float(np.mean(b))
         median = float(np.median(b))
         hdi = np.asarray(az.hdi(b, prob=0.89))  # 89% highest-density interval
@@ -47,8 +66,9 @@ def horseshoe_ranking(trace: xr.DataTree, *, delta: float = 0.1) -> pd.DataFrame
             "sign": "+" if median > 0 else ("-" if median < 0 else "0"),
         }
         if lam is not None:
-            row["lambda_mean"] = float(lam.isel(predictor=i).stack(sample=("chain", "draw")).values.mean())
+            local_scale = lam.sel(predictor=name).values
+            if not np.isfinite(local_scale).all():
+                raise ValueError(f"{name}: horseshoe shrinkage draws must be finite")
+            row["lambda_mean"] = float(local_scale.mean())
         rows.append(row)
-    df = pd.DataFrame(rows).sort_values("p_abs_gt_delta", ascending=False).reset_index(drop=True)
-    df.insert(0, "rank", np.arange(1, len(df) + 1))
-    return df
+    return rank_horseshoe_probabilities(pd.DataFrame(rows))

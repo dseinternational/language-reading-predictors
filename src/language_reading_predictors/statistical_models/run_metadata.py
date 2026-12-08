@@ -338,7 +338,7 @@ def _sha256_path(path: str | Path) -> str:
     return _shared_sha256_file(path)
 
 
-def _fitted_data_identity(context: StatisticalFitContext) -> dict[str, Any]:
+def _fitted_data_identity(context: Any) -> dict[str, Any]:
     """Strong row-and-observation identity used to authorise trace reuse."""
 
     from language_reading_predictors.statistical_models.subfits import (
@@ -348,13 +348,50 @@ def _fitted_data_identity(context: StatisticalFitContext) -> dict[str, Any]:
     return _json_safe(asdict(describe_fitted_data(context)))
 
 
-def _model_design_identity(context: StatisticalFitContext) -> dict[str, Any]:
+def _model_design_identity(context: Any) -> dict[str, Any]:
     """Use the same computational-graph identity for primary and secondary fits."""
     from language_reading_predictors.statistical_models.model_identity import (
         model_design_identity,
     )
 
     return model_design_identity(getattr(context, "model", None))
+
+
+def archived_data_path(config: Mapping[str, Any]) -> Path | None:
+    """Use the recorded CSV when present, or let the loader find the relocated copy."""
+    path = Path(config.get("data_path") or "")
+    return path if path.is_file() else None
+
+
+def require_matching_reconstruction(config: Mapping[str, Any], plan: ResolvedRunPlan, built: Any) -> None:
+    """Check the scientific inputs a post-fit calculation rebuilds from source."""
+    contract = config.get(REUSE_CONTRACT_KEY)
+    if not isinstance(contract, Mapping):
+        raise ValueError("saved fit lacks its reconstruction contract")
+    data = _fitted_data_identity(built)
+    design = _model_design_identity(built)
+    if not data.get("digest") or not design.get("design_sha256") or not design.get("structure_sha256"):
+        raise ValueError("cannot identify the reconstructed observations or model graph")
+    current = {
+        "data_sha256": built.prepared.data_sha256,
+        "n_obs": built.prepared.n_obs,
+        "n_children": built.prepared.n_children,
+        "resolved_run_plan": _json_safe(plan.as_dict()),
+        "fitted_subject_identity": fitted_subject_identity(built.prepared),
+        "fitted_data_identity": data,
+        "model_design_identity": design,
+    }
+    mismatches = [key for key, value in current.items() if value is None or contract.get(key) != value]
+    if mismatches:
+        raise ValueError("saved fit does not match its reconstruction: " + ", ".join(mismatches))
+
+
+def require_matching_trace(config: Mapping[str, Any], path: Path) -> str:
+    """Identify the saved trace before combining it with fit-specific artefacts."""
+    digest = _sha256_path(path)
+    if digest != config.get("trace_sha256"):
+        raise ValueError("primary trace hash does not match the completed fit's config.json")
+    return digest
 
 
 def _reuse_compatibility_contract(

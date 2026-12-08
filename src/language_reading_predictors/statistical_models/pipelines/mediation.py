@@ -22,6 +22,7 @@ from language_reading_predictors.statistical_models import run_metadata as _meta
 
 
 from collections.abc import Iterable
+from pathlib import Path
 
 import pandas as pd
 from rich import print as rprint
@@ -183,11 +184,13 @@ def _fit_t3_sensitivity(
     return df_t3
 
 
-def _prepare_mediation_data(plan: _settings.MediationRunPlan):
+def _prepare_mediation_data(plan: _settings.MediationRunPlan, *, path: Path | None = None):
     """Execute the single-mediator loader contract from a resolved plan."""
     if plan.entrypoint != "single":
         raise ValueError("prepare_mediation_data does not accept a period-stacked plan")
     kwargs = plan.prepare_kwargs()
+    if path is not None:
+        kwargs["path"] = path
     if plan.outcome_time is not None:
         outcome_symbol = kwargs.pop("outcome_symbol")
         prepared = load_and_prepare_lagged_outcome(outcome_symbol, **kwargs)
@@ -199,14 +202,14 @@ def _prepare_mediation_data(plan: _settings.MediationRunPlan):
     return prepared, confounders
 
 
-def prepare_mediation_data(spec: ModelSpec):
+def prepare_mediation_data(spec: ModelSpec, *, path: Path | None = None):
     """Load the exact rows and fitted confounder set for a mediation spec.
 
     Kept separate from sampling so reporting-only regenerators can reconstruct the
     mediation sample and its mediator standardiser without refitting the posterior.
     """
     require_spec(spec, "mediation")
-    return _prepare_mediation_data(_settings.resolve_mediation_run_plan(spec))
+    return _prepare_mediation_data(_settings.resolve_mediation_run_plan(spec), path=path)
 
 
 def _integration_record() -> dict[str, object]:

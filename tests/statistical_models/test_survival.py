@@ -186,6 +186,29 @@ def test_per_child_standardisation_is_row_count_independent():
     assert sc.mean == np.mean([10, 15, 20, 25])
 
 
+@pytest.mark.parametrize("value", [-1, 0.5, 7, np.inf])
+def test_invalid_score_cannot_create_an_event_or_censor_followup(value):
+    frame = _fixture()
+    frame.loc[(frame.subject_id == "C1") & (frame.time == 2), "nonword"] = value
+    with pytest.raises(ValueError, match="Survival outcome"):
+        prepare_survival("N", df=frame)
+
+
+@pytest.mark.parametrize(("link", "scale", "ratio"), [("logit", "log odds", "odds_ratio"), ("cloglog", "log hazard", "hazard_ratio")])
+def test_survival_summary_names_the_link_and_reports_both_intervals(link, scale, ratio):
+    import xarray as xr
+    from language_reading_predictors.statistical_models.pipelines.survival import _survival_summary
+
+    trace = xr.DataTree.from_dict({"posterior": xr.Dataset({
+        "tau": (("chain", "draw"), [[-1, 0, 1, 2]]),
+        "alpha": (("chain", "draw", "interval"), np.zeros((1, 4, 1))),
+    })})
+    row = _survival_summary(trace, ci_prob=0.89, hazard_link=link, use_treatment=True).iloc[0]
+    assert scale in row["term"]
+    assert row[ratio] == pytest.approx(np.exp(0.5))
+    assert (row["lo50"], row["hi50"]) == pytest.approx((-0.25, 1.25))
+
+
 def test_readiness_knee_finds_a_late_rising_curve():
     # f_mech flat below ~20 letter sounds, rising above -> knee should be high.
     n_trials, n_obs = 32, 48

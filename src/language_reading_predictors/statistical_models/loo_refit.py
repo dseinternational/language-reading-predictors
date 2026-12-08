@@ -30,11 +30,6 @@ import numpy as np
 import pymc as pm
 from arviz_stats.loo.wrapper import SamplingWrapper
 from pymc.stats import compute_log_likelihood, compute_log_prior
-from dse_research_utils.statistics.diagnostics import (
-    BFMI_THRESHOLD,
-    ESS_THRESHOLD,
-    RHAT_MAX,
-)
 
 from language_reading_predictors.statistical_models import mechanism as _mechanism
 from language_reading_predictors.statistical_models.preprocessing import _subset
@@ -44,15 +39,9 @@ from language_reading_predictors.statistical_models.fitted_payloads import (
 )
 from language_reading_predictors.statistical_models.context import ModelSpec
 from language_reading_predictors.statistical_models.preprocessing import PreparedData
-from language_reading_predictors.statistical_models.sampling_quality import (
-    sampling_quality,
-)
+from language_reading_predictors.statistical_models.diagnostics import subfit_convergence
 
 __all__ = ["MechanismSamplingWrapper", "RefitPlan", "build_mechanism_wrapper"]
-
-# Refits share the fit-time R-hat, ESS and available-BFMI thresholds.
-GATE_MAX_DIVERGENCES = 0
-
 
 def _as_dataset(group: Any) -> Any:
     """Return the xarray Dataset behind an inference-data group.
@@ -226,36 +215,10 @@ class MechanismSamplingWrapper(SamplingWrapper):
         return idata
 
     def _assert_refit_converged(self, idata: Any) -> None:
-        """Fail the refit unless it clears the suite's sampling-quality thresholds.
-
-        Read unrounded signals from :func:`sampling_quality`, including both bulk
-        and tail ESS. This wrapper permits missing BFMI, unlike the subfit gate.
-        """
-        signals = sampling_quality(idata)
-        max_rhat = signals.max_rhat
-        min_ess = signals.min_ess
-        divergences = signals.n_divergences
-        # A missing BFMI is not treated as a failure here (unlike the fit-time sub-fit
-        # check), preserving this gate's original policy.
-        min_bfmi = np.inf if signals.min_bfmi is None else signals.min_bfmi
-
-        failures = []
-        if signals.unassessable:
-            failures.append("unassessable parameter diagnostics")
-        if divergences is None or divergences > GATE_MAX_DIVERGENCES:
-            failures.append(f"{divergences} divergences")
-        if not np.isfinite(max_rhat) or max_rhat > RHAT_MAX:
-            failures.append(f"max R-hat {max_rhat:.4f}")
-        if not np.isfinite(min_ess) or min_ess < ESS_THRESHOLD:
-            failures.append(f"min ESS {min_ess:.0f}")
-        if min_bfmi < BFMI_THRESHOLD:
-            failures.append(f"min BFMI {min_bfmi:.3f}")
-        if failures:
-            raise ValueError(
-                "leave-one-out refit failed the sampling-quality gate ("
-                + ", ".join(failures)
-                + "); the exact density it would contribute is not trustworthy"
-            )
+        """Use a held-out row's score only when the shared subfit gate passes."""
+        checks = subfit_convergence(idata, label="leave-one-out refit")
+        if checks["converged"] is not True:
+            raise ValueError(f"leave-one-out refit failed the sampling-quality gate: {checks}")
 
     # Parameter names follow ``SamplingWrapper`` so keyword calls reach the override.
     def get_inference_data(self, fitted_model: Any) -> Any:

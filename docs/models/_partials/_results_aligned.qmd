@@ -45,9 +45,8 @@ print(_img("association_forest.png", "Adjusted-association coefficients"))
 print(
     "\n_How to read the forest plot:_ the marker is the posterior median and the "
     "lines its credible intervals (thick = inner 50%, thin = 89%). The dashed "
-    "line at 0 is no-effect; posterior mass to its right favours benefit, to its "
-    "left harm; a wider line means more uncertainty. Every term here is an "
-    "adjusted association, not a randomised effect."
+    "line at 0 marks no association. Positive values indicate a higher fitted "
+    "score as the predictor increases, holding the other terms fixed."
 )
 ```
 

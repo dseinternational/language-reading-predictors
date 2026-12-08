@@ -32,6 +32,7 @@ from language_reading_predictors.statistical_models.summaries import itt as _itt
 
 import argparse
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -42,16 +43,16 @@ from rich.console import Console
 import dse_research_utils.statistics.models.sampling as _sampling
 from language_reading_predictors import paths as _paths
 
-from language_reading_predictors.statistical_models.factories.itt import build_itt_model
+from language_reading_predictors.statistical_models import priors
+from language_reading_predictors.statistical_models.diagnostics import subfit_convergence
+from language_reading_predictors.statistical_models.registry import discover_models
 from language_reading_predictors.statistical_models.itt import (
+    build_itt_from_plan,
     prepare_itt_data,
     resolve_itt_run_plan,
 )
 from language_reading_predictors.statistical_models.measures import MEASURES
 from language_reading_predictors.statistical_models.pipelines.itt import load_and_prepare
-from language_reading_predictors.statistical_models.sampling_quality import (
-    sampling_quality,
-)
 
 _console = Console()
 
@@ -75,13 +76,13 @@ DISPERSION_SENSITIVITY_CELLS = (
 
 
 def _registered_spec(symbol: str):
-    import importlib
+    return discover_models()[DISPERSION_SENSITIVITY_MODEL_IDS[symbol]].SPEC
 
-    model_id = DISPERSION_SENSITIVITY_MODEL_IDS[symbol]
-    module = importlib.import_module(
-        "language_reading_predictors.statistical_models." + model_id.replace("-", "_").replace("lrp_rli", "lrp_rli")
-    )
-    return module.SPEC
+
+def _registered_prior(plan):
+    family = plan.kappa_prior_family
+    default = priors.inv_sqrt_kappa_prior if family == "halfnormal_inverse_sqrt" else priors.kappa_prior
+    return family, plan.kappa_sigma if plan.kappa_sigma is not None else default().sigma
 
 
 def _variance_inflation(kappa: np.ndarray, n_trials: int) -> np.ndarray:
@@ -89,16 +90,9 @@ def _variance_inflation(kappa: np.ndarray, n_trials: int) -> np.ndarray:
     return (n_trials + kappa) / (1.0 + kappa)
 
 
-def _fit_cell(prepared, symbol, family, sigma, sampling, seed):
-    built = build_itt_model(
-        prepared,
-        outcome_symbol=symbol,
-        cross_symbols=(),
-        use_age_linear=True,
-        use_own_baseline=True,
-        kappa_sigma=sigma,
-        kappa_prior_family=family,
-    )
+def _fit_cell(prepared, plan, adjustment, family, sigma, sampling, seed):
+    cell_plan = replace(plan, kappa_prior_family=family, kappa_sigma=sigma)
+    built = build_itt_from_plan(cell_plan, prepared, effective_adjustment=adjustment)
     with built.model:
         trace = pm.sample(
             draws=sampling.draws,
@@ -119,14 +113,15 @@ def _fit_cell(prepared, symbol, family, sigma, sampling, seed):
     return built, trace
 
 
-def _row(symbol, family, sigma, built, trace, ci_prob):
+def _row(plan, family, sigma, built, trace, ci_prob):
+    symbol = plan.outcome_symbol
     n_trials = MEASURES[symbol].n_trials
     G = np.asarray(built.prepared.G, dtype=float)
-    _tau, ame = _itt_summary._itt_ame_draws(trace, G=G)
+    _tau, ame = _itt_summary._itt_ame_draws(trace, G=G, score_mean_link=plan.score_mean_link)
     kappa = np.asarray(trace.posterior["kappa"].values, dtype=float).ravel()
     inflation = _variance_inflation(kappa, n_trials)
     lo_q, hi_q = (1 - ci_prob) / 2, 1 - (1 - ci_prob) / 2
-    signals = sampling_quality(trace)
+    gate = subfit_convergence(trace, label=f"{symbol} {family} {sigma}", var_names=[rv.name for rv in built.model.free_RVs])
 
     # The suite's own coverage statistic, so a cell is comparable with the
     # ``ppc_summary.csv`` the primary fits publish rather than a hand-rolled
@@ -143,7 +138,7 @@ def _row(symbol, family, sigma, built, trace, ci_prob):
         "n_obs": int(built.prepared.n_obs),
         "kappa_prior_family": family,
         "kappa_prior_sigma": sigma,
-        "is_registered_prior": family == "halfnormal_concentration" and sigma == 50.0,
+        "is_registered_prior": (family, sigma) == _registered_prior(plan),
         "ame_prob_median": float(np.median(ame)),
         "ame_prob_lo": float(np.quantile(ame, lo_q)),
         "ame_prob_hi": float(np.quantile(ame, hi_q)),
@@ -158,17 +153,12 @@ def _row(symbol, family, sigma, built, trace, ci_prob):
         "ppc_coverage_90": (inside90 / total90) if total90 else float("nan"),
         "ppc_n_inside_90": inside90,
         "ppc_n_total_90": total90,
-        "converged": bool(
-            not signals.unassessable
-            and signals.max_rhat <= 1.01
-            and signals.min_ess >= 400
-            and signals.n_divergences == 0
-            and signals.min_bfmi is not None
-            and signals.min_bfmi >= 0.3
-        ),
-        "max_rhat": float(signals.max_rhat),
-        "min_ess": float(signals.min_ess),
-        "n_divergences": int(signals.n_divergences or 0),
+        "converged": gate["converged"] is True,
+        "max_rhat": gate["max_rhat"],
+        "min_ess": gate["min_ess"],
+        "min_bfmi": gate["min_bfmi"],
+        "n_divergences": gate["n_divergences"],
+        "unassessable_parameters": gate["unassessable_parameters"],
         "ci_prob": ci_prob,
     }
 
@@ -200,12 +190,12 @@ def main() -> None:
     for symbol in args.outcomes:
         spec = _registered_spec(symbol)
         plan = resolve_itt_run_plan(spec)
-        prepared, _adjust = prepare_itt_data(plan, loader=load_and_prepare)
+        prepared, adjustment = prepare_itt_data(plan, loader=load_and_prepare)
         for index, (family, sigma) in enumerate(DISPERSION_SENSITIVITY_CELLS):
             label = f"{symbol}: {family} sigma={sigma}"
             _console.print(f"  fitting {label} ...")
-            built, trace = _fit_cell(prepared, symbol, family, sigma, sampling, args.seed + index)
-            row = _row(symbol, family, sigma, built, trace, args.ci_prob)
+            built, trace = _fit_cell(prepared, plan, adjustment, family, sigma, sampling, args.seed + index)
+            row = _row(plan, family, sigma, built, trace, args.ci_prob)
             rows.append(row)
             _console.print(
                 f"    AME {row['ame_items_median']:+.2f} items "

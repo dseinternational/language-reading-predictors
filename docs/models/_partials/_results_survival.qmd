@@ -1,10 +1,14 @@
+::: {.callout-note}
+Link-scale interpretation corrected by a LLM-based AI tool (Codex/GPT-6).
+:::
+
 ## Results
 
 ```{python}
 # | echo: false
 # | output: asis
 # Discrete-time off-floor survival results (#230 §5). Reads the survival_summary.csv
-# the fit writes; renders the log-hazard / hazard-ratio table and the prognostic
+# the fit writes; renders the link-specific coefficient table and the prognostic
 # reading. Guarded so the partial is a no-op if the artifact is absent.
 _surv = _csv("survival_summary.csv")
 # The fit's metadata extras live in config.json's ``extra`` (there is no separate
@@ -19,7 +23,7 @@ if _surv is None:
 else:
     _n_atrisk = _meta.get("n_at_risk_children")
     _n_events = _meta.get("n_events")
-    _link = _meta.get("hazard_link", config.get("extra", {}).get("hazard_link", "cloglog"))
+    _link = _surv_plan.get("hazard_link", _meta.get("hazard_link", "cloglog"))
     _lead = (
         f"Discrete-time off-floor hazard for **{outcome_label}** "
         f"(**{_link}** link)."
@@ -43,9 +47,16 @@ else:
     for _, _r in _surv.iterrows():
         print("| " + " | ".join(_fmt(_r[c]) for c in _cols) + " |")
 
-    if _window == "randomised":
+    if _link == "logit":
+        print("\nWith the logit link, exponentiating a coefficient gives an odds ratio for coming off the floor in an interval.")
+    else:
+        print("\nWith the complementary log-log link, exponentiating a coefficient gives a hazard ratio under the proportional hazards model.")
+
+    if not _surv_plan.get("use_treatment", _meta.get("use_treatment", True)):
+        print("This fit estimates the baseline and covariate associations without a treatment contrast.")
+    elif _window == "randomised":
         print(
-            "\n\nPositive log-hazard terms raise the probability of coming off the "
+            "\n\nPositive coefficients raise the probability of coming off the "
             "floor in an interval. `tau` enters **only the randomised first "
             "interval** (t1→t2): a model-based, **available-case modified-ITT** "
             "assignment contrast — the covariate-adjusted immediate-vs-waitlist "
@@ -62,7 +73,7 @@ else:
         )
     else:
         print(
-            "\n\nPositive log-hazard terms raise the probability of coming off the "
+            "\n\nPositive coefficients raise the probability of coming off the "
             "floor in an interval. `tau` here is the **legacy pooled** "
             "intervention-aligned hazard shift: every person-period row outside "
             "the randomised first interval is treatment-on, so the data identify "

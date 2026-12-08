@@ -162,23 +162,17 @@ def _data_provenance(path: Path) -> tuple[str, str]:
 
 
 def read_source_csv(path: Path | str) -> pd.DataFrame:
-    """Read the archived long frame and apply the known-bad-cell quarantine.
-
-    Every statistical loader goes through here rather than calling
-    :func:`pandas.read_csv` directly, so a cell quarantined for the
-    gradient-boosting path is quarantined for the Bayesian fits too (#631
-    finding 3). Without this the corrupt ERB word-repetition value still
-    reached every fit adjusting for ``erbto`` — and ``LRP-RLI-PL-005``, where
-    it is the exposure itself. The archived CSV is never modified; the
-    quarantine sets the recorded cells to missing in the loaded frame, and the
-    families' own missing-data contracts take it from there.
-    """
+    """Read the long frame, check its keys and apply the shared ERB quarantine."""
     from language_reading_predictors.data_utils import (
         quarantine_known_bad_cells,
         validate_erb_consistency,
     )
 
     frame = pd.read_csv(path)
+    if V.SUBJECT_ID in frame and frame[V.SUBJECT_ID].isna().any():
+        raise ValueError(f"{path}: missing subject identifier")
+    if V.TIME in frame:
+        _require_finite_integers(frame[V.TIME], path, f"wave code {V.TIME!r}")
     quarantine_known_bad_cells(frame)
     validate_erb_consistency(frame)
     return frame
@@ -974,14 +968,8 @@ def _subset_prepared(prepared: PreparedData, mask: np.ndarray) -> PreparedData:
     standardised scale — as a precision covariate its unit does not have to be
     re-anchored on the subset.
 
-    Unlike :func:`factories._subset`, the dropped-row ledger is deliberately
-    untouched: the two callers (:func:`restrict_to_baseline_floored`,
-    :func:`restrict_to_off_floor`) apply *design/estimand* restrictions, not
-    data-quality drops, and the floor pipeline accounts for them explicitly in
-    the eligibility tables and ``config.json`` (``at_risk_n`` / ``total_n``).
-    ``tests/statistical_models/test_preprocessing.py`` pins the two helpers'
-    row-field coverage against each other so they cannot drift again
-    (2026-08-20 ITT review, finding 4).
+    Preserve the phase count and exclusion ledger. Factory callers use
+    :func:`_subset` to update those fields for the rows they exclude.
     """
     mask = np.asarray(mask, dtype=bool)
     subject_ids = np.asarray(prepared.subject_ids)[mask]
@@ -1144,7 +1132,8 @@ def load_and_prepare_aligned(
         (1, 2),
         "Aligned source has invalid group code(s)",
     )
-    grp_n = grp_nonnull.groupby(V.SUBJECT_ID)[V.GROUP].nunique()
+    groups = grp_nonnull.groupby(V.SUBJECT_ID)[V.GROUP]
+    grp_n = groups.nunique()
     changed = sorted(str(s) for s in grp_n.index[grp_n > 1])
     if changed:
         raise ValueError(
@@ -1154,12 +1143,13 @@ def load_and_prepare_aligned(
 
     windows = {1: (1, 3), 2: (2, 4)}  # group -> (onset pre_t, aligned post_t)
     out_cols = [MEASURES[s].column for s in outcomes]
+    assigned = groups.first()
 
     rows: list[dict] = []
     for sid, sd in df.groupby(V.SUBJECT_ID):
-        grp = int(sd[V.GROUP].iloc[0])
-        if grp not in windows:
+        if sid not in assigned:
             continue
+        grp = int(assigned[sid])
         pre_t, post_t = windows[grp]
         pre = sd.loc[sd[V.TIME] == pre_t]
         post = sd.loc[sd[V.TIME] == post_t]
@@ -1178,6 +1168,8 @@ def load_and_prepare_aligned(
         if include_dose:
             row["dose"] = post_r.get(V.ATTEND_CUMUL, np.nan)
         rows.append(row)
+    if not rows:
+        raise ValueError("No children have an observed arm and both aligned assessment waves")
     merged = pd.DataFrame(rows)
 
     # Ability (block design) is t1-only -> merge from t1 for every child.
@@ -1191,7 +1183,7 @@ def load_and_prepare_aligned(
     if include_dose:
         required.append("dose")
     required_post = [f"{c}_post" for c in out_cols]
-    n_before = len(merged)
+    n_before = df[V.SUBJECT_ID].nunique()
     mask = merged[required].notna().all(axis=1) & merged[required_post].notna().any(axis=1)
     merged = merged[mask].reset_index(drop=True)
     dropped = n_before - len(merged)
@@ -1460,8 +1452,7 @@ def load_wave_panel(
         n_trials[s] = m.n_trials
         column_map[s] = m.column
 
-    # Age: interpolate within child across waves (monotonic ~6-month steps) so
-    # the rare missing cell is filled in both directions, then standardise.
+    # Interpolate age by wave position. At either end, use the nearest observed age.
     age_months = (
         pd.DataFrame(_pivot(V.AGE), columns=waves).interpolate(axis=1, limit_direction="both").to_numpy(dtype=float)
     )
@@ -1652,10 +1643,7 @@ def load_rlm_growth_panel(
             for child, wave in df.loc[duplicate, [subj, wave_col]].drop_duplicates().itertuples(index=False)
         )
         raise ValueError(f"Duplicate RLM (subject, wave) rows: {pairs}")
-    unstable = df.groupby(subj)[group_col].nunique(dropna=False)
-    if (unstable > 1).any():
-        children = sorted(str(child) for child in unstable[unstable > 1].index)
-        raise ValueError(f"RLM reading-group code changes within child: {children}")
+    _check_stable_reading_groups(df, dataset)
 
     available_waves = set(pd.to_numeric(df[wave_col], errors="coerce").dropna())
     absent_waves = sorted(set(waves) - available_waves)
@@ -2280,6 +2268,13 @@ def _rlm_wave_wide(df: pd.DataFrame, dataset: DatasetSpec, wave: int, columns: l
     return out
 
 
+def _check_stable_reading_groups(frame: pd.DataFrame, dataset: DatasetSpec) -> None:
+    group_counts = frame.groupby(dataset.subject_col)[dataset.group_col].nunique(dropna=False)
+    if (group_counts > 1).any():
+        children = sorted(str(child) for child in group_counts[group_counts > 1].index)
+        raise ValueError(f"RLM reading-group code changes within child: {children}")
+
+
 def load_rlm_concurrent_frames(
     *,
     outcome: str,
@@ -2336,15 +2331,7 @@ def load_rlm_concurrent_frames(
             for child, wave in selected.loc[duplicate, [subj, wave_col]].drop_duplicates().itertuples(index=False)
         )
         raise ValueError(f"Duplicate RLM (subject, wave) rows: {pairs}")
-    unstable = selected.groupby(subj)[group_col].nunique(dropna=False)
-    if (unstable > 1).any():
-        children = sorted(str(child) for child in unstable[unstable > 1].index)
-        raise ValueError(f"RLM reading-group code changes within child: {children}")
-    unknown_groups = sorted(
-        set(pd.to_numeric(selected[group_col], errors="coerce").dropna().astype(int)) - set(dataset.group_labels)
-    )
-    if unknown_groups:
-        raise ValueError(f"Unknown RLM reading-group code(s): {unknown_groups}")
+    _check_stable_reading_groups(selected, dataset)
 
     available_waves = set(pd.to_numeric(selected[wave_col], errors="coerce").dropna())
     absent_waves = sorted(set(wave_values) - available_waves)
@@ -2458,6 +2445,8 @@ def load_rlm_span_frame(
     if unknown_groups:
         raise ValueError("Unknown RLM group code(s): " + ", ".join(map(str, unknown_groups)))
     n_source = int(df[dataset.subject_col].nunique())
+    _validate_group_codes(df[dataset.group_col], dataset.group_labels, "Unknown RLM reading-group code(s)")
+    _check_stable_reading_groups(df, dataset)
     df = df[df[dataset.group_col].isin(selected_groups)].copy()
     n_eligible = int(df[dataset.subject_col].nunique())
     if n_eligible == 0:
@@ -2706,33 +2695,14 @@ def _subset(prepared: PreparedData, keep: np.ndarray, *, reason: str = "factory_
     """
     if bool(keep.all()):
         return prepared
-    from dataclasses import replace
-
-    subject_ids = prepared.subject_ids[keep]
-    # Re-index children so child_idx is dense 0..n_children-1.
-    _, child_idx = np.unique(subject_ids, return_inverse=True)
-    child_idx = child_idx.astype(np.int64)
-
-    n_dropped = int((~keep).sum())
+    subset = _subset_prepared(prepared, keep)
+    n_dropped = prepared.n_obs - subset.n_obs
     by_reason = dict(prepared.dropped_by_reason)
     by_reason[reason] = by_reason.get(reason, 0) + n_dropped
 
-    phase = prepared.phase[keep]
     return replace(
-        prepared,
-        subject_ids=subject_ids,
-        child_idx=child_idx,
-        phase=phase,
-        G=prepared.G[keep],
-        A_months=prepared.A_months[keep],
-        A_std=prepared.A_std[keep],
-        pre_logit={s: v[keep] for s, v in prepared.pre_logit.items()},
-        pre_counts={s: v[keep] for s, v in prepared.pre_counts.items()},
-        post_counts={s: v[keep] for s, v in prepared.post_counts.items()},
-        covariates={s: v[keep] for s, v in prepared.covariates.items()},
-        n_obs=int(keep.sum()),
-        n_children=int(len(np.unique(child_idx))),
-        n_phases=int(phase.max()) + 1 if phase.size else 0,
+        subset,
+        n_phases=int(subset.phase.max()) + 1 if subset.phase.size else 0,
         dropped_rows=prepared.dropped_rows + n_dropped,
         dropped_by_reason=by_reason,
     )

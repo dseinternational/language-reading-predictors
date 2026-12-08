@@ -28,6 +28,7 @@ __all__ = [
     "LcsmModelSettings",
     "LcsmRunPlan",
     "declared_lcsm_settings",
+    "level_coupling_names",
     "resolve_lcsm_run_plan",
 ]
 
@@ -85,6 +86,18 @@ def _coupling_items(value: Any, *, name: str) -> CouplingItems | None:
     if len(targets) != len(set(targets)):
         raise ValueError(f"{name} contains duplicate targets: {targets!r}")
     return tuple(out)
+
+
+def level_coupling_names(couplings: Mapping[str, Sequence[str]]) -> dict[tuple[str, str], str]:
+    """Map the fitted level-to-change edges to their posterior variables."""
+    items = _coupling_items(couplings, name="couplings")
+    if items is None:
+        raise ValueError("the saved coupling map is missing")
+    return {
+        (source, target): (f"g_{source}" if len(items) == 1 else f"g_{source}_{target}")
+        for target, sources in items
+        for source in sources
+    }
 
 
 def _dominance_pair(value: Any) -> tuple[str, str] | None:
@@ -253,12 +266,7 @@ class LcsmRunPlan:
 
     def coupling_names(self) -> dict[tuple[str, str], str]:
         """Map source-target pairs to their fitted level-coupling names."""
-        single_target = len(self.couplings) == 1
-        return {
-            (source, target): (f"g_{source}" if single_target else f"g_{source}_{target}")
-            for target, sources in self.couplings
-            for source in sources
-        }
+        return level_coupling_names(self.coupling_mapping())
 
     def lagged_names(self) -> dict[tuple[str, str], str]:
         """Map source-target pairs to their fitted change-coupling names."""

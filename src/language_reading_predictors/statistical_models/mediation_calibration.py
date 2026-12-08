@@ -57,6 +57,7 @@ from scipy.special import expit
 from scipy.stats import norm, t
 
 from language_reading_predictors import paths
+from dse_research_utils.metadata.provenance import sha256_file
 from language_reading_predictors.data_variables import Variables as V
 from language_reading_predictors.statistical_models.context import ModelSpec
 from language_reading_predictors.statistical_models.factories.mediation import MediationData
@@ -263,7 +264,8 @@ def _read_dose_slope(
     model_id: str,
     config: str,
     outcome_symbol: str,
-    data_path: Path | None,
+    data_path: Path,
+    data_sha256: str,
 ) -> SlopeEstimate:
     """Read a gate-passed period-1 dose slope and its original dose scale."""
     source_dir = models_dir / f"{model_id}-{config}"
@@ -278,6 +280,11 @@ def _read_dose_slope(
         raise _CalibrationUnavailable(f"{model_id}-{config} diagnostics could not be read") from exc
     if not convergence_gate_clean_passed(diagnostics):
         raise _CalibrationUnavailable(f"{model_id}-{config} failed its convergence gate")
+    metadata = json.loads((source_dir / "config.json").read_text(encoding="utf-8"))
+    if (metadata.get("model_id"), metadata.get("outcome_symbol"), metadata.get("config_name")) != (
+        model_id, outcome_symbol, config
+    ) or metadata.get("data_sha256") != data_sha256:
+        raise _CalibrationUnavailable(f"{model_id}-{config} does not match the calibration source data and model")
     slopes = pd.read_csv(slope_path)
     row = slopes.loc[slopes["term"] == "dose_period1"]
     if len(row) != 1:
@@ -292,6 +299,8 @@ def _read_dose_slope(
         if "dose_sd_sessions" in slopes.columns and np.isfinite(float(r["dose_sd_sessions"]))
         else _dose_sd_from_data(outcome_symbol, data_path)
     )
+    if not np.isfinite(dose_sd) or dose_sd <= 0:
+        raise _CalibrationUnavailable(f"{model_id}-{config} dose standard deviation must be positive")
     return SlopeEstimate(
         point=float(r[point_key]),
         lo=float(r["lo"]),
@@ -506,7 +515,7 @@ def generate_is_calibration(
     if not supports_is_calibration(spec):
         return None
     source = IS_CALIBRATION_SOURCES[spec.model_id]
-    path = Path(data_path) if data_path is not None else None
+    path = Path(data_path or prepared.data_path)
     out = Path(output_dir)
     base = {
         "model_id": spec.model_id,
@@ -514,6 +523,8 @@ def generate_is_calibration(
         "mediator_symbol": spec.mechanism_symbol,
     }
     try:
+        if sha256_file(path) != prepared.data_sha256:
+            raise _CalibrationUnavailable("attendance source differs from the fitted mediation data")
         observed_m, observed_y, calibration_dose_sd = _observed_slopes(
             prepared,
             med,
@@ -526,6 +537,7 @@ def generate_is_calibration(
             config=config,
             outcome_symbol=spec.mechanism_symbol or "L",
             data_path=path,
+            data_sha256=prepared.data_sha256,
         )
         mediator_factor = calibration_dose_sd / (float(fitted_m_raw.dose_sd_sessions) * med.med_sd)
         fitted_m = _rescale(
@@ -542,6 +554,7 @@ def generate_is_calibration(
                 config=config,
                 outcome_symbol=spec.outcome_symbol or "W",
                 data_path=path,
+                data_sha256=prepared.data_sha256,
             )
             outcome_factor = calibration_dose_sd / float(fitted_y_raw.dose_sd_sessions)
             fitted_y = _rescale(

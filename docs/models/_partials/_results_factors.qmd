@@ -581,7 +581,7 @@ if _has("tau_forest.png"):
             ),
         )
     )
-    print("\n_How to read the forest plot:_ the marker is the posterior median and the lines its credible intervals (thick = inner 50%, thin = 89%). The dashed line at 0 is no-effect; posterior mass to its right favours benefit, to its left harm; a wider line means more uncertainty.")
+    print("\n_How to read the forest plot:_ the marker is the posterior median and the lines its credible intervals (thick = inner 50%, thin = 89%). The dashed line marks zero. Values to the right indicate a positive coefficient and values to the left a negative coefficient.")
 ```
 
 ```{python}
@@ -852,5 +852,5 @@ _assoc_forest = _img(
 )
 print(_assoc_forest)
 if _assoc_forest:
-    print("\n_How to read the forest plot:_ the marker is the posterior median and the lines its credible intervals (thick = inner 50%, thin = 89%). The dashed line at 0 is no-effect; posterior mass to its right favours benefit, to its left harm; a wider line means more uncertainty. Every coefficient here is an adjusted association, not a causal effect.")
+    print("\n_How to read the forest plot:_ the marker is the posterior median and the lines its credible intervals (thick = inner 50%, thin = 89%). The dashed line marks zero. Values to the right indicate a positive coefficient and values to the left a negative coefficient. Every coefficient here is an adjusted association, not a causal effect.")
 ```

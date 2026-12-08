@@ -49,6 +49,11 @@ from language_reading_predictors.statistical_models.preprocessing import (
     load_longitudinal_panel,
 )
 from language_reading_predictors.statistical_models.registry import discover_models
+from language_reading_predictors.statistical_models.run_metadata import (
+    archived_data_path,
+    require_matching_reconstruction,
+    require_matching_trace,
+)
 from language_reading_predictors.statistical_models.sensitivity import sha256_file
 
 # The fit writes its own required, manifest-recorded ``pareto_k.csv``; this audit
@@ -143,17 +148,16 @@ def run(
     config_path = model_dir / "config.json"
     primary_trace_path = model_dir / "trace.nc"
     primary_config_sha256 = sha256_file(config_path)
-    primary_trace_sha256 = sha256_file(primary_trace_path)
-    recorded_trace_sha256 = metadata.get("trace_sha256")
-    if recorded_trace_sha256 != primary_trace_sha256:
-        raise ValueError("primary trace hash does not match the completed fit's config.json")
+    primary_trace_sha256 = require_matching_trace(metadata, primary_trace_path)
 
     dataset, measures = resolve_dataset(plan.study_id)
     panel = load_longitudinal_panel(
         dataset,
         [measures[plan.measure]],
+        path=archived_data_path(metadata),
         **plan.prepare_kwargs(),
     )
+    require_matching_reconstruction(metadata, plan, build_historical_growth_model(panel, **plan.factory_kwargs()))
     primary_trace = az.from_netcdf(primary_trace_path)
     loo = az.loo(primary_trace, pointwise=True)
     pareto = historical_growth_pareto_table(panel, loo, measure=plan.measure)

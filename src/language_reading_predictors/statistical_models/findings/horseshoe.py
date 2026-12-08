@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from collections.abc import Mapping
+from language_reading_predictors.statistical_models.summaries.horseshoe import rank_horseshoe_probabilities
 from language_reading_predictors.statistical_models.findings.common import (
     _KeyFindingsUnavailable,
     _kf_csv,
@@ -22,21 +23,32 @@ def _kf_build_horseshoe(output_dir: str | Path, config: Mapping) -> list[dict[st
     df = _kf_csv(output_dir, "predictor_ranking.csv")
     if df is None:
         raise _KeyFindingsUnavailable("predictor_ranking.csv is not present")
-    row = df.sort_values("rank").iloc[0].to_dict()
-    label = _kf_plain_label(row["predictor"])
-    direction = "positive" if _kf_float(row["beta_median"]) >= 0 else "negative"
-    return [
-        _kf_sentence(
+    try:
+        ranked = rank_horseshoe_probabilities(df)
+    except ValueError as exc:
+        raise _KeyFindingsUnavailable(str(exc)) from exc
+    top = ranked.loc[ranked["rank"] == 1]
+    row = top.iloc[0].to_dict()
+    if len(top) > 1:
+        labels = [_kf_plain_label(name) for name in top["predictor"]]
+        headline = f"{', '.join(labels[:-1])} and {labels[-1]} tied for the highest rank."
+        probability = "Each had a"
+    else:
+        label = _kf_plain_label(row["predictor"])
+        direction = "positive" if _kf_float(row["beta_median"]) >= 0 else "negative"
+        headline = (
             f"The top-ranked predictor was {label}, with a standardised "
             f"{direction} association of **{_kf_float(row['beta_median']):+.2f} "
             f"logit units** (89% highest-density interval "
             f"{_kf_float(row['beta_hdi_lo']):+.2f} to "
-            f"{_kf_float(row['beta_hdi_hi']):+.2f}).",
-            "headline",
-        ),
+            f"{_kf_float(row['beta_hdi_hi']):+.2f})."
+        )
+        probability = "It had a"
+    return [
+        _kf_sentence(headline, "headline"),
         _kf_sentence(
-            f"Its probability of exceeding the model's worth-noticing "
-            f"coefficient threshold was {_kf_pct(row['p_abs_gt_delta'])}%.",
+            f"{probability} {_kf_pct(row['p_abs_gt_delta'])}% posterior probability of exceeding "
+            "the model's worth-noticing coefficient threshold in absolute value.",
             "confidence",
         ),
         _kf_sentence(

@@ -25,7 +25,7 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 
 ## Overview
 
-LRP58 estimates the adjusted association $f^L$ between letter-sound knowledge and word reading, using all three phase transitions. The nonparametric **HSGP** mechanism curve is the deliverable here (the shape of the letter-sound → reading relationship) and is retained; after the #265 reparameterisation (standardised GP input, a moderate-lengthscale prior, and a smaller basis) it clears the strict zero-divergence gate at reporting tier with the curve intact.
+LRP58 estimates the adjusted association $f^L$ between letter-sound knowledge and word reading, using all three phase transitions. The Hilbert-space Gaussian process estimates the shape of the association across observed letter-sound scores. Check the sampling diagnostics for the fit shown here before interpreting the curve.
 
 ## Adjustment set
 

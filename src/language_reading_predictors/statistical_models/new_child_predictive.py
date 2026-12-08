@@ -259,7 +259,9 @@ def _prepared_child_index(ctx: Any, n_rows: int) -> np.ndarray | None:
         return None
     child_idx = getattr(prepared, "child_idx", None)
     if child_idx is not None:
-        candidate = np.asarray(child_idx, dtype=int).ravel()
+        candidate = np.asarray(child_idx)
+        if candidate.ndim != 1 or not np.issubdtype(candidate.dtype, np.integer):
+            raise ValueError("The prepared child index must be a vector of integers")
         if candidate.size == n_rows:
             return candidate
     long = getattr(prepared, "long", None)
@@ -292,7 +294,21 @@ def child_row_maps(ctx: Any, observed_nodes: Sequence[str]) -> tuple[dict[str, n
     if constant is not None:
         for name in ("loo_child_idx", "y_post_cell_row"):
             if name in constant:
-                candidates.append(np.asarray(constant[name].values, dtype=int).ravel())
+                indices = np.asarray(constant[name].values)
+                if indices.ndim != 1 or not np.issubdtype(indices.dtype, np.integer) or np.any(indices < 0):
+                    raise ValueError(f"{name} must contain one non-negative integer per observed cell")
+                if name == "y_post_cell_row":
+                    # The factory numbers rows in source order. K-fold withholds
+                    # children by child_idx, which can have a different order.
+                    child_idx = getattr(getattr(ctx, "prepared", None), "child_idx", None)
+                    if child_idx is not None:
+                        child_idx = np.asarray(child_idx)
+                        if child_idx.ndim != 1 or not np.issubdtype(child_idx.dtype, np.integer):
+                            raise ValueError("The prepared child index must be a vector of integers")
+                        if np.any(indices >= child_idx.size):
+                            raise ValueError("y_post_cell_row refers to a missing prepared row")
+                        indices = child_idx[indices]
+                candidates.append(indices)
 
     maps: dict[str, np.ndarray] = {}
     for node in observed_nodes:
@@ -304,12 +320,15 @@ def child_row_maps(ctx: Any, observed_nodes: Sequence[str]) -> tuple[dict[str, n
             chosen = _prepared_child_index(ctx, n_rows)
         if chosen is None:
             raise NewChildEvidenceUnavailable(f"no child map aligns with the {n_rows} rows of node {node!r}")
-        if chosen.min() < 0:
-            raise ValueError(f"child map for {node!r} contains a negative index")
+        if not chosen.size or chosen.min() < 0:
+            raise ValueError(f"child map for {node!r} is empty or contains a negative index")
         maps[node] = chosen
     if not maps:
         raise NewChildEvidenceUnavailable("the model has no observed likelihood node")
-    n_children = max(int(rows.max()) + 1 for rows in maps.values())
+    observed_children = np.unique(np.concatenate(list(maps.values())))
+    n_children = getattr(getattr(ctx, "prepared", None), "n_children", int(observed_children[-1]) + 1)
+    if not np.array_equal(observed_children, np.arange(n_children)):
+        raise ValueError("Every fitted child must have at least one observed likelihood cell")
     return maps, n_children
 
 
@@ -752,6 +771,15 @@ def _subject_ids(ctx: StatisticalFitContext, n_children: int) -> list[Any]:
     if ids is None:
         return list(range(n_children))
     ids = list(np.asarray(ids).ravel())
+    indices = getattr(prepared, "child_idx", None)
+    if indices is not None:
+        index = np.asarray(indices)
+        if index.shape != (len(ids),) or not np.array_equal(np.unique(index), np.arange(n_children)):
+            raise ValueError("Subject identifiers must align with the fitted child indices")
+        subjects = pd.Series(ids).groupby(index, sort=True)
+        if (subjects.nunique(dropna=False) != 1).any():
+            raise ValueError("Each fitted child index must identify one subject")
+        return subjects.first().tolist()
     if len(ids) == n_children:
         return ids
     return list(range(n_children))

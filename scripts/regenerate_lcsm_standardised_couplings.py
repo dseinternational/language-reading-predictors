@@ -33,11 +33,11 @@ import xarray as xr
 from rich.console import Console
 
 from language_reading_predictors import paths as _paths
-from language_reading_predictors.statistical_models.lcsm import resolve_lcsm_run_plan
+from language_reading_predictors.statistical_models.lcsm import level_coupling_names
 from language_reading_predictors.statistical_models.pipelines.lcsm import (
     write_standardised_couplings,
 )
-from language_reading_predictors.statistical_models.registry import discover_models
+from language_reading_predictors.statistical_models.run_metadata import require_matching_trace
 
 _console = Console()
 
@@ -78,16 +78,19 @@ def regenerate(fit_dir: Path) -> int:
     """Write the table for one stored fit; return the number of rows written."""
     with open(fit_dir / "config.json") as f:
         cfg = json.load(f)
-    model_id = str(cfg["model_id"])
-    spec = discover_models()[model_id].SPEC
-    plan = resolve_lcsm_run_plan(spec)
+    saved = cfg.get("resolved_run_plan") or cfg.get("extra") or {}
+    if "couplings" not in saved:
+        raise ValueError(f"{fit_dir}: no saved level-to-change coupling map")
+    names = level_coupling_names(saved["couplings"])
+    if cfg.get("trace_sha256") is not None:
+        require_matching_trace(cfg, fit_dir / "trace.nc")
     post = xr.open_dataset(fit_dir / "trace.nc", group="posterior")
     try:
         ctx = SimpleNamespace(
             output_dir=str(fit_dir),
             reporting=SimpleNamespace(ci_prob=float(cfg.get("ci_prob", 0.89))),
         )
-        df = write_standardised_couplings(ctx, post, plan.coupling_names())
+        df = write_standardised_couplings(ctx, post, names)
     finally:
         post.close()
     return 0 if df is None else int(len(df))

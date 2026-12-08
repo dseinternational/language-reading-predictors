@@ -63,6 +63,7 @@ def test_live_and_csv_verdicts_agree_and_do_not_trust_a_legacy_complete_flag():
     assert new_child_kfold_verdict({k: str(v) for k, v in row.items()}).reliable
     for field, value in (
         ("validation_schema_version", None),
+        ("validation_schema_version", 1),
         ("max_pointwise_batch_difference", 0.2),
         ("total_batch_difference", 2.0),
         ("integration_stable", False),

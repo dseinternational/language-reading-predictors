@@ -10,8 +10,9 @@ import stat
 import time
 
 import pytest
+from filelock import FileLock, Timeout
 
-from language_reading_predictors.statistical_models.output_transaction import (
+from language_reading_predictors.output_transaction import (
     _STALE_PRIVATE_PATH_AGE_SECONDS,
     OutputTransaction,
 )
@@ -114,6 +115,45 @@ def test_create_preserves_a_stale_backup_when_final_is_missing(tmp_path):
 
     assert backup.exists()
     transaction.abandon()
+
+
+def test_publish_holds_the_destination_lock_during_both_renames(tmp_path, monkeypatch):
+    final = tmp_path / "model-reporting"
+    final.mkdir()
+    transaction = OutputTransaction.create(final)
+    rename = os.rename
+    calls = []
+
+    def checked_rename(source, destination):
+        with pytest.raises(Timeout), FileLock(tmp_path / ".model-reporting.publish.lock", timeout=0):
+            pytest.fail("Another publisher could rename the same directory")
+        calls.append(destination)
+        return rename(source, destination)
+
+    monkeypatch.setattr(os, "rename", checked_rename)
+    transaction.publish()
+    assert len(calls) == 2
+
+
+def test_active_stage_survives_week_old_timestamp(tmp_path):
+    final = tmp_path / "model-reporting"
+    active = OutputTransaction.create(final)
+    stale_time = time.time() - _STALE_PRIVATE_PATH_AGE_SECONDS - 60
+    os.utime(active.staging_dir, (stale_time, stale_time))
+    other = OutputTransaction.create(final)
+    assert active.staging_dir.is_dir()
+    other.abandon()
+    active.abandon()
+
+
+def test_existing_directory_symlink_is_never_replaced(tmp_path):
+    target = tmp_path / "unrelated"
+    target.mkdir()
+    final = tmp_path / "model-reporting"
+    final.symlink_to(target, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlink"):
+        OutputTransaction.create(final)
+    assert final.is_symlink() and target.is_dir()
 
 
 def test_staging_and_published_directory_use_the_normal_umask_mode(tmp_path):

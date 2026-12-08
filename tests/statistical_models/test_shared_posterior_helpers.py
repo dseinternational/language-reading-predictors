@@ -26,6 +26,12 @@ def test_inner_interval_propagates_nan():
     assert np.isnan(band50(np.array([0, 1, np.nan]))).all()
 
 
+@pytest.mark.parametrize("invalid", [np.nan, -np.inf, np.inf])
+def test_coefficient_summary_withholds_direction_when_a_draw_is_undefined(invalid):
+    summary = coef_row("term", np.array([1.0, 2.0, invalid]), hdi_prob=0.89)
+    assert all(np.isnan(value) for key, value in summary.items() if key != "coefficient")
+
+
 def test_empty_posterior_samples_still_stop_summary_generation():
     with pytest.raises(ValueError, match="empty posterior"):
         band50(np.array([]))

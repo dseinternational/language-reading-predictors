@@ -8,8 +8,8 @@ from dataclasses import dataclass
 import math
 from typing import Any
 
-VALIDATION_SCHEMA_VERSION = 3
-K_FOLD_VALIDATION_SCHEMA_VERSION = 1
+VALIDATION_SCHEMA_VERSION = 4
+K_FOLD_VALIDATION_SCHEMA_VERSION = 2
 
 
 def _true(value: Any) -> bool:

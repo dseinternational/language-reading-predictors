@@ -36,6 +36,10 @@ import numpy as np
 import pandas as pd
 from rich.console import Console
 
+from language_reading_predictors.statistical_models.run_metadata import (
+    require_matching_reconstruction,
+    require_matching_trace,
+)
 from language_reading_predictors import paths as _paths
 from language_reading_predictors.statistical_models.environment import init_plotting
 from language_reading_predictors.statistical_models.hsgp_migration import hsgp_refit_pending
@@ -122,25 +126,15 @@ def _regenerate(fit_dir: Path, *, dry_run: bool) -> tuple[str, str]:
         raw_design = (stored.get("extra") or {}).get("mechanism_design")
         frozen = MechanismDesign.from_dict(raw_design) if raw_design is not None else None
         built = _mechanism.build_mechanism_for_plan(plan, frozen_design=frozen)
-        trace = az.from_netcdf(fit_dir / "trace.nc")
     # Use the factory's retained rows so exposures align with the saved posterior.
     prepared = built.prepared
     run_plan = plan.run_plan
 
-    # Compare fitted counts after the factory's row mask, not loader counts.
-    fitted_obs = len(built.model.coords["obs_id"])
-    fitted_children = len(built.model.coords["child"])
-    stored_obs, stored_children = stored.get("n_obs"), stored.get("n_children")
-    if stored_obs is not None and int(stored_obs) != fitted_obs:
-        return (
-            "needs refit",
-            f"analysis frame moved: stored {stored_obs} fitted rows, rebuild gives {fitted_obs}",
-        )
-    if stored_children is not None and int(stored_children) != fitted_children:
-        return (
-            "needs refit",
-            f"analysis frame moved: stored {stored_children} children, rebuild gives {fitted_children}",
-        )
+    try:
+        require_matching_reconstruction(stored, run_plan, built)
+        require_matching_trace(stored, fit_dir / "trace.nc")
+    except ValueError as exc:
+        return "needs refit", str(exc)
 
     written: list[str] = []
     if dry_run:
@@ -151,6 +145,7 @@ def _regenerate(fit_dir: Path, *, dry_run: bool) -> tuple[str, str]:
             "exposure_support.csv, config.json effective_adjustment + mechanism_items"
         )
 
+    trace = az.from_netcdf(fit_dir / "trace.nc")
     # -- priors (finding 3) -------------------------------------------------
     # ``emit_priors`` needs only ``spec``/``model``/``output_dir``/``resolved_plan``;
     # a namespace stands in for the fit context so nothing re-runs a sampler and no

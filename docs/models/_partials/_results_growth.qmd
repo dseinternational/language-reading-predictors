@@ -5,9 +5,9 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 
 ## Results — does baseline ability predict trajectory shape?
 
-_In plain terms: we fit each child a starting point and a growth speed for every modelled skill, then ask whether children who scored higher on the declared baseline ability measure tend to start higher or grow faster._
+The model asks whether children who scored higher on the baseline ability measure also had different growth rates or score levels at the pooled mean age.
 
-The growth model characterises each measure's within-child trajectory (a latent logit intercept + linear age slope) and asks whether **baseline non-verbal or verbal-reasoning ability** (the baseline covariate recorded in the model recipe) predicts that shape: `gamma` on the growth **rate** — the headline estimand — and `delta` on the baseline **level**. Every coefficient below is an **adjusted association**, not a causal effect (see the callout at the end).
+Each trajectory is linear in age on the logit scale. The headline coefficient `gamma` measures the adjusted association of baseline ability with the growth rate. The coefficient `delta` measures the association with score level at the pooled mean age. See the model recipe for the ability measure used in this fit.
 
 ```{python}
 # | echo: false
@@ -85,19 +85,16 @@ _coef_table("gamma")
 print(_img("gamma_forest.png",
            "Baseline ability → growth rate, by measure (50% + 89% ETI)"))
 print(
-    "\n_How to read the forest plot:_ the marker is the posterior median and the "
-    "lines its credible intervals (thick = inner 50%, thin = 89%). The dashed line "
-    "at 0 is no-effect; posterior mass to its right favours benefit, to its left "
-    "harm; a wider line means more uncertainty. Here each row is one measure and the "
-    "effect is the association of +1 SD of the baseline ability measure with that "
-    "measure's logit growth rate — right of 0 means higher-scoring children tend to "
-    "grow faster."
+    "\nThe marker is the posterior median. The thick line contains the central "
+    "50% of posterior draws and the thin line contains the central 89%. A "
+    "positive coefficient means that higher baseline ability was associated "
+    "with faster growth on the logit scale for that measure."
 )
 ```
 
 ### Baseline ability → **level at sample-mean age** (`delta`)
 
-_How to read the table:_ same columns as above, but the association is now with the _level_ rather than the growth rate. Age is standardised over all child-wave cells, so the intercept — and hence `delta` — is the level at the **pooled mean (mid-study) age**, not at study entry. A positive `median (logit)` and `P(>0)` mean higher-ability children are higher on that measure at mid-study; where the growth rate also differs (`gamma` ≠ 0) the entry-level association is `delta + gamma · E[age_std at t1]`, and `E[age_std at t1]` is negative.
+_How to read the table:_ same columns as above, but the association is now with the _level_ rather than the growth rate. Age is standardised over all child-wave cells, so the intercept — and hence `delta` — is the level at the **pooled mean (mid-study) age**, not at study entry. A positive median indicates a higher fitted score at the pooled mean age for a child with higher baseline ability. `P(>0)` gives the posterior probability of this direction; where the growth rate also differs (`gamma` ≠ 0) the entry-level association is `delta + gamma · E[age_std at t1]`, and `E[age_std at t1]` is negative.
 
 ```{python}
 # | echo: false

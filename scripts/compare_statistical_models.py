@@ -1168,11 +1168,11 @@ def tier1_decoding_specificity(config: str, out_dir: str) -> bool:
         return bool(contrast_rows)
 
     # 1B forest.
-    labels, means, los, his, colors = [], [], [], [], []
+    labels, medians, los, his, colors = [], [], [], [], []
     for r in rows:
         mark = "" if r["gate_ok"] else "  [GATE-FAIL]"
         labels.append(f"{r['model'].replace('lrp-rli-mech-', 'mech-')} (L->{r['outcome']}){mark}")
-        means.append(r["beta_mech_mean"])
+        medians.append(r["beta_mech_median"])
         los.append(r["beta_mech_lo"])
         his.append(r["beta_mech_hi"])
         colors.append("#1f77b4" if r["role"] == "positive" else "#d62728")
@@ -1180,15 +1180,15 @@ def tier1_decoding_specificity(config: str, out_dir: str) -> bool:
     y = np.arange(len(labels))
     plt.figure(figsize=(7, 3.6))
     plt.errorbar(
-        means,
+        medians,
         y,
-        xerr=[np.array(means) - np.array(los), np.array(his) - np.array(means)],
+        xerr=[np.array(medians) - np.array(los), np.array(his) - np.array(medians)],
         fmt="o",
         ecolor="gray",
         capsize=3,
         linestyle="none",
     )
-    plt.scatter(means, y, c=colors, zorder=3)
+    plt.scatter(medians, y, c=colors, zorder=3)
     plt.yticks(y, labels)
     plt.gca().invert_yaxis()
     plt.axvline(0.0, color="k", lw=0.75, ls="--")
@@ -1320,78 +1320,60 @@ def _loo_for(trace, **kwargs):
     return az.loo(trace, **kwargs)
 
 
-def _write_separate_loo(
-    traces: dict[str, az.InferenceData],
-    sizes: dict[str, int],
-    config: str,
-    out_path: str,
-    *,
-    reason: str,
-) -> None:
-    """Write per-model LOO estimates when a shared-row delta is not identified."""
-    rows = []
-    for mid, trace in traces.items():
-        loo = _loo_for(trace)
-        rows.append(
-            {
-                "config": config,
-                "model": mid,
-                "n_obs": sizes[mid],
-                "comparison_valid": False,
-                "comparison_reason": reason,
-                "elpd_loo": float(loo.elpd),
-                "se": float(loo.se),
-                "p_loo": float(loo.p),
-            }
-        )
+def _write_separate_loo(scores: dict, sizes: dict[str, int], config: str, out_path: str, *, reason: str) -> None:
+    """Keep each model's score and record why a paired difference is unavailable."""
+    rows = [
+        {
+            "config": config,
+            "model": mid,
+            "n_obs": sizes[mid],
+            "n_predictive_units": int(np.asarray(loo.elpd_i).size),
+            "comparison_valid": False,
+            "comparison_reason": reason,
+            "elpd_loo": float(loo.elpd),
+            "se": float(loo.se),
+            "p_loo": float(loo.p),
+        }
+        for mid, loo in scores.items()
+    ]
     pd.DataFrame(rows).to_csv(out_path, index=False)
 
 
-def _max_pareto_k(model_id: str, config: str) -> tuple[float | None, float]:
-    """Max pointwise Pareto-k and its good-k threshold from a fit's persisted
-    ``pareto_k.csv``.
-
-    Returns ``(None, threshold)`` when the file is absent or has no usable values:
-    the reliability of a fit without persisted diagnostics cannot be established from
-    here, so the caller treats it as "not checkable" and proceeds (LOO-enabled
-    reporting fits always persist this table). Reads the fit's own reported Pareto-k
-    rather than recomputing importance sampling.
-    """
-    path = os.path.join(_run_dir(model_id, config), "pareto_k.csv")
-    if not os.path.exists(path):
-        return None, 0.7
-    frame = pd.read_csv(path)
-    if "pareto_k" not in frame.columns or frame.empty:
-        return None, 0.7
-    khat = pd.to_numeric(frame["pareto_k"], errors="coerce")
-    threshold = 0.7
-    if "good_k_threshold" in frame.columns:
-        thr = pd.to_numeric(frame["good_k_threshold"], errors="coerce")
-        if not np.isfinite(thr).all() or thr.nunique() != 1:
-            raise ValueError(f"{model_id}: invalid or inconsistent stored good_k thresholds")
-        threshold = float(thr.iloc[0])
-    if not np.isfinite(khat).all():
-        return float("inf"), threshold
-    return float(khat.max()), threshold
+def _same_observed_outcomes(left, right) -> bool:
+    """Check the measured values and their grouping before pairing scores."""
+    nodes = set(left.log_likelihood.data_vars)
+    if nodes != set(right.log_likelihood.data_vars):
+        return False
+    grouped = LOO_CHILD_AGGREGATE_NODE in nodes
+    nodes.discard(LOO_CHILD_AGGREGATE_NODE)
+    for node in nodes:
+        if any(node not in getattr(trace, "observed_data", {}) for trace in (left, right)):
+            return False
+        if not left.observed_data[node].equals(right.observed_data[node]):
+            return False
+    if grouped:
+        maps = ("loo_child_idx", "y_post_cell_row", "y_post_cell_outcome")
+        left_maps = {k for k in maps if k in getattr(left, "constant_data", {})}
+        right_maps = {k for k in maps if k in getattr(right, "constant_data", {})}
+        if not left_maps.intersection(maps[:2]) or left_maps != right_maps:
+            return False
+        if any(not left.constant_data[k].equals(right.constant_data[k]) for k in left_maps):
+            return False
+    return bool(nodes)
 
 
-def _unreliable_pareto_k(model_ids, config: str) -> dict[str, float]:
-    """Models whose persisted max Pareto-k exceeds the good-k threshold.
-
-    PSIS-LOO — and therefore every ``elpd_diff`` in a comparison — is unreliable
-    when any pointwise Pareto-k exceeds the threshold (#390 P1; e.g. DID-007/DID-107
-    at khat ~1.14), so the comparison must not be marked valid in that case.
-    """
-    unreliable: dict[str, float] = {}
-    for mid in model_ids:
-        maxk, threshold = _max_pareto_k(mid, config)
-        if maxk is not None and maxk > threshold:
-            unreliable[mid] = maxk
-    return unreliable
+def _reliable_loo(loo) -> bool:
+    """Check the pointwise scores and Pareto diagnostics used in this comparison."""
+    k = shared_loo.pareto_k_values(loo)
+    pointwise = np.asarray(loo.elpd_i)
+    return (
+        pointwise.shape == k.shape and np.isfinite(pointwise).all()
+        and shared_loo.pareto_k_reliability(k, loo.good_k)["reliable"]
+    )
 
 
 # Limit exact-refit cost; exceeding this budget leaves a per-model table.
-# The repair uses each fit's persisted good_k threshold, not a fixed 0.7.
+# Each score carries its sample-size-dependent good_k threshold.
 _RELOO_MAX_REFITS = 5
 
 
@@ -1444,13 +1426,14 @@ def _loo_compare(ids: list[str], config: str, out_path: str) -> bool:
     if len(traces) < 2:
         return False
 
+    scores = {mid: _loo_for(t, pointwise=True) for mid, t in traces.items()}
     if len(set(sizes.values())) != 1:
         reason = f"observation counts differ: {sizes}"
         print(
             f"[warn] models do not share observations ({sizes}); "
             "writing per-model elpd_loo instead of az.compare deltas."
         )
-        _write_separate_loo(traces, sizes, config, out_path, reason=reason)
+        _write_separate_loo(scores, sizes, config, out_path, reason=reason)
         return True
 
     identities, identity_source = _shared_row_identities(traces, sizes)
@@ -1460,7 +1443,7 @@ def _loo_compare(ids: list[str], config: str, out_path: str) -> bool:
             "[warn] models have equal observation counts but no common ordered row "
             "identity; writing per-model elpd_loo instead of az.compare deltas."
         )
-        _write_separate_loo(traces, sizes, config, out_path, reason=reason)
+        _write_separate_loo(scores, sizes, config, out_path, reason=reason)
         return True
 
     reference_id = next(iter(traces))
@@ -1469,10 +1452,21 @@ def _loo_compare(ids: list[str], config: str, out_path: str) -> bool:
     if mismatched:
         reason = f"ordered analysis rows differ on {identity_source}: {reference_id} vs {', '.join(mismatched)}"
         print(f"[warn] {reason}; writing per-model elpd_loo instead of az.compare deltas.")
-        _write_separate_loo(traces, sizes, config, out_path, reason=reason)
+        _write_separate_loo(scores, sizes, config, out_path, reason=reason)
         return True
 
-    unreliable = _unreliable_pareto_k(traces, config)
+    if any(not _same_observed_outcomes(traces[reference_id], trace) for trace in traces.values()):
+        _write_separate_loo(scores, sizes, config, out_path, reason="ordered observed outcomes or child mappings differ")
+        return True
+    reference_points = scores[reference_id].elpd_i
+    if any(
+        not pointwise.elpd_i.coords.equals(reference_points.coords) or pointwise.elpd_i.dims != reference_points.dims
+        for pointwise in scores.values()
+    ):
+        _write_separate_loo(scores, sizes, config, out_path, reason="ordered predictive units differ")
+        return True
+
+    unreliable = [mid for mid, score in scores.items() if not _reliable_loo(score)]
     method = "psis"
     refit_counts: dict[str, int] = {}
     if unreliable:
@@ -1482,15 +1476,13 @@ def _loo_compare(ids: list[str], config: str, out_path: str) -> bool:
         # repair is unavailable (unsupported family, too many bad points, or a refit
         # that cannot be proved comparable to the fit), fall back to the per-model
         # table exactly as before — never a delta computed on unreliable weights.
-        repaired, refit_counts, failure = _reloo_repair(traces, config, unreliable)
+        repaired, refit_counts, failure = _reloo_repair(traces, config, scores, unreliable)
         if repaired is None:
-            reason = "unreliable PSIS-LOO Pareto-k (> good_k): " + ", ".join(
-                f"{mid}={maxk:.2f}" for mid, maxk in sorted(unreliable.items())
-            )
+            reason = "unreliable PSIS-LOO scores or Pareto-k diagnostics: " + ", ".join(unreliable)
             if failure:
                 reason += f"; exact-refit repair unavailable ({failure})"
             print(f"[warn] {reason}; writing per-model elpd_loo instead of az.compare deltas.")
-            _write_separate_loo(traces, sizes, config, out_path, reason=reason)
+            _write_separate_loo(scores, sizes, config, out_path, reason=reason)
             return True
         print(
             "[info] repaired unreliable Pareto-k by exact refit: "
@@ -1505,7 +1497,7 @@ def _loo_compare(ids: list[str], config: str, out_path: str) -> bool:
         # on rows (or refused outright, which is what an ambiguous two-variable
         # log_likelihood group does to ``az.compare``). Passing ELPD objects rather
         # than traces also matches the ``repaired`` branch above.
-        cmp = az.compare({mid: _loo_for(t, pointwise=True) for mid, t in traces.items()})
+        cmp = az.compare(scores)
 
     cmp = cmp.copy()
     cmp.insert(0, "config", config)  # record the tier that produced the row
@@ -1539,44 +1531,35 @@ def _elpd_verdict(elpd_diff: float) -> str:
     return shared_loo.elpd_verdict(elpd_diff)
 
 
-def _reloo_repair(traces: dict, config: str, unreliable: dict[str, float]) -> tuple[dict | None, dict[str, int], str]:
-    """Refit the high-Pareto-k points exactly and return repaired traces.
+def _reloo_repair(traces: dict, config: str, scores: dict, unreliable: list[str]) -> tuple[dict | None, dict[str, int], str]:
+    """Refit the high-Pareto-k points exactly and return repaired scores.
 
     Returns ``(repaired_or_None, refit_counts, failure_reason)``. Repair is attempted
     only for the ``mechanism`` family, which is where the problem lives; any other
     family, or any model whose bad-point count exceeds ``_RELOO_MAX_REFITS``, declines
     and the caller falls back to the per-model table.
     """
-    from arviz_stats import loo as _loo_fn, reloo as _reloo_fn
+    from arviz_stats import reloo as _reloo_fn
 
     from language_reading_predictors.statistical_models import loo_refit as _loo_refit
     from language_reading_predictors.statistical_models.registry import discover_models
 
     models = discover_models()
-    repaired: dict = {}
+    repaired = dict(scores)
     counts: dict[str, int] = {}
-    for mid, idata in traces.items():
+    for mid in unreliable:
+        idata = traces[mid]
         definition = MODEL_REGISTRY.get(mid)
         if definition is None or definition.kind != "mechanism":
             return None, {}, f"{mid} is not a mechanism model"
-        lo = _loo_fn(idata, pointwise=True)
-        # Use the fit's *own* persisted ``good_k`` — the same threshold the outer
-        # reliability check applied — not a hard-coded 0.7. They differ by tier (dev
-        # writes good_k = 0.6667), and a lower threshold here would count a k = 0.68
-        # point as fine, return the model unrepaired, and let the comparison be marked
-        # valid on exactly the weights the outer check had just rejected.
-        _, threshold = _max_pareto_k(mid, config)
+        lo = scores[mid]
+        threshold = float(lo.good_k)
         k = shared_loo.pareto_k_values(lo)
-        if not np.isfinite(k).all():
-            return None, {}, f"{mid}: non-finite Pareto-k diagnostics; exact repair requires review"
+        if not np.isfinite(threshold) or not np.isfinite(k).all() or not np.isfinite(lo.elpd_i).all():
+            return None, {}, f"{mid}: non-finite score or diagnostic"
         n_bad = int((k > threshold).sum())
-        if n_bad == 0:
-            # Store the pointwise LOO object, not the raw trace, so every entry handed
-            # to az.compare is the same type and the comparison reuses these scores
-            # rather than recomputing LOO for some models and not others.
-            repaired[mid] = lo
-            counts[mid] = 0
-            continue
+        if not n_bad:
+            return None, {}, f"{mid}: no identifiable observation to refit"
         if n_bad > _RELOO_MAX_REFITS:
             return None, {}, f"{mid} has {n_bad} points above k={threshold:.4g}"
         cfg_path = os.path.join(_run_dir(mid, config), "config.json")
@@ -1588,6 +1571,8 @@ def _reloo_repair(traces: dict, config: str, unreliable: dict[str, float]) -> tu
             new_loo = _reloo_fn(wrapper, loo_orig=lo, k_threshold=threshold, pointwise=True)
         except Exception as exc:  # noqa: BLE001 - reported, never silently swallowed
             return None, {}, f"{mid}: {exc}"
+        if wrapper.n_refits != n_bad or not _reliable_loo(new_loo):
+            return None, {}, f"{mid}: exact refits did not yield reliable scores for every flagged observation"
         repaired[mid] = new_loo
         counts[mid] = wrapper.n_refits
     return repaired, counts, ""
@@ -1747,13 +1732,25 @@ def lcsm_reverse_coupling_loo_compare(config: str, out_path: str) -> bool:
         if not os.path.exists(trace_path):
             return False
         traces[model_id] = az.from_netcdf(trace_path)
-    observed = [np.asarray(traces[model_id].observed_data["y_obs"].values) for model_id in ids]
-    if observed[0].shape != observed[1].shape or not np.array_equal(*observed):
-        print("[warn] lcsm 081/181 observed cells differ; the nested pairing's precondition fails, not comparing.")
-        return False
-    loo = {model_id: az.loo(traces[model_id], pointwise=True) for model_id in ids}
+    observed = [traces[mid].observed_data["y_obs"] for mid in ids]
+    sizes = {mid: int(cells.size) for mid, cells in zip(ids, observed, strict=True)}
+    loo = {mid: az.loo(traces[mid], pointwise=True) for mid in ids}
+    ordered = all(
+        cells.dims == ("y_obs_cell",) and "y_obs_cell" in cells.coords
+        and cells.coords["y_obs_cell"].dtype.kind in {"O", "U", "S"}
+        and cells.get_index("y_obs_cell").is_unique
+        for cells in observed
+    )
+    if not ordered or not observed[0].equals(observed[1]):
+        reason = "matching child, wave, outcome and score unavailable for every observed cell"
+        _write_separate_loo(loo, sizes, config, out_path, reason=reason)
+        return True
+    if not all(_reliable_loo(score) for score in loo.values()):
+        _write_separate_loo(loo, sizes, config, out_path, reason="unreliable PSIS-LOO scores or Pareto-k diagnostics")
+        return True
     comp = az.compare(loo)
-    comp = comp.reset_index().rename(columns={"index": "model_id"})
+    comp = comp.rename_axis("model_id").reset_index()
+    comp["comparison_valid"] = True
     for model_id in ids:
         k = shared_loo.pareto_k_values(loo[model_id])
         comp.loc[comp["model_id"] == model_id, "pareto_k_max"] = float(k.max())

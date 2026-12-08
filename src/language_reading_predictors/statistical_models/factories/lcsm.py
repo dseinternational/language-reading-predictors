@@ -191,6 +191,7 @@ def build_lcsm_model(
         axis=2,
     )
     mask = np.stack([panel.obs_mask[s] for s in OUT], axis=2)  # (N, T, K) bool
+    idx_i, idx_t, idx_k = np.nonzero(mask)
     n_trials_vec = np.array([panel.n_trials[s] for s in OUT], dtype=int)  # (K,)
     # Observed wave-1 mean logit anchors the initial-latent prior mean. Guard the
     # all-NaN case loudly: an outcome with no observed wave-1 value would make
@@ -210,6 +211,9 @@ def build_lcsm_model(
         "wave": panel.waves,
         "trans": panel.waves[1:],  # transitions into waves 2..T
         "outcome": list(OUT),
+        "y_obs_cell": [
+            f"{panel.subject_ids[i]}|{panel.waves[t]}|{OUT[k]}" for i, t, k in zip(idx_i, idx_t, idx_k, strict=True)
+        ],
     }
     if arm_window_intercepts:
         coords["arm"] = ["immediate", "waitlist"]
@@ -427,7 +431,6 @@ def build_lcsm_model(
         mu_clip = pm.math.clip(mu, EPSILON, 1 - EPSILON)
         alpha_bb = (mu_clip * kappa[None, None, :]).reshape((-1,))
         beta_bb = ((1 - mu_clip) * kappa[None, None, :]).reshape((-1,))
-        idx_i, idx_t, idx_k = np.nonzero(mask)
         lin = np.ravel_multi_index((idx_i, idx_t, idx_k), (N, T, K))
         # Persist each flattened cell's outcome position so predictive checks can
         # select one measure. Without it a consumer must re-derive the mask order,
@@ -441,6 +444,7 @@ def build_lcsm_model(
             alpha=alpha_bb[lin],
             beta=beta_bb[lin],
             observed=counts_int[idx_i, idx_t, idx_k],
+            dims="y_obs_cell",
         )
 
     return BuiltModel(model=model, prepared=panel, payload=EmptyPayload())

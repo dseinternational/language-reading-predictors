@@ -101,6 +101,16 @@ def test_lcsm_factory_builds_and_samples_prior(tmp_path):
     with built.model:
         pp = pm.sample_prior_predictive(draws=5, random_seed=1)
     assert pp.prior_predictive["y_obs"].shape[-1] == _n_observed(panel)
+    obs = pp.observed_data["y_obs"]
+    cell_outcome = pp.constant_data["y_obs_cell_outcome"]
+    assert obs.dims == cell_outcome.dims == ("y_obs_cell",)
+    assert obs.y_obs_cell.equals(pp.prior_predictive["y_obs"].y_obs_cell)
+    assert obs.y_obs_cell.equals(cell_outcome.y_obs_cell)
+    for k, symbol in enumerate(panel.outcomes):
+        selected = obs.isel(y_obs_cell=cell_outcome.values == k)
+        cells = np.argwhere(panel.obs_mask[symbol])
+        assert selected.y_obs_cell.values.tolist() == [f"{panel.subject_ids[i]}|{panel.waves[t]}|{symbol}" for i, t in cells]
+        np.testing.assert_array_equal(selected.values, panel.counts[symbol][panel.obs_mask[symbol]])
 
 
 def test_lcsm_factory_process_noise_toggle(tmp_path):
@@ -147,6 +157,17 @@ def test_load_wave_panel_rejects_bad_group_codes(tmp_path):
     df.to_csv(bad, index=False)
     with pytest.raises(ValueError, match="Unexpected group codes"):
         load_wave_panel(path=bad)
+
+
+@pytest.mark.parametrize(("column", "value", "message"), [(V.TIME, 2.5, "wave code"), (V.SUBJECT_ID, None, "subject identifier")])
+def test_source_keys_are_checked_before_pivot_or_selection(tmp_path, column, value, message):
+    path = _write_panel_csv(tmp_path)
+    frame = pd.read_csv(path)
+    frame[column] = frame[column].astype(object)
+    frame.loc[0, column] = value
+    frame.to_csv(path, index=False)
+    with pytest.raises(ValueError, match=message):
+        load_wave_panel(path=path)
 
 
 def test_load_wave_panel_rejects_duplicate_child_wave_rows(tmp_path):

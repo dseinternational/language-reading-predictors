@@ -3,35 +3,17 @@
 
 """Horseshoe global-shrinkage prior sensitivity for the ranking cross-checks (#382).
 
-The prior-critical review (recommendation 6) asks the ``hs``/``rlm-hs`` family to
-show its predictor ranking is stable over the regularised-horseshoe's tuning
-choices — ``tau0`` (the expected-sparsity global scale) and ``slab_scale`` — since
-that stability is what substantiates the "independent cross-check" framing; without
-it the sub-top ranks rest on a verbal caveat only.
+Refit each ranking model at four alternatives to its registered prior. Vary
+the global scale (tau0 = 0.05 or 0.2) or the slab scale (1 or 4) one at a time.
+Use the same data for every cell and calculate the reference ranking from its
+verified reporting trace. Compare the full predictor ranks, the top three
+predictors and the probability that each coefficient exceeds the registered
+threshold in absolute value. Kendall's tau-b accounts for ties. The top three
+include every predictor tied at the cutoff. The primary fit and each usable cell must pass
+the project's convergence checks.
 
-For each registered ranking model this script refits the same model in-process over
-a one-at-a-time grid around the registered values (``tau0`` in {0.05, 0.2} at the
-registered slab, ``slab_scale`` in {1.0, 4.0} at the registered ``tau0``), computes
-the same ``P(|beta_k| > delta)`` ranking the pipeline reports, and compares each
-cell with the model's **existing reporting fit** (the reference is not refit — the
-cells are bound to it by its ``config.json``/``trace.nc`` hashes, following the ITT
-sweep convention). Stability is summarised per cell as the Kendall rank
-correlation, the top-3 overlap, and the maximum per-predictor change in
-``P(|beta| > delta)``.
-
-Outputs: one long per-predictor frame plus the per-cell stability summary in
-``<output-root>/statistical_models/horseshoe_prior_sensitivity/``, and a
-report-local copy of the summary beside each reference fit
-(``horseshoe_prior_sensitivity.csv``). Every cell must pass the family convergence
-gate (R-hat <= 1.01, ESS >= 400, BFMI >= 0.3, zero divergences) to count as
-usable evidence; failing cells are recorded with ``converged=False`` and excluded
-from the stability verdict.
-
-This is deliberately a standalone, post-fit sensitivity sweep rather than an
-in-fit ``run_subfit``. It starts from persisted primary artefacts, spans multiple
-registered models and writes its own primary-fit hashes, sampling settings and
-convergence record; ``run_subfit`` instead belongs to one live fit context and its
-artifact manifest.
+Write the rankings and cell summaries under statistical_models/horseshoe_prior_sensitivity.
+A reporting sweep also copies each model's summary beside its primary fit.
 
 Usage::
 
@@ -42,9 +24,18 @@ Usage::
 
 from __future__ import annotations
 
-from dse_research_utils.metadata.provenance import sha256_file as shared_sha256_file
 from language_reading_predictors.statistical_models.factories import horseshoe as _horseshoe_factory
 from language_reading_predictors.statistical_models.summaries import horseshoe as _horseshoe_summary
+from language_reading_predictors.statistical_models.convergence import convergence_gate_clean_passed
+from language_reading_predictors.statistical_models.diagnostics import subfit_convergence
+from language_reading_predictors.statistical_models.preprocessing import load_and_prepare, load_rlm_span_frame
+from language_reading_predictors.statistical_models.registry import discover_models
+from language_reading_predictors.statistical_models.run_metadata import (
+    archived_data_path,
+    require_matching_reconstruction,
+    require_matching_trace,
+)
+from language_reading_predictors.statistical_models.sensitivity import sha256_file
 
 
 import argparse
@@ -52,7 +43,6 @@ import json
 from pathlib import Path
 
 import arviz as az
-import numpy as np
 import pandas as pd
 import pymc as pm
 
@@ -61,7 +51,6 @@ from language_reading_predictors import paths as _paths
 
 
 from language_reading_predictors.statistical_models.context import (
-    ModelSpec,
     spec_target_accept,
 )
 from language_reading_predictors.statistical_models.horseshoe import (
@@ -69,81 +58,66 @@ from language_reading_predictors.statistical_models.horseshoe import (
     resolve_horseshoe_run_plan,
 )
 
-DEFAULT_MODELS = (
-    "lrp-rli-hs-001",
-    "lrp-rli-hs-002",
-    "lrp-rli-hs-003",
-    "lrp-rli-hs-004",
-    "lrp-rlm-hs-001",
-)
+DEFAULT_MODELS = tuple(model_id for model_id in discover_models() if model_id.split("-")[2] == "hs")
 TAU0_GRID = (0.05, 0.2)
 SLAB_GRID = (1.0, 4.0)
 
 
-def _sha256(path: Path) -> str:
-    """Return the shared SHA-256 digest of a file."""
-    return shared_sha256_file(path)
-
-
-def _spec_for(model_id: str) -> ModelSpec:
-    module = model_id.replace("lrp-", "lrp_").replace("-", "_")
-    mod = __import__(
-        f"language_reading_predictors.statistical_models.{module}",
-        fromlist=["SPEC"],
-    )
-    return mod.SPEC
-
-
-def _build(plan: HorseshoeRunPlan, tau0: float, slab_scale: float):
-    """Rebuild the registered model with the grid knobs; mirror the fit paths."""
+def _build(plan: HorseshoeRunPlan, prepared, tau0: float, slab_scale: float):
+    """Use the primary factory and the same source rows for every prior."""
     if plan.port == "rlm":
-        from language_reading_predictors.statistical_models.preprocessing import (
-            load_rlm_span_frame,
-        )
+        kwargs = plan.rlm_factory_kwargs(predictors=list(prepared.predictors))
+        factory = _horseshoe_factory.build_rlm_horseshoe_model
+    else:
+        kwargs = plan.rli_factory_kwargs()
+        factory = _horseshoe_factory.build_horseshoe_model
+    kwargs.update(tau0=tau0, slab_scale=slab_scale)
+    return factory(prepared, **kwargs)
 
-        frame = load_rlm_span_frame(**plan.rlm_prepare_kwargs())
-        kwargs = plan.rlm_factory_kwargs(predictors=list(frame.predictors))
-        kwargs.update({"tau0": tau0, "slab_scale": slab_scale})
-        return _horseshoe_factory.build_rlm_horseshoe_model(frame, **kwargs)
-    from language_reading_predictors.statistical_models.preprocessing import (
-        load_and_prepare,
+
+def _reference(plan: HorseshoeRunPlan, directory: Path):
+    config_path = directory / "config.json"
+    metadata = json.loads(config_path.read_text(encoding="utf-8"))
+    if metadata.get("model_id") != plan.model_id or metadata.get("config_name") != "reporting":
+        raise ValueError(f"{directory} does not contain the expected reporting fit")
+    diagnostics = json.loads((directory / "diagnostics_summary.json").read_text(encoding="utf-8"))
+    if not convergence_gate_clean_passed(diagnostics):
+        raise ValueError(f"{directory}: primary fit failed its convergence gate")
+    data_path = archived_data_path(metadata)
+    prepared = (
+        load_rlm_span_frame(path=data_path, **plan.rlm_prepare_kwargs())
+        if plan.port == "rlm"
+        else load_and_prepare(path=data_path, **plan.rli_prepare_kwargs())
     )
-
-    prepared = load_and_prepare(**plan.rli_prepare_kwargs())
-    kwargs = plan.rli_factory_kwargs()
-    kwargs.update({"tau0": tau0, "slab_scale": slab_scale})
-    return _horseshoe_factory.build_horseshoe_model(prepared, **kwargs)
-
-
-def _cell_converged(idata) -> tuple[bool, dict[str, float]]:
-    # ``az.bfmi`` returns a DataTree in this environment; use the shared
-    # per-chain helper the convergence gate itself uses.
-    from language_reading_predictors.statistical_models.diagnostics import (
-        _bfmi_per_chain,
-    )
-
-    div = int(idata.sample_stats["diverging"].values.sum())
-    summ = az.summary(idata, kind="diagnostics")
-    rhat = pd.to_numeric(summ["r_hat"], errors="coerce")
-    ess_b = pd.to_numeric(summ["ess_bulk"], errors="coerce")
-    ess_t = pd.to_numeric(summ["ess_tail"], errors="coerce")
-    per_chain = _bfmi_per_chain(idata)
-    bfmi = float(np.min(per_chain)) if per_chain else float("nan")
-    stats = {
-        "divergences": div,
-        "max_r_hat": float(rhat.max()),
-        "min_ess_bulk": float(ess_b.min()),
-        "min_ess_tail": float(ess_t.min()),
-        "min_bfmi": bfmi,
+    built = _build(plan, prepared, plan.tau0, plan.slab_scale)
+    require_matching_reconstruction(metadata, plan, built)
+    trace_path = directory / "trace.nc"
+    binding = {
+        "primary_config_sha256": sha256_file(config_path),
+        "primary_trace_sha256": require_matching_trace(metadata, trace_path),
     }
-    ok = (
-        div == 0
-        and stats["max_r_hat"] <= 1.01
-        and stats["min_ess_bulk"] >= 400
-        and stats["min_ess_tail"] >= 400
-        and bfmi >= 0.3
-    )
-    return ok, stats
+    with az.from_netcdf(trace_path) as trace:
+        ranking = _horseshoe_summary.horseshoe_ranking(trace, delta=plan.delta)
+    return prepared, ranking, binding
+
+
+def _ranking_agreement(reference: pd.DataFrame, cell: pd.DataFrame) -> dict[str, float]:
+    """Compare probabilities for the same predictors, including ties at third place."""
+    ref = _horseshoe_summary.rank_horseshoe_probabilities(reference).set_index("predictor")
+    fit = _horseshoe_summary.rank_horseshoe_probabilities(cell).set_index("predictor")
+    if set(ref.index) != set(fit.index):
+        raise ValueError("Sensitivity fit and reference have different predictors")
+    fit = fit.loc[ref.index]
+    ref_p, fit_p = ref["p_abs_gt_delta"], fit["p_abs_gt_delta"]
+    ref_top = set(ref.index[ref["rank"] <= 3])
+    fit_top = set(fit.index[fit["rank"] <= 3])
+    # Tau-b is undefined if either model gives every predictor the same score.
+    tau = ref_p.corr(fit_p, method="kendall") if ref_p.nunique() > 1 and fit_p.nunique() > 1 else float("nan")
+    return {
+        "kendall_tau_vs_reference": float(tau),
+        "top3_jaccard_vs_reference": len(ref_top & fit_top) / len(ref_top | fit_top),
+        "max_abs_delta_p_vs_reference": float((fit_p - ref_p).abs().max()),
+    }
 
 
 def main() -> int:
@@ -172,24 +146,17 @@ def main() -> int:
     long_rows: list[dict] = []
     cell_rows: list[dict] = []
     for model_id in args.models:
-        spec = _spec_for(model_id)
+        spec = discover_models()[model_id].SPEC
         plan = resolve_horseshoe_run_plan(spec)
         delta = plan.delta
         ref_tau0 = plan.tau0
         ref_slab = plan.slab_scale
         # Reference = the model's existing reporting fit, bound by hashes.
         ref_dir = out_root / "models" / f"{model_id}-reporting"
-        ref_rank_path = ref_dir / "predictor_ranking.csv"
-        if not ref_rank_path.is_file():
-            print(f"  {model_id}: SKIP — no reference reporting predictor_ranking.csv")
+        if not ref_dir.is_dir():
+            print(f"  {model_id}: no reporting fit in {ref_dir}")
             continue
-        ref = pd.read_csv(ref_rank_path)
-        ref_order = list(ref["predictor"])
-        ref_p = dict(zip(ref["predictor"], ref["p_abs_gt_delta"], strict=True))
-        binding = {
-            "primary_config_sha256": _sha256(ref_dir / "config.json"),
-            "primary_trace_sha256": _sha256(ref_dir / "trace.nc"),
-        }
+        prepared, ref, binding = _reference(plan, ref_dir)
         # target_accept: CLI override > registered spec override (hs-001 needs
         # 0.999) > family default.
         target_accept = (
@@ -199,7 +166,7 @@ def main() -> int:
         cells = [(t, ref_slab) for t in TAU0_GRID] + [(ref_tau0, s) for s in SLAB_GRID]
         for tau0, slab in cells:
             print(f"  fitting {model_id}  tau0={tau0} slab_scale={slab} ...")
-            built = _build(plan, tau0, slab)
+            built = _build(plan, prepared, tau0, slab)
             with built.model:
                 idata = pm.sample(
                     draws=sampling.draws,
@@ -210,19 +177,20 @@ def main() -> int:
                     random_seed=20260701,
                     progressbar=False,
                 )
-            ok, stats = _cell_converged(idata)
+            names = [rv.name for rv in built.model.free_RVs]
+            gate = subfit_convergence(idata, label=f"{model_id} tau0={tau0} slab={slab}", var_names=names)
+            ok = gate["converged"] is True
+            # Preserve the separate bulk and tail ESS columns from earlier sweeps.
+            ess = az.summary(idata, var_names=names, kind="diagnostics", round_to="none")
+            stats = {
+                "divergences": gate["n_divergences"],
+                "max_r_hat": gate["max_rhat"],
+                "min_ess_bulk": ess["ess_bulk"].min(),
+                "min_ess_tail": ess["ess_tail"].min(),
+                "min_bfmi": gate["min_bfmi"],
+                "unassessable_parameters": gate["unassessable_parameters"],
+            }
             ranking = _horseshoe_summary.horseshoe_ranking(idata, delta=delta)
-            order = list(ranking["predictor"])
-            p_map = dict(zip(ranking["predictor"], ranking["p_abs_gt_delta"], strict=True))
-            shared = [p for p in ref_order if p in p_map]
-            ref_ranks = {p: i for i, p in enumerate(ref_order)}
-            cell_ranks = {p: i for i, p in enumerate(order)}
-            a = [ref_ranks[p] for p in shared]
-            b = [cell_ranks[p] for p in shared]
-            kendall = float(pd.Series(a).corr(pd.Series(b), method="kendall"))
-            top3_ref, top3_cell = set(ref_order[:3]), set(order[:3])
-            jacc = len(top3_ref & top3_cell) / len(top3_ref | top3_cell)
-            max_dp = max(abs(p_map[p] - ref_p[p]) for p in shared)
             cell_rows.append(
                 {
                     "model_id": model_id,
@@ -234,9 +202,7 @@ def main() -> int:
                     "reference_slab_scale": ref_slab,
                     "converged": ok,
                     **stats,
-                    "kendall_tau_vs_reference": kendall,
-                    "top3_jaccard_vs_reference": jacc,
-                    "max_abs_delta_p_vs_reference": max_dp,
+                    **_ranking_agreement(ref, ranking),
                     "sampling_draws": sampling.draws,
                     "sampling_tune": sampling.tune,
                     "sampling_chains": sampling.chains,
@@ -260,6 +226,9 @@ def main() -> int:
                 )
             del idata
 
+    if not cell_rows:
+        print("No requested model has a reference reporting fit.")
+        return 1
     cells_df = pd.DataFrame(cell_rows)
     long_df = pd.DataFrame(long_rows)
     cells_df.to_csv(out_dir / "horseshoe_prior_sensitivity.csv", index=False)
