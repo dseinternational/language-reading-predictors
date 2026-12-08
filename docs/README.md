@@ -27,7 +27,7 @@ The repository also includes task guides for [fitting LightGBM models](../.claud
 
 Model report templates live at `docs/models/<model_id>/index.qmd`. A fit copies the template and shared sections alongside the artefacts needed to render it. For Bayesian results, read the rendered report with its `config.json`, diagnostics and `release_decision.json`.
 
-The [integrated study report](report/index.qmd) remains a draft. Several chapters are placeholders, and its data helper does not yet enforce every publication requirement. Use the fitted model reports for results while the integrated report is completed.
+The [integrated study report](report/index.qmd) remains a draft. Several chapters, including the evidence table, are placeholders. The shared table helper checks publication eligibility against the fitted evidence. Use the fitted model reports for results while the integrated report is completed.
 
 Check stored fits against current release rules before citing their results. The [notes guide](../notes/README.md) dates earlier rebuilds and indexes standing decisions.
 
