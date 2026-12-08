@@ -49,26 +49,8 @@ from language_reading_predictors.statistical_models.diagnostics import (
 _console = Console()
 
 
-def _subdirs(root: Path) -> list[Path]:
-    """List fit directories, excluding hidden output transactions.
-
-    Hidden staging directories may belong to active or interrupted fits and must not
-    receive regenerated artefacts."""
-    if not root.is_dir():
-        return []
-    return sorted(
-        d for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")
-    )
-
-
 def resolve_targets(target: str) -> list[Path]:
-    """Fit output dirs for the requested target (statistical models only)."""
-    root = _paths.stat_models_dir()
-    if target == "all":
-        return _subdirs(root)
-    return [
-        d for d in _subdirs(root) if d.name == target or d.name.startswith(f"{target}-")
-    ]
+    return _paths.stat_fit_dirs(None if target == "all" else target)
 
 
 def reported_var_names(fit_dir: Path) -> list[str]:

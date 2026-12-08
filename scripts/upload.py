@@ -30,35 +30,17 @@ from language_reading_predictors.storage import upload_to_blob_storage
 _console = Console()
 
 
-def _subdirs(root: Path) -> list[Path]:
-    """List output directories, excluding hidden transactions and backup copies.
-
-    Hidden staging directories may contain incomplete fits and must not be uploaded."""
-    if not root.is_dir():
-        return []
-    return sorted(
-        d for d in root.iterdir() if d.is_dir() and not d.name.startswith(".")
-    )
-
-
 def resolve_targets(target: str) -> list[tuple[str, Path]]:
     """Return (label, path) pairs for the requested target."""
-    out: list[tuple[str, Path]] = []
+    directories: list[Path] = []
     if target in ("all", "gb"):
-        out += [(d.name, d) for d in _subdirs(_paths.gb_models_dir())]
+        directories.extend(_paths.published_fit_dirs(_paths.gb_models_dir()))
     if target in ("all", "stat"):
-        out += [(d.name, d) for d in _subdirs(_paths.stat_models_dir())]
+        directories.extend(_paths.stat_fit_dirs())
     if target not in ("all", "gb", "stat"):
-        gb = _paths.gb_models_dir() / target
-        if gb.is_dir():
-            out.append((gb.name, gb))
-        # statistical dirs are named "<id>-<config>"
-        out += [
-            (d.name, d)
-            for d in _subdirs(_paths.stat_models_dir())
-            if d.name == target or d.name.startswith(f"{target}-")
-        ]
-    return out
+        directories.extend(d for d in _paths.published_fit_dirs(_paths.gb_models_dir()) if d.name == target)
+        directories.extend(_paths.stat_fit_dirs(target))
+    return [(directory.name, directory) for directory in directories]
 
 
 def main() -> None:

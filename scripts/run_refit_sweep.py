@@ -394,7 +394,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "model_id": model_id,
                 "kind": args.kind,
                 "config": args.config,
-                "rendered": bool(args.render),
+                "render_requested": args.render,
+                "rendered": args.render and returncode == 0,
                 "status": status,
                 "returncode": returncode,
                 "seconds": round(seconds, 3),
@@ -434,9 +435,8 @@ def _stale_by_ordering(
     without changing the stored decision here."""
     if kind != "statistical":
         return []
-    ran_set = set(ran)
     flagged: list[str] = []
-    for model_id in ran:
+    for index, model_id in enumerate(ran):
         directory = _fit_dir(kind, model_id, config)
         try:
             with open(directory / "release_decision.json") as handle:
@@ -445,7 +445,7 @@ def _stale_by_ordering(
                 ) or "")
         except (OSError, json.JSONDecodeError):
             continue
-        named = sorted(o for o in ran_set if o != model_id and o in qualification)
+        named = sorted({other for other in ran[index + 1:] if other != model_id and other in qualification})
         if named:
             flagged.append(f"  {model_id} qualified against {', '.join(named)}")
     if not flagged:
@@ -453,7 +453,7 @@ def _stale_by_ordering(
     return [
         "",
         "Release decisions possibly stale by fit order — each of these was decided "
-        "before a model this sweep fitted afterwards:",
+        "before a companion this sweep attempted later:",
         *flagged,
         "Re-derive them with: "
         f"python scripts/regenerate_key_findings.py <model-id>-{config}",

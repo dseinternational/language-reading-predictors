@@ -30,16 +30,8 @@ _console = Console()
 TABLE = "priors_table.csv"
 
 
-def _subdirs(root: Path) -> list[Path]:
-    """Published fit directories, excluding in-flight output transactions."""
-    if not root.is_dir():
-        return []
-    return sorted(d for d in root.iterdir() if d.is_dir() and not d.name.startswith("."))
-
-
 def resolve_targets(target: str) -> list[Path]:
-    root = _paths.stat_models_dir()
-    return [d for d in _subdirs(root) if d.name == target or d.name.startswith(f"{target}-")]
+    return _paths.stat_fit_dirs(target)
 
 
 def _normalise(value: object) -> str:

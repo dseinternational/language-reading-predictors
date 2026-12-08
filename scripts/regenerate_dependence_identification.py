@@ -46,17 +46,8 @@ _FILENAME = "dependence_identification.csv"
 _MANIFEST = "artifact_manifest.json"
 
 
-def _subdirs(root: Path) -> list[Path]:
-    if not root.is_dir():
-        return []
-    return sorted(d for d in root.iterdir() if d.is_dir() and not d.name.startswith("."))
-
-
 def resolve_targets(target: str) -> list[Path]:
-    root = _paths.stat_models_dir()
-    if target == "all":
-        return _subdirs(root)
-    return [d for d in _subdirs(root) if d.name == target or d.name.startswith(f"{target}-")]
+    return _paths.stat_fit_dirs(None if target == "all" else target)
 
 
 def _record_in_manifest(directory: Path) -> None:

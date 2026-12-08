@@ -4,9 +4,6 @@
 """Fit selected gradient-boosting models and save their tables and figures."""
 
 import argparse
-import os
-import subprocess
-import sys
 import uuid
 from pathlib import Path
 from multiprocessing import freeze_support
@@ -20,6 +17,7 @@ from language_reading_predictors.models._reporting import (
 from language_reading_predictors import figure_io, model_ids
 from language_reading_predictors import paths
 from language_reading_predictors.models.registry import MODELS
+from language_reading_predictors.report_assets import render_model_reports
 from language_reading_predictors.storage import upload_to_blob_storage
 
 
@@ -177,38 +175,13 @@ def main():
             )
         )
 
-    render_failed: list[tuple[str, subprocess.CalledProcessError]] = []
-    if args.render:
-        for context in contexts:
-            qmd_path = Path(context.output_dir) / "index.qmd"
-            if not qmd_path.exists():
-                print(
-                    f"\n[bold yellow]No index.qmd found at {qmd_path}, skipping render.[/bold yellow]"
-                )
-                continue
-            print(f"\n[bold green]Rendering Quarto output: {qmd_path}[/bold green]")
-            try:
-                # Pin Quarto's Jupyter kernel to the interpreter that ran the
-                # fit (it has the scientific stack). Otherwise Quarto resolves
-                # its own ``python3`` from PATH, which fails when the project
-                # environment is not the first interpreter on PATH.
-                render_env = {**os.environ, "QUARTO_PYTHON": sys.executable}
-                subprocess.run(
-                    ["quarto", "render", str(qmd_path)], check=True, env=render_env
-                )
-            except subprocess.CalledProcessError as exc:
-                # Don't abort the loop on one bad render — the user will
-                # want the other reports built, and we'll surface a
-                # non-zero exit at the end.
-                render_failed.append((context.config.model_id, exc))
-                print(
-                    f"[bold red]Render failed for {context.config.model_id}: "
-                    f"quarto exited {exc.returncode}[/bold red]"
-                )
+    render_failed = render_model_reports(ctx.output_dir for ctx in contexts) if args.render else set()
 
     if args.upload:
         run_id = str(uuid.uuid7())
         for context in contexts:
+            if Path(context.output_dir) in render_failed:
+                continue
             upload_to_blob_storage(
                 str(context.output_dir),
                 context.config.model_id,

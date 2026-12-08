@@ -78,6 +78,21 @@ def stat_comparison_dir() -> Path:
     return stat_dir() / "comparison"
 
 
+def published_fit_dirs(root: Path) -> list[Path]:
+    """List fit directories. Dotted siblings hold staged runs or manual backups."""
+    if not root.is_dir():
+        return []
+    return sorted(path for path in root.iterdir() if "." not in path.name and path.is_dir())
+
+
+def stat_fit_dirs(target: str | None = None) -> list[Path]:
+    """Select all statistical fits, one model's presets, or a single fit."""
+    fits = published_fit_dirs(stat_models_dir())
+    if target is None:
+        return fits
+    return [path for path in fits if path.name == target or path.name.startswith(f"{target}-")]
+
+
 def is_overridden() -> bool:
     """True when the resolved root differs from the repo-local ``<repo>/output``."""
     return _OUTPUT_ROOT.is_overridden()

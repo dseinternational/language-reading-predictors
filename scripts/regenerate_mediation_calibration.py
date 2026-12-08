@@ -50,19 +50,9 @@ from language_reading_predictors.statistical_models.registry import discover_mod
 _console = Console()
 
 
-def _subdirs(root: Path) -> list[Path]:
-    """List fit directories, excluding hidden output transactions.
-
-    Hidden staging directories may belong to active or interrupted fits and must not
-    receive regenerated artefacts."""
-    if not root.is_dir():
-        return []
-    return sorted(d for d in root.iterdir() if d.is_dir() and not d.name.startswith("."))
-
-
 def resolve_targets(target: str) -> list[Path]:
     """Supported fitted-model directories matching an id or id-plus-config."""
-    candidates = _subdirs(_paths.stat_models_dir())
+    candidates = _paths.published_fit_dirs(_paths.stat_models_dir())
     supported = tuple(IS_CALIBRATION_SOURCES)
     if target == "all":
         return [d for d in candidates if any(d.name.startswith(f"{mid}-") for mid in supported)]

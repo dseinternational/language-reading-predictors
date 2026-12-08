@@ -83,3 +83,12 @@ def test_plot_helpers_resolve_output_root_at_call_time(monkeypatch, tmp_path):
     # An explicit output_dir overrides the resolved root.
     pu.save_figure("f.png", output_dir="/data/explicit")
     assert seen["save"] == "/data/explicit"
+
+
+def test_published_fit_dirs_handles_an_absent_root_and_ignores_backup_copies(tmp_path):
+    root = tmp_path / "models"
+    assert paths.published_fit_dirs(root) == []
+    for name in ("example-reporting", "example-reporting.pre-review", ".example.staging-123"):
+        (root / name).mkdir(parents=True)
+    (root / "journal").touch()
+    assert paths.published_fit_dirs(root) == [root / "example-reporting"]

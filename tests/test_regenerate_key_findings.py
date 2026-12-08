@@ -33,16 +33,14 @@ _SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 # The published directory each script would accept, paired with the staging sibling
 # it must not: the mediation backfill narrows to the model ids it can calibrate, so
 # a generic name would be filtered out for reasons unrelated to what is under test.
-_WALKERS = [
+_BACKFILLS = [
     ("regenerate_key_findings", "lrp-rli-itt-010-reporting"),
     ("regenerate_itt_contrast_figures", "lrp-rli-itt-010-reporting"),
     ("regenerate_mediation_calibration", "lrp-rli-med-059-reporting"),
-    ("upload", "lrp-rli-itt-010-reporting"),
+    ("regenerate_dependence_identification", "lrp-rli-itt-010-reporting"),
+    ("regenerate_psense", "lrp-rli-itt-010-reporting"),
+    ("regenerate_mechanism_artefacts", "lrp-rli-mech-058-reporting"),
 ]
-
-# ``upload.py`` resolves to (label, path) pairs across both output roots, so it is
-# covered by its own end-to-end test below rather than this shared signature.
-_BACKFILLS = [entry for entry in _WALKERS if entry[0] != "upload"]
 
 
 def _load(name: str):
@@ -152,20 +150,6 @@ def test_regeneration_refreshes_release_decision_and_findings(regen, tmp_path, m
     assert findings["status"] == "inputs_unresolved"
 
 
-@pytest.mark.parametrize(("module_name", "published"), _WALKERS)
-def test_every_output_root_walker_skips_hidden_transactions(module_name, published, tmp_path):
-    """The same output root is walked by several scripts, and the exclusion has to
-    hold in each — one that keeps the raw ``iterdir`` reintroduces the hazard on its
-    own. ``_subdirs`` is asserted directly because a script whose own id filter
-    happens to exclude dotted names would otherwise pass without carrying the rule."""
-    module = _load(module_name)
-    root = tmp_path / "models"
-    (root / published).mkdir(parents=True)
-    (root / f".{published}.staging-9hbfh_9x").mkdir(parents=True)
-
-    assert [d.name for d in module._subdirs(root)] == [published]
-
-
 @pytest.mark.parametrize(("module_name", "published"), _BACKFILLS)
 def test_backfill_targets_resolve_to_published_dirs_only(module_name, published, tmp_path, monkeypatch):
     from language_reading_predictors import paths as _paths
@@ -174,6 +158,7 @@ def test_backfill_targets_resolve_to_published_dirs_only(module_name, published,
     root = tmp_path / "models"
     (root / published).mkdir(parents=True)
     (root / f".{published}.staging-9hbfh_9x").mkdir(parents=True)
+    (root / f"{published}.pre-review-fix").mkdir()
     monkeypatch.setattr(_paths, "stat_models_dir", lambda: root)
 
     assert [d.name for d in module.resolve_targets("all")] == [published]
@@ -190,20 +175,15 @@ def test_upload_targets_exclude_in_flight_output_transactions(tmp_path, monkeypa
     gb_root = tmp_path / "models"
     (stat_root / "lrp-rli-itt-010-reporting").mkdir(parents=True)
     (stat_root / ".lrp-rli-itt-010-reporting.staging-9hbfh_9x").mkdir(parents=True)
-    gb_root.mkdir(parents=True)
+    (stat_root / "lrp-rli-itt-010-reporting.pre-review-fix").mkdir()
+    (gb_root / "lrp-rli-gbg-001.pre-review-fix").mkdir(parents=True)
     monkeypatch.setattr(_paths, "stat_models_dir", lambda: stat_root)
     monkeypatch.setattr(_paths, "gb_models_dir", lambda: gb_root)
 
+    assert upload.resolve_targets("lrp-rli-gbg-001.pre-review-fix") == []
+    assert upload.resolve_targets(str(stat_root)) == []
     assert [label for label, _ in upload.resolve_targets("all")] == ["lrp-rli-itt-010-reporting"]
     assert [label for label, _ in upload.resolve_targets("lrp-rli-itt-010")] == ["lrp-rli-itt-010-reporting"]
-
-
-@pytest.mark.parametrize(("module_name", "published"), _WALKERS)
-def test_missing_output_root_resolves_to_no_targets(module_name, published, tmp_path):
-    """A run against an output root that was never created (a fresh checkout, or a
-    scratch disk that has been torn down) reports no targets rather than raising."""
-    module = _load(module_name)
-    assert module._subdirs(tmp_path / "absent") == []
 
 
 def test_itt_contrast_backfill_preserves_the_registered_score_mean_link(tmp_path, monkeypatch):
