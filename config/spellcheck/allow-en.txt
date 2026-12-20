@@ -252,6 +252,7 @@ hpdi
 HSGP
 hsgp
 hspace
+HTTPX
 Hussong
 hyperparam
 hyperparameters
