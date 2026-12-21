@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from language_reading_predictors.statistical_models.findings.common import (
     _KeyFindingsUnavailable,
     _kf_association_direction,
+    _kf_clearest_on_shared_scale,
     _kf_csv,
     _kf_float,
     _kf_most_resolved_row,
@@ -26,7 +27,9 @@ def _kf_build_corr_factor(output_dir: str | Path, config: Mapping) -> list[dict[
         raise _KeyFindingsUnavailable("neither factor_correlation_summary.csv nor structural_summary.csv is present")
     sentences: list[dict[str, str]] = []
     if correlations is not None:
-        row = _kf_most_resolved_row(correlations, prob_col="prob_pos")
+        # P(correlation > 0) is 1 or almost 1 for every pair in these fits, so
+        # tied pairs are ordered by the size of the correlation.
+        row = _kf_clearest_on_shared_scale(correlations, prob_col="prob_pos", value_col="median")
         pair = f"{_kf_plain_label(row['domain_i'])} and {_kf_plain_label(row['domain_j'])}"
         sentences.extend(
             [

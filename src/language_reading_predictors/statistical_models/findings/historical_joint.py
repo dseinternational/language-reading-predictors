@@ -11,9 +11,9 @@ import pandas as pd
 from language_reading_predictors.statistical_models.findings.common import (
     _KeyFindingsUnavailable,
     _kf_association_direction,
+    _kf_clearest_on_shared_scale,
     _kf_csv,
     _kf_float,
-    _kf_most_resolved_row,
     _kf_plain_label,
     _kf_sentence,
 )
@@ -63,7 +63,7 @@ def _kf_build_historical_joint(output_dir: str | Path, config: Mapping) -> list[
                     ),
                 ]
             within = resolvable_pairs
-        row = _kf_most_resolved_row(within, prob_col="prob_pos")
+        row = _kf_clearest_on_shared_scale(within, prob_col="prob_pos", value_col="median")
         pair = (
             f"{_kf_plain_label(row.get('label_i', row['measure_i']))} and "
             f"{_kf_plain_label(row.get('label_j', row['measure_j']))}"
@@ -127,7 +127,7 @@ def _kf_build_historical_joint(output_dir: str | Path, config: Mapping) -> list[
     df = _kf_csv(output_dir, "measure_correlation_summary.csv")
     if df is None:
         raise _KeyFindingsUnavailable("measure_correlation_summary.csv is not present")
-    row = _kf_most_resolved_row(df, prob_col="prob_pos")
+    row = _kf_clearest_on_shared_scale(df, prob_col="prob_pos", value_col="median")
     pair_note = _kf_pair_selection_note(len(df))
     pair = (
         f"{_kf_plain_label(row.get('label_i', row['measure_i']))} and "
@@ -163,16 +163,19 @@ def _kf_pair_selection_note(n_pairs: int) -> str:
 
     2026-08-23 joint audit, lower-priority reporting correction. The lead pair is
     the one whose ``P(rho > 0)`` sits furthest from 0.5 among those examined -- in
-    ``jc-002``, among those first passing the residual-scale resolvability rule. It
-    is therefore neither pre-specified nor the largest effect, and calling it "the
-    clearest" without saying so invites a reader to treat it as a finding about
-    that pair specifically. Naming the selection is the fix; no multiplicity
-    adjustment is claimed or implied, and none is applied.
+    ``jc-002``, among those first passing the residual-scale resolvability rule --
+    with probabilities compared to the nearest 1% and ties going to the largest
+    absolute correlation. It is therefore not pre-specified and need not be the
+    largest correlation, and calling it "the clearest" without saying so invites a
+    reader to treat it as a finding about that pair specifically. Naming the
+    selection is the fix; no multiplicity adjustment is claimed or implied, and
+    none is applied.
     """
     return (
         f"**Exploratory pair selection.** The leading pair is the one whose "
         f"direction is clearest of the {n_pairs} examined -- chosen after seeing "
-        "all of them and on uncertainty, not on effect size, and not "
-        "pre-specified. Read the full table rather than this pair alone. No "
-        "multiplicity adjustment is applied and none is implied."
+        "all of them, and not pre-specified. Pairs whose direction probabilities "
+        "agree to the nearest 1% are ordered by the size of the correlation. "
+        "Read the full table rather than this pair alone. No multiplicity "
+        "adjustment is applied and none is implied."
     )

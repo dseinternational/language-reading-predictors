@@ -3964,6 +3964,130 @@ def test_corr_factor_structural_slope_prefers_plan_factors_over_covariates(tmp_p
     assert "beta age" not in texts
 
 
+# One posterior draw in 36,000 falling on the other side of zero.
+_ONE_DRAW_SHORT = 35_999 / 36_000
+
+
+def _correlation_row(first: str, second: str, median: float, prob_pos: float, **overrides) -> dict:
+    row = {
+        "domain_i": first,
+        "domain_j": second,
+        "measure_i": first,
+        "measure_j": second,
+        "median": median,
+        "mean": median,
+        "lo": median - 0.15,
+        "hi": median + 0.1,
+        "lo50": median - 0.05,
+        "hi50": median + 0.05,
+        "prob_pos": prob_pos,
+    }
+    row.update(overrides)
+    return row
+
+
+_CORRELATION_TABLES = [
+    ("corr_factor", "factor_correlation_summary.csv"),
+    ("historical_joint", "measure_correlation_summary.csv"),
+    ("historical_joint", "within_measure_correlation_summary.csv"),
+]
+
+
+@pytest.mark.parametrize(("kind", "table"), _CORRELATION_TABLES)
+@pytest.mark.parametrize(
+    ("code_prob", "grammar_prob"),
+    [
+        pytest.param(1.0, 1.0, id="exact-tie"),
+        pytest.param(1.0, _ONE_DRAW_SHORT, id="larger-one-draw-short"),
+        pytest.param(_ONE_DRAW_SHORT, 1.0, id="smaller-one-draw-short"),
+    ],
+)
+def test_correlation_headline_does_not_turn_on_one_draw_or_row_order(tmp_path, kind, table, code_prob, grammar_prob):
+    """lrp-rli-mm-001 moved from vocabulary-grammar to vocabulary-code between two
+    fits because one draw in 36,000 changed sign and the tie then went to the first
+    row. Tied pairs are now ordered by the size of the correlation."""
+    d = _setup_dir(tmp_path, kind)
+    rows = [
+        _correlation_row("vocabulary", "code", 0.76, code_prob),
+        _correlation_row("vocabulary", "grammar", 0.83, grammar_prob),
+    ]
+    for ordered in (rows, rows[::-1]):
+        _write_rows(d, table, ordered)
+        payload = generate_key_findings(d)
+        assert payload["status"] == "ok"
+        headline = payload["sentences"][0]["text"]
+        assert "vocabulary and grammar" in headline
+        assert "+0.83" in headline
+
+
+@pytest.mark.parametrize(("kind", "table"), _CORRELATION_TABLES)
+def test_correlation_headline_still_prefers_clearer_direction_over_size(tmp_path, kind, table):
+    d = _setup_dir(tmp_path, kind)
+    _write_rows(
+        d,
+        table,
+        [
+            _correlation_row("vocabulary", "grammar", 0.60, 0.95),
+            _correlation_row("vocabulary", "code", 0.45, 0.99),
+        ],
+    )
+    assert "vocabulary and code" in generate_key_findings(d)["sentences"][0]["text"]
+
+
+@pytest.mark.parametrize(("kind", "table"), _CORRELATION_TABLES)
+def test_correlation_headline_tie_break_uses_absolute_size(tmp_path, kind, table):
+    d = _setup_dir(tmp_path, kind)
+    _write_rows(
+        d,
+        table,
+        [
+            _correlation_row("vocabulary", "code", 0.50, 1.0),
+            _correlation_row("vocabulary", "grammar", -0.70, 0.0),
+        ],
+    )
+    headline = generate_key_findings(d)["sentences"][0]["text"]
+    assert "vocabulary and grammar" in headline
+    assert "-0.70" in headline
+
+
+def _growth_row(label: str, group: str, mean: float, p_gt_0: float) -> dict:
+    return {
+        "quantity": label,
+        "label": label,
+        "readgrp_label": group,
+        "window": "core",
+        "n_subjects": 20 if group else None,
+        "mean": mean,
+        "q_lo": mean - 3,
+        "q50": mean,
+        "q_hi": mean + 3,
+        "p_gt_0": p_gt_0,
+    }
+
+
+@pytest.mark.parametrize("larger_prob", [1.0, _ONE_DRAW_SHORT])
+def test_historical_growth_contrast_ties_go_to_the_larger_difference(tmp_path, larger_prob):
+    """Group contrasts share one test and one window, so a tie-break on size is
+    meaningful. Within-group intervals differ in length and keep artefact order."""
+    d = _setup_dir(tmp_path, "historical_growth")
+    _write_rows(
+        d,
+        "posterior_growth_summary.csv",
+        [
+            _growth_row("Wave 1 to wave 2", "readers", 16.5, 1.0),
+            _growth_row("Wave 1 to wave 3", "readers", 30.0, 1.0),
+            _growth_row("Total growth: matched minus Down syndrome", "", 14.8, 1.0),
+            _growth_row("Total growth: readers minus Down syndrome", "", 18.6, larger_prob),
+        ],
+    )
+    payload = generate_key_findings(d)
+    assert payload["status"] == "ok"
+    assert "Wave 1 to wave 2" in payload["sentences"][0]["text"]
+    contrast = next(s["text"] for s in payload["sentences"] if s["text"].startswith("Comparing groups"))
+    assert "readers minus Down syndrome" in contrast
+    assert "+18.6" in contrast
+
+
 def test_growth_interaction_plan_headlines_gamma_int(tmp_path):
     """Finding 1: gc-085's box previously answered gc-069's question; with the
     interaction declared, gamma_int is the headline and a summary without its
