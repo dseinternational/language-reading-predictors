@@ -13,6 +13,7 @@ from dse_research_utils.statistics.evidence import (
 )
 from language_reading_predictors.statistical_models.findings.common import (
     _KeyFindingsUnavailable,
+    _kf_clearest_on_shared_scale,
     _kf_csv,
     _kf_float,
     _kf_most_resolved_row,
@@ -48,6 +49,9 @@ def _kf_build_historical_growth(output_dir: str | Path, config: Mapping) -> list
     # the fit supports no core interval at all.
     core = within[within["window"].astype(str) == "core"] if "window" in within.columns else within
     candidates = core if not core.empty else within
+    # These rows also saturate, but they mix single and multi-year intervals, so
+    # a magnitude tie-break would favour the longest interval. Ties keep the
+    # artefact's order.
     row = _kf_most_resolved_row(candidates, prob_col="p_gt_0")
     group = _kf_plain_label(row.get("readgrp_label", "historical cohort"))
     window = str(row.get("window", "")).strip()
@@ -83,7 +87,9 @@ def _kf_build_historical_growth(output_dir: str | Path, config: Mapping) -> list
         ),
     ]
     if not contrasts.empty:
-        contrast = _kf_most_resolved_row(contrasts, prob_col="p_gt_0")
+        # Every contrast is in items on one test over the common window, so tied
+        # contrasts are ordered by the size of the mean the sentence reports.
+        contrast = _kf_clearest_on_shared_scale(contrasts, prob_col="p_gt_0", value_col="mean")
         c_fav = favoured_direction(_kf_float(contrast["p_gt_0"]))
         sentences.append(
             _kf_sentence(

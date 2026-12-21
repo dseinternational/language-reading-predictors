@@ -190,6 +190,30 @@ def _kf_most_resolved_row(
     return usable.sort_values(by, ascending=ascending, kind="stable").iloc[0].to_dict()
 
 
+def _kf_clearest_on_shared_scale(df: pd.DataFrame, *, prob_col: str, value_col: str) -> dict:
+    """Pick the clearest row, preferring the largest absolute value among ties.
+
+    Direction probabilities are ranked to the nearest 1%. With many draws several
+    rows can reach P(positive) = 1 or miss it by one draw, and an unrounded
+    ranking would let that draw, or the artefact's row order, choose the headline
+    (2026-12-21, ``lrp-rli-mm-001``). Exact ties on both keys keep artefact order.
+
+    Use this only when ``value_col`` means the same thing in every row, such as a
+    correlation or a difference in items on one test over one window. Slopes per
+    unit of different predictors, effects on different tests and growth over
+    intervals of different length do not qualify.
+    """
+    if value_col not in df.columns:
+        raise _KeyFindingsUnavailable(f"tie-break column {value_col} is missing")
+    ranked = df.assign(_kf_abs_value=pd.to_numeric(df[value_col], errors="coerce").abs())
+    return _kf_most_resolved_row(
+        ranked,
+        prob_col=prob_col,
+        resolution_decimals=2,
+        tie_breakers=(("_kf_abs_value", False),),
+    )
+
+
 def _kf_plain_label(value: Any) -> str:
     """Make an artefact identifier readable without inventing a construct name."""
     return str(value).replace("_", " ").strip()
