@@ -10,6 +10,8 @@
 > Type-checking decision link added by a LLM-based AI tool (Claude Code/Opus 5.5).
 >
 > LKJ refit link added by a LLM-based AI tool (Claude Code/Opus 5.5).
+>
+> Publication-plan link added by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Notes and decision records
 
@@ -25,7 +27,8 @@ Choose the record for the question you need to answer:
 - [4 October corrections](20261004-statistical-review-corrections.md) changed mediation sensitivity, pooled-level row identity, interpretation and new-child K-fold validation after that rebuild. A stored result must meet the current requirements before reuse.
 - [September statistical findings](202609011800-findings-00-overview.md) and [boosting findings](202609012030-gb-findings-review.md) are the latest full narrative series, but their numbers describe older fits. The boosting series used MAE. The [Huber decision and retune](202609221800-gb-huber-retune-refit.md) changed that policy.
 - [August findings by question](202608182200-findings-by-question.md) retains cross-model questions and author decisions. Its numerical evidence is historical.
-- [September report plan](202609071300-technical-report-plan-v2.md) remains a proposal. This cleanup does not approve its pending author decisions.
+- [Publication plan, version 3](20261222-publication-plan-v3.md) proposes a paper, a technical report and a plain-language summary, with a model shortlist for the paper. One author has agreed the shortlist's source models. The other decisions are open.
+- [September report plan](202609071300-technical-report-plan-v2.md) was never approved. It still holds the chapter-by-chapter detail for the report. Version 3 corrects some of its claims.
 
 The [8 December descriptive review](20261208-descriptive-analyses.md) records the corrected RLI follow-up counts and the Byrne correlations based on shared assessment waves.
 
