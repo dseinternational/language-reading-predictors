@@ -38,6 +38,10 @@ We did not recalculate tail ESS for every stored fit. Saved diagnostics keep the
 
 ArviZ 1.4 also warns when the importance weights behind a power-scaling result are unreliable. The warning appears in the fit log and leaves the reported values unchanged.
 
+## Shared library
+
+A second update on the same day moves dse-research-utils from 0.19.6 to [0.19.7](https://github.com/dseinternational/research/releases/tag/v0.19.7). Its minimum versions now match the packages described above. The library's code is unchanged apart from its version number, and no other package in the lock moves, so the checks above still apply. The `uv.lock` checksum changes again, so fits saved between the two updates also need a compatible environment for trace reuse.
+
 ## Versions retained
 
-dse-research-utils 0.19.6, the Node.js packages, Node.js 26.15.1, pnpm 12.30.1, the four GitHub Actions and the shared Quarto theme are current. Python stays on the 3.14 series. PyMC requires Cachetools below 8. The latest `numpy-typing-compat` requires NumPy 2.6, while the locked Numba requires NumPy below 2.6. The current scipy-stubs release requires a version of the `optype` package below 0.20.
+The Node.js packages, Node.js 26.15.1, pnpm 12.30.1, the four GitHub Actions and the shared Quarto theme are current. Python stays on the 3.14 series. PyMC requires Cachetools below 8. The latest `numpy-typing-compat` requires NumPy 2.6, while the locked Numba requires NumPy below 2.6. The current scipy-stubs release requires a version of the `optype` package below 0.20.
