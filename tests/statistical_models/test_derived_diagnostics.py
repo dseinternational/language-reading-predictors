@@ -53,3 +53,22 @@ def test_undefined_mediated_ratios_keep_summaries_but_have_no_chain_diagnostics(
 def test_invalid_chain_dimensions_are_rejected(chains, draws):
     with pytest.raises(ValueError, match="must both be positive"):
         derived_mc_diagnostics(np.ones(100), n_chains=chains, n_draws=draws)
+
+
+def test_summary_labels_match_values_when_dimension_orders_differ():
+    """ArviZ 1.3.3 swapped rows when variables listed shared dimensions in different orders."""
+    coords = {"outcome": ["W", "N"], "phase": [0, 1, 2]}
+    noise = np.random.default_rng(1222).normal(size=(4, 100))
+    offsets = np.arange(6.0).reshape(3, 2) * 100
+    posterior = xr.Dataset(
+        {
+            "by_outcome": (("chain", "draw", "outcome"), noise[..., None] + np.array([1000.0, 2000.0])),
+            "by_phase": (("chain", "draw", "phase", "outcome"), noise[..., None, None] + offsets),
+        },
+        coords=coords,
+    )
+    summary = az.summary(posterior, round_to="none")
+    for i, phase in enumerate(coords["phase"]):
+        for j, outcome in enumerate(coords["outcome"]):
+            expected = offsets[i, j] + noise.mean()
+            assert summary.loc[f"by_phase[{phase}, {outcome}]", "mean"] == pytest.approx(expected)
