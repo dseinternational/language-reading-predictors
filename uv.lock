@@ -571,7 +571,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dse-research-utils", extras = ["boosting", "columnar", "dependence", "graphs", "io", "notebook", "tuning", "viz"], git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.6" },
+    { name = "dse-research-utils", extras = ["boosting", "columnar", "dependence", "graphs", "io", "notebook", "tuning", "viz"], git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.7" },
     { name = "filelock" },
 ]
 
@@ -586,8 +586,8 @@ dev = [
 
 [[package]]
 name = "dse-research-utils"
-version = "0.19.6"
-source = { git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.6#e2eb0a1d0134b4f42c01317c4ea709e209197fc0" }
+version = "0.19.7"
+source = { git = "https://github.com/dseinternational/research.git?subdirectory=src%2Fpython&tag=v0.19.7#5bb1992a43a43cf7ea8a7f411f0cffb42e7c7fde" }
 dependencies = [
     { name = "arviz" },
     { name = "arviz-base" },
