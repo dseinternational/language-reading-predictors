@@ -1,9 +1,13 @@
 > [!NOTE]
 > Drafted by a LLM-based AI tool (Codex/GPT-6).
+>
+> December update added by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Retirement of the pooled-moderation command
 
-The September 2026 code review found that `scripts/pooled_moderation.py` reads `gamma_int_trt_own` from GF-001 through GF-008. These primary models no longer estimate that interaction. The approved implementation retires this command and its unused fitting module. The command now explains the decision and exits without reading model output or fitting a pool. Existing output files are retained as historical artefacts.
+The September 2026 code review found that `scripts/pooled_moderation.py` reads `gamma_int_trt_own` from GF-001 through GF-008. These primary models no longer estimate that interaction. The approved implementation retires this command and its unused fitting module. The command then explained the decision and exited without reading model output or fitting a pool. Existing output files are retained as historical artefacts.
+
+Update, 23 December 2026: the placeholder command and its test were removed. This note is now the record of the decision. See the [housekeeping note](20261223-housekeeping.md).
 
 Changing the inputs to GF-201 through GF-208 would not be a complete repair. In GF-205, the baseline moderator is a binary off-floor indicator. The graded models use a standardised baseline logit. Their coefficients therefore describe different baseline contrasts. The outcomes also come from the same children. A replacement must state a common target and account for that dependence. It must justify how it uses the per-model posterior distributions, check convergence and bind each input to the current model specification.
 
