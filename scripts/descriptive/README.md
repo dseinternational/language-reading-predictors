@@ -1,5 +1,7 @@
 > [!NOTE]
 > Clarity and currency edits by a LLM-based AI tool (Codex/GPT-6).
+>
+> Pooled-period and floor-score sections added by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Descriptive plot scripts
 
@@ -43,6 +45,13 @@ The reference panel is script 06 (baseline letter sounds vs word reading gain). 
 
 `plot00_progress_over_time.py` draws a 2-by-4 small-multiples grid, one panel per measure, of level against timepoint (waves 1–4): faint per-child lines plus a bold mean-per-wave line. It covers the eight measures that have repeated waves. Block design (a non-verbal ability subtest) is excluded because it is measured at baseline only and so has no trajectory.
 
+## Pooled periods and floor scores
+
+Two further scripts sit outside the numbered set, so `run_all.sh` does not run them:
+
+- `pooled_periods.py` draws all 22 predictor and gain pairs in one pass. It plots the level at the start of each period against that period's gain, so a child contributes up to three related points. The number of points overstates the independent evidence. Images go to `output/descriptive/pooled/`.
+- `floor_sitters.py` describes zero scores in nonword reading and phonetic spelling. It writes tables and figures named `floor_sitters_*` to `output/descriptive/`. Its results are discussed in [the July 2026 note](../../notes/202607131700-persistent-floor-sitters-nonword-spelling.md).
+
 ## Measure → column map
 
 Use these columns exactly. Note the letter-sounds trap: **letter sounds is `yarclet`**, which is a different measure from phonetic spelling (`spphon`).
@@ -68,7 +77,7 @@ Each script runs standalone:
 uv run python scripts/descriptive/plot06_lettersounds_vs_wordreading_gain.py
 ```
 
-Or run them all (convenience only):
+Or run every numbered script (convenience only):
 
 ```bash
 bash scripts/descriptive/run_all.sh

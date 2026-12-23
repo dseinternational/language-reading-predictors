@@ -138,11 +138,6 @@ class ModelSpec:
         return c.cli if c is not None else None
 
     @property
-    def project_code(self) -> str | None:
-        c = self._canonical
-        return c.project.upper() if c is not None else None
-
-    @property
     def study_code(self) -> str | None:
         c = self._canonical
         return c.study.upper() if c is not None else None
@@ -222,11 +217,6 @@ class StatisticalFitContext:
         if self.output_transaction is None:
             return self.final_output_dir
         return str(self.output_transaction.publish())
-
-    def abandon_output_dir(self) -> None:
-        """Discard this run's unpublished staging data."""
-        if self.output_transaction is not None:
-            self.output_transaction.abandon()
 
 
 def spec_target_accept(spec: ModelSpec) -> float | None:

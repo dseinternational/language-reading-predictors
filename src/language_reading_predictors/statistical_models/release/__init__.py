@@ -38,7 +38,6 @@ from language_reading_predictors.statistical_models.release.robustness import ( 
     ReleaseDecision,
     _CLASS_SEVERITY,
     _CONTRAST_DIRECTION_SHIFT,
-    _PRIOR_ATTENUATION_NOTE,
     _QUALIFY_NOTE,
     _WITHHOLD_TIERS,
     _element_rows,

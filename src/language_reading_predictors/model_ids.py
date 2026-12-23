@@ -176,7 +176,6 @@ _VARIANT_RENUMBER: dict[str, tuple[str, int]] = {
     "lrp77a": ("dose", 177),
     "lrp77base": ("dose", 277),
 }
-#: Inverse of :data:`_VARIANT_RENUMBER`: (family, canonical number) -> legacy id.
 #: Retired variant ids. Kept so their canonical numbers are never silently reused by
 #: a new model: ``lrp73base``/``mech-173`` was the age-moderation no-interaction
 #: baseline, retired in #438 when its nested PSIS-LOO comparison was abandoned (its
@@ -187,6 +186,7 @@ _RETIRED_VARIANT_NUMBERS: dict[str, tuple[str, int]] = {
     "lrp73base": ("mech", 173),
 }
 
+#: Inverse of :data:`_VARIANT_RENUMBER`: (family, canonical number) -> legacy id.
 _VARIANT_LEGACY_ID: dict[tuple[str, int], str] = {
     (fam, num): legacy for legacy, (fam, num) in _VARIANT_RENUMBER.items()
 }

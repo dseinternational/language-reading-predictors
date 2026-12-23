@@ -1492,20 +1492,6 @@ def _plan_is_current(model_id: str, kind: str, stored):
     return []
 
 
-def _plan_pair(tmp_path, *, primary_plan=None, companion_plan=None):
-    """A ready gain pair whose two halves' stored run plans can be perturbed."""
-    models = tmp_path / "models"
-    primary = _gain_fit_dir(models, "lrp-rli-gf-006", link="logit")
-    companion = _gain_fit_dir(models, "lrp-rli-gf-306", link="three_choice_guessing_floor")
-    for directory, extra in ((primary, primary_plan), (companion, companion_plan)):
-        if not extra:
-            continue
-        config = json.loads((directory / "config.json").read_text(encoding="utf-8"))
-        config["resolved_run_plan"].update(extra)
-        (directory / "config.json").write_text(json.dumps(config), encoding="utf-8")
-    return primary
-
-
 def test_pair_rejects_halves_whose_run_plans_differ_beyond_the_link(monkeypatch):
     """The defect this check exists for (#619 review).
 

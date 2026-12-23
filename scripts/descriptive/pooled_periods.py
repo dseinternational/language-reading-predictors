@@ -32,7 +32,7 @@ Measure -> column map (x uses the level column; y uses ``<level>_gain``):
 
 Run::
 
-    python scripts/descriptive/pooled_periods.py
+    uv run python scripts/descriptive/pooled_periods.py
 """
 
 from __future__ import annotations

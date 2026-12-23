@@ -4,7 +4,7 @@
 #
 # Run every descriptive plot script in order (plot00 then plot01..plot22).
 # Convenience only -- each script also runs standalone:
-#   python scripts/descriptive/plot06_lettersounds_vs_wordreading_gain.py
+#   uv run python scripts/descriptive/plot06_lettersounds_vs_wordreading_gain.py
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,5 +13,5 @@ cd "$ROOT"
 
 for script in scripts/descriptive/plot*.py; do
     echo ">>> $script"
-    python "$script"
+    uv run python "$script"
 done

@@ -31,12 +31,12 @@ attributable to the likelihood alone.
 
 These are NOT registered models: no diagnostics gate, no report artefacts, and
 lighter sampling than the reporting preset. Promotion path if adopted: a
-``likelihood=``/link option in ``factories.py`` with guard tests, a registered
+``likelihood=``/link option in ``factories/`` with guard tests, a registered
 variant spec, and the usual pipeline artefacts.
 
-Run from the repo root (worktree checkouts need ``PYTHONPATH=src``):
-    python scripts/likelihood_sensitivity_prototypes.py blending-chance-floor
-    python scripts/likelihood_sensitivity_prototypes.py word-reading-cmb
+Run from the repo root:
+    uv run python scripts/likelihood_sensitivity_prototypes.py blending-chance-floor
+    uv run python scripts/likelihood_sensitivity_prototypes.py word-reading-cmb
 """
 
 from __future__ import annotations

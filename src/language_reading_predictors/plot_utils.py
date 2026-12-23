@@ -5,176 +5,20 @@ import contextlib
 from collections.abc import Iterator
 
 import numpy as np
-import pandas as pd
 import matplotlib.axes as mpaxes
 import matplotlib.pyplot as plt
-import seaborn as sns
-import dse_research_utils.plot.styles as plot_styles
 
 from language_reading_predictors import paths as _paths
 
-# Generic plotting helpers now live in dse_research_utils.plot; re-exported here
-# for backwards compatibility (the GP / graph helpers and histogram grid are
-# behind the shared package's optional extras).
-from dse_research_utils.plot.gaussian_process import (  # noqa: F401  (re-export)
-    gaussian_process_prior,
-    plot_2d_function,
-    plot_errorbar,
-    plot_gaussian_process,
-    plot_gaussian_process_prior,
-    plot_kernel_function,
-    plot_line,
-    plot_scatter,
-    plot_x_errorbar,
-)
-from dse_research_utils.plot.graphs import (  # noqa: F401  (re-export)
-    draw_causal_graph,
-    plot_graph,
-)
+# Generic plotting helpers live in dse_research_utils.plot. The ones used by the
+# notebooks, the boosting pipeline and the adjusted-model reports are re-exported here.
+from dse_research_utils.plot.graphs import draw_causal_graph  # noqa: F401  (re-export)
 from dse_research_utils.plot.grids import plot_histograms  # noqa: F401  (re-export)
 from dse_research_utils.plot.heatmap import plot_heatmap  # noqa: F401  (re-export)
 from dse_research_utils.plot.io import display_image as _shared_display_image
 from dse_research_utils.plot.io import save_figure as _shared_save_figure
 
-from typing import Literal
 from pathlib import Path
-from scipy.cluster import hierarchy
-from language_reading_predictors.data_variables import Variables as vars
-
-
-def violin_plot(df: pd.DataFrame, x, y):
-    plt.figure(figsize=plot_styles.FIGSIZE_LG)
-    sns.violinplot(x=df[x], y=df[y])
-    plt.xlabel(vars.get_variable_name(x))
-    plt.ylabel(vars.get_variable_name(y))
-
-
-def scatter_plot(df: pd.DataFrame, x, y, color=None, palette=None, categorical=None):
-    """Scatter plot with automatic continuous/categorical colour handling.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-    x, y : column names for the axes
-    color : optional column name to colour points by
-    palette : optional palette specification.
-        - For continuous colour: a matplotlib colormap name (default: the shared
-          sequential scale, ``dse_sequential``).
-        - For categorical colour: a qualitative colormap name, a list/tuple of
-          colours, or a dict mapping category values to colours (e.g.
-          {1: '#0e5caf', 2: '#e8721c'}). By default up to six categories take the
-          shared chart colours, in order; more than six fall back to 'tab10',
-          which is outside the design language's six series.
-    categorical : optional bool to override auto-detection. Use True to force
-        discrete colours on a numeric column (e.g. 1/2 coded sex), or False
-        to force a gradient on a categorical-dtype column.
-    """
-    plt.figure(figsize=plot_styles.FIGSIZE_LG)
-
-    if color is None:
-        plt.scatter(df[x], df[y], alpha=0.5)
-
-    else:
-        if categorical is None:
-            is_continuous = (
-                pd.api.types.is_numeric_dtype(df[color])
-                and not pd.api.types.is_bool_dtype(df[color])
-                and not isinstance(df[color].dtype, pd.CategoricalDtype)
-            )
-        else:
-            is_continuous = not categorical
-
-        if is_continuous:
-            continuous_cmap = palette if isinstance(palette, str) else plot_styles.SEQUENTIAL_CMAP
-            sc = plt.scatter(df[x], df[y], c=df[color], alpha=0.5, cmap=continuous_cmap)
-            plt.colorbar(sc, label=vars.get_variable_name(color))
-
-        else:
-            if isinstance(df[color].dtype, pd.CategoricalDtype):
-                categories = list(df[color].cat.categories)
-            else:
-                categories = sorted(df[color].dropna().unique())
-
-            if isinstance(palette, dict):
-                color_map = palette
-            elif isinstance(palette, (list, tuple)):
-                color_map = {
-                    cat: palette[i % len(palette)] for i, cat in enumerate(categories)
-                }
-            elif palette is None and len(categories) <= len(plot_styles.CHART_COLOURS):
-                color_map = dict(zip(categories, plot_styles.categorical_palette(len(categories)), strict=True))
-            else:
-                # A named colormap, or more categories than the six chart colours:
-                # 'tab10' keeps such figures drawing, outside the design language.
-                cmap = plt.get_cmap(palette or "tab10")
-                n = len(categories)
-                if cmap.N >= 256:  # continuous colormap used as qualitative
-                    color_map = {
-                        cat: cmap(i / max(n - 1, 1)) for i, cat in enumerate(categories)
-                    }
-                else:  # qualitative ListedColormap
-                    color_map = {
-                        cat: cmap(i % cmap.N) for i, cat in enumerate(categories)
-                    }
-
-            for cat in categories:
-                mask = df[color] == cat
-                plt.scatter(
-                    df.loc[mask, x],
-                    df.loc[mask, y],
-                    c=[color_map[cat]],
-                    alpha=0.5,
-                    label=str(cat),
-                )
-            plt.legend(title=vars.get_variable_name(color))
-
-    plt.xlabel(vars.get_variable_name(x))
-    plt.ylabel(vars.get_variable_name(y))
-
-
-def hierarchy_dendrogram(
-    Z,
-    axis: mpaxes.Axes,
-    labels=None,
-    orientation: Literal["top", "right", "bottom", "left"] = "right",
-):
-    dendro = hierarchy.dendrogram(Z, labels=labels, orientation=orientation, ax=axis)
-    return dendro
-
-
-def _plot_violinplot(data: pd.DataFrame, variable: str, time_points: list[int]):
-    n = len(time_points)
-    datasets = [data[data[vars.TIME] == t][variable].dropna() for t in time_points]
-
-    fig, axes = plt.subplots(1, n, figsize=(3 * n, 4), sharey=True)
-
-    for ax, d, t in zip(axes, datasets, time_points, strict=True):
-        parts = ax.violinplot(
-            d,
-            showmeans=True,
-            showmedians=True,
-        )
-        parts["cmeans"].set_color("red")
-        parts["cmedians"].set_color("green")
-        parts["cmedians"].set_linewidth(2)
-        ax.set_title(f"Time {t}")
-        ax.set_xticks([])
-
-    axes[0].set_ylabel(f"{variable} score")
-    plt.suptitle(f"Violin plots of {variable} by time point")
-    return fig, axes
-
-
-def plot_violinplot_t1_to_t3(data: pd.DataFrame, variable: str):
-    return _plot_violinplot(data, variable, [1, 2, 3])
-
-
-def plot_violinplot_t1_to_t4(data: pd.DataFrame, variable: str):
-    return _plot_violinplot(data, variable, [1, 2, 3, 4])
-
-
-# plot_heatmap now lives in dse_research_utils.plot.heatmap (imported above) and is
-# re-exported here for backwards compatibility.
 
 
 SHAP_SCATTER_ALPHA = 0.5

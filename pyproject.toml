@@ -73,7 +73,6 @@ mypy-init-return = true
 "!src/language_reading_predictors/**" = ["ANN"]
 # These modules still have unannotated functions. test_type_coverage checks for
 # new failures and for exemptions that have become unnecessary.
-"src/language_reading_predictors/data_utils.py" = ["ANN"]
 "src/language_reading_predictors/model_ids.py" = ["ANN"]
 "src/language_reading_predictors/models/base_pipeline.py" = ["ANN"]
 "src/language_reading_predictors/models/cluster_ranking.py" = ["ANN"]

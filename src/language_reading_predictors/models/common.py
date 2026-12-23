@@ -199,21 +199,6 @@ class ModelConfig:
         return c.cli if c is not None else None
 
     @property
-    def project_code(self) -> str | None:
-        c = self._canonical
-        return c.project.upper() if c is not None else None
-
-    @property
-    def study_code(self) -> str | None:
-        c = self._canonical
-        return c.study.upper() if c is not None else None
-
-    @property
-    def family_code(self) -> str | None:
-        c = self._canonical
-        return c.family.upper() if c is not None else None
-
-    @property
     def variant_role(self) -> str | None:
         c = self._canonical
         return c.variant_role if c is not None else None

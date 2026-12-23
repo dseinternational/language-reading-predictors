@@ -658,7 +658,7 @@ def test_mechanism_lengthscale_panel_matches_the_fitted_rv(built_models, fixture
     for row in rows:
         assert row["distribution"] == expected
         assert expected in row["rationale"]
-        # ``panel`` is the constructor key ``save_shared_prior_panel`` plots, so
+        # ``panel`` is the constructor key ``save_model_prior_panels`` plots, so
         # reconciling it with the RV closes the last leg of the loop.
         density = priors.model_prior_panels(built_models[fixture])[row["panel"]]
         assert type(density).__name__ == "InverseGamma"

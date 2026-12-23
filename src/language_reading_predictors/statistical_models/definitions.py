@@ -2065,8 +2065,3 @@ def live_legacy_alias_collisions() -> dict[str, list[str]]:
     for mid in MODEL_REGISTRY:
         by_alias[model_ids.to_legacy(mid).lower()].append(mid)
     return {alias: sorted(ids) for alias, ids in by_alias.items() if len(ids) > 1}
-
-
-def models_by_status(status: Status) -> list[ModelDefinition]:
-    """All registered models with a given status, in registry order."""
-    return [d for d in MODEL_REGISTRY.values() if d.status is status]

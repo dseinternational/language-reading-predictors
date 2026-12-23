@@ -59,7 +59,6 @@ STANDARD_SENSITIVITY_MODEL_IDS = {
     "F": "lrp-rli-itt-025",
     "T": "lrp-rli-itt-026",
 }
-TAU_PSENSE_STATUSES = ("conflict", "no_conflict", "unavailable")
 TauPsenseStatus = Literal["conflict", "no_conflict", "unavailable"]
 
 _PRIMARY_SAMPLING_KEYS = (
@@ -1743,11 +1742,6 @@ def tau_psense_status(psense: pd.DataFrame | None) -> TauPsenseStatus:
     if "prior-data conflict" in normalised:
         return "conflict"
     return "unavailable"
-
-
-def psense_has_prior_data_conflict(psense: pd.DataFrame | None) -> bool:
-    """Compatibility wrapper; prefer :func:`tau_psense_status` for release gates."""
-    return tau_psense_status(psense) == "conflict"
 
 
 def _posterior_metadata(
