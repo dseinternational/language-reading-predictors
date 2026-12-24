@@ -610,7 +610,7 @@ def _growth_influence_release_failures(
         # A child is *fully* excluded only when every one of its observed cells is
         # unreliable — matching the writer, which keeps a child whose retained-cell
         # count is non-zero and counts the rest under ``all_observed_cells_high_pareto``
-        # (``growth._exclude_cells``). Grouping ``~reliable`` with ``.all()`` asks
+        # (``growth.exclude_growth_observation_cells``). Grouping ``~reliable`` with ``.all()`` asks
         # exactly that. The previous form, ``~reliable.groupby(...).all()``, negated
         # *after* the reduction, so it flagged children with **any** unreliable cell —
         # numerically identical to ``expected_children`` above, making the check both

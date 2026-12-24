@@ -25,7 +25,6 @@ __all__ = [
     "FAMILIES",
     "descriptor_for",
     "resolve_run_plan",
-    "settings_class_for_kind",
 ]
 
 SM = "language_reading_predictors.statistical_models"
@@ -296,11 +295,6 @@ def descriptor_for(kind: str) -> FamilyDescriptor:
         raise KeyError(
             f"{kind!r} has no family descriptor; add it to family_registry.FAMILIES when the family is introduced"
         ) from None
-
-
-def settings_class_for_kind(kind: str) -> type:
-    """The typed settings class ``kind`` requires."""
-    return descriptor_for(kind).settings_class()
 
 
 def resolve_run_plan(spec: ModelSpec) -> ResolvedRunPlan:

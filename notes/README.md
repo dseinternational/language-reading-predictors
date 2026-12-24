@@ -12,6 +12,8 @@
 > LKJ refit link added by a LLM-based AI tool (Claude Code/Opus 5.5).
 >
 > Publication-plan link added by a LLM-based AI tool (Claude Code/Opus 5.6).
+>
+> Housekeeping link added by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Notes and decision records
 
@@ -57,6 +59,8 @@ Earlier rebuilds remain evidence of their own runs. Check each fit's configurati
 Other retained design notes, source audits and reviews provide the evidence behind these decisions. A proposal is not an approved method. A completed audit's list of open issues describes its date; check later remediation notes and current code before treating those issues as unresolved.
 
 ## Removed or superseded records
+
+The [23 December housekeeping note](20261223-housekeeping.md) lists the dependency, theme and documentation-review notes removed since October, with the unused code and scripts removed at the same time.
 
 The [18 November housekeeping note](20261118-boosting-variant-comparison.md) records why the boosting variant comparison script was retired and links to the version used to compare archived fold scores.
 

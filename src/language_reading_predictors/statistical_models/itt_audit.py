@@ -36,15 +36,6 @@ RLI_RANDOMISED_BY_G = {INTERVENTION_G: 29, CONTROL_G: 28}
 RLI_LOST_TO_FOLLOW_UP_BY_G = {INTERVENTION_G: 1, CONTROL_G: 2}
 RLI_ANALYSED_BY_G = {INTERVENTION_G: 28, CONTROL_G: 26}
 RLI_DISCONTINUED_BUT_FOLLOWED_BY_G = {INTERVENTION_G: 2, CONTROL_G: 2}
-# Deprecated alias. It is the paper's analysed/archive cohort — 28 + 26 = 54
-# children — and **not** outcome-specific t1 availability, which differs by
-# measure: W is observed at t1 for 53 children and N for only 50 (2026-08-22 ITT
-# audit, finding 9). The name is retained because every stored `analysis_set.csv`
-# carries the column and `reporting.py` validates against it; `analysed_archive_n`
-# in the same table is the correctly named column and should be preferred by new
-# readers. Renaming the published column needs a regeneration pass over the
-# stored bundles and is tracked separately.
-RLI_AVAILABLE_T1_BY_G = RLI_ANALYSED_BY_G
 
 
 def analysis_set_table(

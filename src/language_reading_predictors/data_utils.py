@@ -12,7 +12,6 @@ import pandas as pd
 from language_reading_predictors.paths import DATA_DIR
 
 from language_reading_predictors.data_variables import Variables as vars
-from language_reading_predictors.data_variables import Categories as cats
 
 RLI_DATA_PATH = DATA_DIR / "rli_data_long.csv"
 DEFAULT_GROUPKFOLD_SPLITS = 5
@@ -174,10 +173,8 @@ def add_intervention_schema(df: pd.DataFrame) -> None:
       period 1 only and on from period 2 (after crossover). So a row is off
       intervention iff ``(group == 2) & (period == 1)``.
 
-    Must run after :func:`configure_data_types` (which casts ``group`` /
-    ``time`` to integers) and before any call to
-    :func:`configure_data_categories` (which would remap ``group`` to label
-    strings).
+    Must run after :func:`configure_data_types`, which casts ``group`` and
+    ``time`` to integers.
     """
     # NOTE: ``period`` is set equal to ``time`` for every row, so t4 rows carry
     # ``period == 4`` and (via the rule below) ``on_intervention == True`` as a
@@ -224,21 +221,3 @@ def configure_data_types(df: pd.DataFrame) -> None:
     df[gains] = df[gains].astype("Float64")
     df[nexts] = df[nexts].astype("Float64")
     df[categorical] = df[categorical].astype("UInt8")
-
-
-def configure_data_categories(df: pd.DataFrame):
-    df[vars.TIME] = df[vars.TIME].map(cats.TIME).astype("category")
-    df[vars.AREA] = df[vars.AREA].map(cats.AREA).astype("category")
-    df[vars.GROUP] = df[vars.GROUP].map(cats.GROUP).astype("category")
-    df[vars.GENDER] = df[vars.GENDER].map(cats.GENDER).astype("category")
-    df[vars.HEARING] = df[vars.HEARING].map(cats.IMPAIRED).astype("category")
-    df[vars.VISION] = df[vars.VISION].map(cats.IMPAIRED).astype("category")
-    df[vars.EARINF] = df[vars.EARINF].map(cats.NO_YES).astype("category")
-    df[vars.MUMOCC] = df[vars.MUMOCC].astype("category")
-    df[vars.DADOCC] = df[vars.DADOCC].astype("category")
-    df[vars.BEDTIMEREAD] = (
-        df[vars.BEDTIMEREAD].map(cats.WEEKLY_READING).astype("category")
-    )
-    df[vars.OTHERTIMEREAD] = (
-        df[vars.OTHERTIMEREAD].map(cats.WEEKLY_READING).astype("category")
-    )

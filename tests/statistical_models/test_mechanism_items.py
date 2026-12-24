@@ -57,11 +57,6 @@ def _trace(posterior: dict, constant: dict | None = None):
     )
 
 
-def _bcast(scalar_draws: np.ndarray, n_obs: int) -> np.ndarray:
-    """(chain, draw) -> (chain, draw, obs) by broadcasting a per-draw scalar."""
-    return np.broadcast_to(scalar_draws[:, :, None], (*scalar_draws.shape, n_obs)).copy()
-
-
 # ---------------------------------------------------------------------------
 # Reference-constant reconstruction (the crux)
 # ---------------------------------------------------------------------------

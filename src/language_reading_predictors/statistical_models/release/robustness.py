@@ -148,8 +148,6 @@ _PRIOR_SENSITIVITY_NOTE = (
     "or a stable sign. Read the estimate with its uncertainty and any completed "
     "estimand-matched prior sensitivity analysis."
 )
-# Compatibility name; the note no longer asserts attenuation.
-_PRIOR_ATTENUATION_NOTE = _PRIOR_SENSITIVITY_NOTE
 
 
 

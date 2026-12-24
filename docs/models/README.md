@@ -495,7 +495,7 @@ Bounded exposures and same-wave skill adjusters use `log((score + 0.5) / (maximu
 
 ## Conventions and pointers
 
-- **Fit a model:** `python scripts/fit_statistical_model.py {model_id|all} --config dev|test|reporting [--render]` (Layer 2); `python scripts/fit_model.py {model_id|all} --config dev [--render]` (Layer 1).
+- **Fit a model:** `uv run python scripts/fit_statistical_model.py {model_id|all} --config dev|test|reporting [--render]` (Layer 2); `uv run python scripts/fit_model.py {model_id|all} --config dev [--render]` (Layer 1).
 - **Reports.** `docs/models/{model_id}/index.qmd` includes shared partials from `docs/models/_partials/`. Variants can use their parent's template. Keep priors and prior prediction before family results, following the [shared report order](../../AGENTS.md#fit-artefacts-and-reports). Failed gates show a red badge and suppress scientific findings, tables and figures while retaining diagnostics.
 - **Cross-model comparisons:** `scripts/compare_statistical_models.py` (ITT-vs-joint `τ` consistency, `τ` and mechanism-slope forests, nested PSIS-LOO).
 - **Interpreting results:** read the visible sampling-quality badge before interpreting; expand Technical checks for R-hat, ESS, divergences, BFMI and the full predictive diagnostics. Zero divergences is the only automatic clean pass; a future trace-bound divergence qualification is amber and explicitly **not passed**, under the narrow policy in `METHODS.md`. Report the posterior (median + inner 50 % and outer equal-tailed 89 % credible intervals + tail probability, with an 89 % HPDI sensitivity interval alongside); positive `τ` means a higher fitted outcome in the immediate arm. A causal interpretation also requires the stated selection and missing-outcome assumptions.

@@ -151,31 +151,6 @@ def test_priors_table_applies_rationale_overrides():
     assert row["rationale"] == "Only b_grp_time[1] is randomised."
 
 
-def test_empirical_bayes_rationale_matches_only_anchored_locations():
-    """The EB label fires on a computed prior *mean*, not on any ``<constant>``.
-
-    Check the distribution as well as the name because ``alpha`` can have either
-    an observed-data anchor or a zero-centred prior (#390 P1).
-    The negatives are the other ``<constant>`` renderings in the suite — LKJ
-    dimensions and a ZeroSumNormal shape — which are structural arguments, not
-    locations, and must not be labelled empirical Bayes.
-    """
-    eb = priors.empirical_bayes_rationale
-    assert "grand mean observed logit" in eb("alpha", "Normal(<constant>, 1.5)")
-    assert "observed wave-1 mean logit" in eb("mu1", "Normal(<constant>, 1)")
-    assert "arm-blind observed t1 logit" in eb("alpha_offset", "Normal(0, 1.5)")
-    for anchored in ("alpha", "mu1", "alpha_offset"):
-        rationale = eb(anchored, "Normal(<constant>, 1)")
-        if anchored != "alpha_offset":
-            assert priors.EMPIRICAL_BAYES_SENTENCE in rationale
-
-    assert eb("alpha", "Normal(0, 1.5)") == ""
-    assert eb("mu1", "Normal(0, 1)") == ""
-    assert eb("factor_mean", "ZeroSumNormal(1, <constant>)") == ""
-    assert eb("trait_corr_chol", "LKJCorrRV(<constant>, 2)") == ""
-    assert eb("beta", "Normal(0, 0.5)") == ""
-
-
 def test_anchor_mean_alone_does_not_infer_empirical_bayes():
     """A vector location can be chosen externally; its source must be declared."""
     import numpy as np

@@ -25,8 +25,6 @@ This is **descriptive natural-history evidence, not an intervention effect**:
 ``readgrp`` (Down syndrome / average / reading-matched) is a cohort factor with no
 causal warrant. The audit baseline is the paper's Table 2 complete-case
 reproduction (identical to the complete-case core subset the model is fit on).
-Supersedes the standalone ``scripts/fit_historical_growth_model.py`` prototype
-(#163).
 """
 
 from language_reading_predictors.statistical_models.context import (

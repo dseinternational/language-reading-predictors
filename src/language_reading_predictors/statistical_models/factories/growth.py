@@ -67,7 +67,7 @@ def build_growth_model(
     The child-level random intercept and slope are **independent per measure** —
     the within-measure intercept-slope correlation is deliberately omitted at
     n~54, mirroring the joint ITT model's disabled LKJ residual correlation (found
-    prior-dominated at this sample size, ``notes/202604181600-lrp52-58-findings.md``).
+    prior-dominated at this sample size).
     Everything is non-centred for sampling.
 
     ``use_shared_factor`` adds a rank-1 shared child-level growth-tempo factor

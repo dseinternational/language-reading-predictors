@@ -275,7 +275,7 @@ def _kf_itt_missingness_sentence(output_dir: str | Path, config: Mapping) -> str
 def _kf_itt_attrition_bounds_clause(output_dir: str | Path, config: Mapping) -> str | None:
     """A clause for the causal sentence quoting the model-free attrition bounds.
 
-    ``attrition_bounds.csv`` (``itt.write_itt_analysis_set``) completes the
+    ``attrition_bounds.csv`` (``itt.write_itt_analysis_audit``) completes the
     randomised children with no timepoint-2 outcome at the test floor or ceiling
     in the least and most favourable ways and bounds the *raw* timepoint-2 arm
     difference; every ``itt`` fit writes it, but until 2026-08-19 only word

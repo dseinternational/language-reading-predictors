@@ -6,7 +6,7 @@ Named prior constructors shared across the statistical models.
 
 Factories use ``.to_pymc(name)`` to record each fitted distribution, role and
 rationale. Model reports draw density panels from those records, including any
-parameter overrides. ``save_shared_prior_panel`` draws the default catalogue only.
+parameter overrides.
 """
 
 from __future__ import annotations
@@ -823,14 +823,8 @@ _EXTRA_PRIORS: dict[str, "callable[[], Continuous]"] = {
     "hs_tau": horseshoe_tau_prior,
     "hs_lambda": horseshoe_local_prior,
     "hs_c2": horseshoe_slab_prior,
-    # Mechanism-curve GP lengthscales. Without their own keys the ``__ell`` suffix
-    # in :func:`_ctor_key_for_rv` routed every mechanism lengthscale to the generic
-    # ``ell`` constructor, so all 20 HSGP mechanism reports panelled an
-    # ``InverseGamma(3, 1)`` density the model never fitted and printed a hard-coded
-    # ``InverseGamma(5, 5)`` rationale beside a distribution column that (correctly,
-    # read off the RV) said ``InverseGamma(8, 8)`` (#586 finding 3). The two
-    # mechanism constructors are now selectable by key, and the mechanism branch of
-    # ``prior_artifacts`` picks the one the resolved run plan actually declares.
+    # Mechanism-curve GP lengthscales have their own keys because their priors differ
+    # from the generic ``ell`` constructor (#586 finding 3).
     "ell_mech": ell_prior_mech,
     "ell_mech_tight": ell_prior_mech_tight,
 }
@@ -890,55 +884,18 @@ def _dist_from_rv(rv) -> str | None:
 
 # --- Empirical-Bayes anchors (#390 P1) --------------------------------------------
 #
-# Three families locate a prior's *mean* on a statistic of the observed outcomes,
+# Some families locate a prior's *mean* on a statistic of the observed outcomes,
 # which then also enter the likelihood. That is empirical Bayes, not a prior
 # independent of the data, and it means the reported prior-predictive distribution
 # is partly data-informed. Frank ruled on 2026-07-24 that the anchor may be kept
-# (option B) provided the report says so explicitly rather than only carrying the
-# label (condition 2), and that the same label is applied to ``growth`` and ``lcsm``
-# or the reason for not doing so is recorded (condition 3) — the growth anchor being
-# the weaker case, since it is a grand mean over every wave rather than a baseline.
-#
-# Detection is by *distribution* rather than by parameter name, because ``alpha`` is
-# anchored in ``growth`` and a free zero-centred deviation everywhere else. A rendered
-# ``Normal(<constant>, ...)`` mean is precisely the signature of a location computed
-# from data: across the whole suite it matches only ``growth``'s ``alpha`` and
-# ``lcsm``'s ``mu1``. The DiD anchor is added downstream in a Deterministic, so its
-# free ``alpha_offset`` renders zero-centred and is matched by name instead.
+# provided the report says so explicitly. Each factory declares this in the
+# rationale of the anchored prior. A computed mean alone does not establish an
+# empirical-Bayes prior, because a location can also be chosen externally.
 EMPIRICAL_BAYES_SENTENCE = (
     "Empirical Bayes: the prior mean is computed from the same observed outcomes "
     "that enter the likelihood, so this prior is not independent of the data and "
     "the reported prior-predictive distribution is partly data-informed."
 )
-
-_EMPIRICAL_BAYES_ANCHORS: dict[str, str] = {
-    "alpha": (
-        "Per-measure intercept on the logit scale, its mean anchored on the grand "
-        "mean observed logit across all waves (not a baseline wave)."
-    ),
-    "mu1": ("Initial latent level, its mean anchored on the observed wave-1 mean logit per outcome."),
-    "alpha_offset": (
-        "Zero-centred offset around the pooled, arm-blind observed t1 logit "
-        "anchor (pre-randomisation data only); the deterministic alpha is the "
-        "t1-anchored intercept level (the DiD period-1 level; the level "
-        "family's across-wave mean level, #389 finding 2)."
-    ),
-}
-
-
-def empirical_bayes_rationale(base: str, distribution: str | None) -> str:
-    """Rationale for an outcome-anchored prior, or ``""`` if it is not one.
-
-    Returns a *replacement* rather than a suffix: ``growth``'s inline anchored
-    ``alpha`` otherwise inherits :func:`alpha_prior`'s docstring, which describes a
-    zero-centred ``Normal(0, 1.5)`` and so misstates the prior actually fitted, and
-    ``lcsm``'s ``mu1`` reaches no rationale at all.
-    """
-    dist = distribution or ""
-    anchored = base == "alpha_offset" or (base in _EMPIRICAL_BAYES_ANCHORS and dist.startswith("Normal(<constant>,"))
-    if not anchored:
-        return ""
-    return f"{_EMPIRICAL_BAYES_ANCHORS[base]} {EMPIRICAL_BAYES_SENTENCE}"
 
 
 def used_prior_keys(
@@ -1113,20 +1070,3 @@ def plot_and_save(dist: Continuous, output_dir: str, name: str, *, title: str | 
         dist.plot_pdf(pointinterval=False, ax=ax)
     plt.title(title or _prior_title(name))
     return save_styled_figure(output_dir, name, fig=fig)
-
-
-def save_shared_prior_panel(output_dir: str, used: list[str] | None = None) -> list[str]:
-    """Plot the default constructor catalogue, for reference outside a fitted report.
-
-    ``used`` selects constructor keys from :data:`ALL_PRIORS`. When omitted,
-    every shared default is plotted. Use :func:`save_model_prior_panels` for a
-    fitted model, including any parameter overrides.
-    """
-    keys = list(SHARED_PRIORS) if used is None else used
-    paths: list[str] = []
-    for name in keys:
-        ctor = ALL_PRIORS.get(name)
-        if ctor is None:
-            continue
-        paths.append(plot_and_save(ctor(), output_dir, f"prior_{name}"))
-    return paths

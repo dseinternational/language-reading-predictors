@@ -33,6 +33,8 @@
 > Windows Numba workaround added by a LLM-based AI tool (Claude Code/Opus 5.5).
 >
 > Type checking moved to ty by a LLM-based AI tool (Claude Code/Opus 5.5).
+>
+> Helper-module and registry guidance updated by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Contributor instructions
 
@@ -60,7 +62,7 @@ If Windows Numba reports `ran out of registers during register allocation`, set 
 
 Change column names, types and categories in `data_variables.py` first. `Variables` defines names and groups, and `Categories` maps codes to labels. `data_utils.load_data()` applies the schema to `data/rli_data_long.csv`. RLI has four assessment waves per child (`subject_id`). Derived columns use `_GAIN` for changes and `_NEXT` for next-wave values. Keep each child's observations in one machine-learning cross-validation fold.
 
-`ml_utils.py` exposes shared helpers for existing notebooks. `stats_utils.py` handles standardisation, descriptive statistics and dependence measures. `plot_utils.py` saves figures to the chosen output root. The notebooks use Jupytext (`.ipynb` and `.py:percent`) and include historical Random Forest analyses. Use the current fit pipelines for new results.
+`stats_utils.py` handles standardisation, descriptive statistics and dependence measures. `plot_utils.py` saves figures to the chosen output root. The notebooks use Jupytext (`.ipynb` and `.py:percent`) and include historical Random Forest analyses. Use the current fit pipelines for new results.
 
 ### Gradient-boosting models (`models/`)
 
@@ -76,7 +78,7 @@ Declare immutable typed `model_settings` on `SPEC = ModelSpec(...)` and keep `ex
 
 Resolve each family's run plan before loading data or resetting output. Put settings-only constraints in `resolve_<family>_run_plan()` and share construction constraints where needed, as in `mechanism_design.py`. Use `settings_validation.py` to reject values such as `include_group="false"`. Use the same plan for primary fits, ITT/joint influence refits and mechanism exact-LOO refits. Save `resolved_run_plan` in `config.json` and write `model_recipe.md` with the question, rows, likelihood, terms and checks. Record both declared and active settings when the data remove a term.
 
-`definitions.KINDS` lists the families and `definitions.MODEL_REGISTRY` supplies the registered specifications. Derive family lookups from `family_registry.py`. Each model's `fit(config)` imports its owning pipeline directly. Mediation shares one pipeline module, with settings in `mediation_settings.py` and g-formula algorithms in `mediation.py`.
+`definitions.KINDS` lists the families and `definitions.MODEL_REGISTRY` supplies the registered RLI specifications. `registry.discover_models` finds every model module, including the Byrne `lrp-rlm-*` models. Derive family lookups from `family_registry.py`. Each model's `fit(config)` imports its owning pipeline directly. Mediation shares one pipeline module, with settings in `mediation_settings.py` and g-formula algorithms in `mediation.py`.
 
 Keep model construction in `factories/` and orchestration in `pipelines/`. Use ITT as the reference. The tests in `tests/statistical_models/test_pipeline_boundaries.py` enforce these boundaries.
 
