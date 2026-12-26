@@ -19,10 +19,10 @@ Writes results to ``output/tuning/{model_id}/``:
 
 Usage
 -----
-    python scripts/tune_model.py lrp-rli-gbg-012               # 50 trials, Huber policy
-    python scripts/tune_model.py lrp-rli-gbg-012 --n-trials 200
-    python scripts/tune_model.py lrp-rli-gbg-012 --timeout 1800  # cap at 30 min
-    python scripts/tune_model.py lrp-rli-gbg-012 --cv-splits 5 --seed 42
+    uv run python scripts/tune_model.py lrp-rli-gbg-012               # 50 trials, Huber policy
+    uv run python scripts/tune_model.py lrp-rli-gbg-012 --n-trials 150
+    uv run python scripts/tune_model.py lrp-rli-gbg-012 --timeout 1800  # cap at 30 min
+    uv run python scripts/tune_model.py lrp-rli-gbg-012 --cv-splits 5 --seed 42
 """
 
 from __future__ import annotations
@@ -241,19 +241,7 @@ def tune(
     alpha: float | None = None,
     alpha_rule: str | None = ROBUST_MAD_RULE,
 ) -> None:
-    # The registry is keyed on the canonical id (``lrp-rli-gbg-012``) since #168
-    # Phase 2. Build a legacy-alias index over its keys so a legacy id
-    # (``lrpgbg12``) or any canonical form/case resolves — mirroring
-    # scripts/fit_model.py.
-    aliases: dict[str, str] = {}
-    for reg_key in MODELS:
-        aliases[reg_key.lower()] = reg_key
-        try:
-            mid = model_ids.parse_canonical(reg_key)
-        except model_ids.ModelIdError:
-            continue
-        for form in (mid.legacy, mid.display, mid.module):
-            aliases[form.lower()] = reg_key
+    aliases = model_ids.registry_aliases(MODELS)
     key = aliases.get(model_id.strip().lower())
     if key is None:
         print(f"[bold red]Unknown model: {model_id}[/bold red]")

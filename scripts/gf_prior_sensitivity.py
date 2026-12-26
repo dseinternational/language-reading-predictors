@@ -40,8 +40,8 @@ runner, sharing the level/did runners' attach discipline via :mod:`sensitivity`:
   converged (trace-backed, digest-verified, atomic, rolled back on failure).
 
 Usage:
-    python scripts/gf_prior_sensitivity.py --config reporting --attach
-    python scripts/gf_prior_sensitivity.py --config reporting \
+    uv run python scripts/gf_prior_sensitivity.py --config reporting --attach
+    uv run python scripts/gf_prior_sensitivity.py --config reporting \
         --models lrp-rli-gf-005 --attach
 """
 
@@ -133,7 +133,7 @@ def _grid_for(plan) -> tuple[float, ...]:
     return STANDARD_SENSITIVITY_PROXIMAL_TAU_SIGMAS
 
 
-def _items_translation(trace, built, plan, *, n_trials: int, ci_prob: float) -> tuple[float, float, float]:
+def _items_translation(trace, built, *, n_trials: int, ci_prob: float) -> tuple[float, float, float]:
     """(items_mean, items_lo, items_hi): the period-1 AME of the trt toggle.
 
     The family's own headline translation (``treatment_marginal_effect`` with
@@ -238,7 +238,7 @@ def _fit_cell(
     lo_q = (1.0 - REPORTING_CI_PROB) / 2.0
     n_trials = 1 if plan.off_floor else int(MEASURES[outcome].n_trials)
     items_mean, items_lo, items_hi = _items_translation(
-        trace, built, plan, n_trials=n_trials, ci_prob=REPORTING_CI_PROB
+        trace, built, n_trials=n_trials, ci_prob=REPORTING_CI_PROB
     )
     kappa_draws = (
         trace.posterior["kappa"].stack(sample=("chain", "draw")).values

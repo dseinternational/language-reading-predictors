@@ -15,7 +15,7 @@ the baseline-adjusted ``gamma_blocks`` coefficient reported by
 
 Usage::
 
-    python scripts/blocks_vocab_gb_diagnostic.py --config dev
+    uv run python scripts/blocks_vocab_gb_diagnostic.py --config dev
 """
 
 from __future__ import annotations
@@ -30,11 +30,10 @@ from scipy.stats import spearmanr
 import language_reading_predictors.data_utils as data_utils
 from language_reading_predictors import figure_io, model_ids, paths
 from language_reading_predictors.data_variables import Variables as V
-from language_reading_predictors.models.base_model import MODELS
+from language_reading_predictors.models.registry import MODELS
 from language_reading_predictors.models.common import RunConfig
 
 # Vocabulary LEVEL GB models: taught/not-taught receptive & expressive + standardised.
-# _resolve accepts canonical and legacy model IDs.
 VOCAB_LEVEL_MODELS = (
     "lrp-rli-gbl-001",  # b1retau - taught receptive
     "lrp-rli-gbl-002",  # b1extau - taught expressive
@@ -43,24 +42,6 @@ VOCAB_LEVEL_MODELS = (
     "lrp-rli-gbl-005",  # rowpvt  - standardised receptive
     "lrp-rli-gbl-006",  # eowpvt  - standardised expressive
 )
-
-
-def _resolve(model_id: str) -> str:
-    """Resolve a user-supplied id (legacy or canonical, any form) to its registry key.
-
-    Returns the input unchanged when unrecognised so ``MODELS[...]`` raises the
-    usual ``KeyError`` for an unknown model.
-    """
-    aliases: dict[str, str] = {}
-    for key in MODELS:
-        aliases[key.lower()] = key
-        try:
-            mid = model_ids.parse_canonical(key)
-        except model_ids.ModelIdError:
-            continue
-        for form in (mid.legacy, mid.display, mid.module):
-            aliases[form.lower()] = key
-    return aliases.get(model_id.strip().lower(), model_id)
 
 
 def blocks_rank(perm: pd.DataFrame) -> tuple[int | None, float | None, int]:
@@ -81,9 +62,7 @@ def blocks_rank(perm: pd.DataFrame) -> tuple[int | None, float | None, int]:
 
 
 def run_one(base_id: str, config: str, df: pd.DataFrame) -> dict[str, object]:
-    import language_reading_predictors.models  # noqa: F401  (populates MODELS)
-
-    base_id = _resolve(base_id)
+    base_id = model_ids.registry_aliases(MODELS).get(base_id.strip().lower(), base_id)
     cfg = MODELS[base_id]
     target = cfg.target_var
     if V.BLOCKS not in cfg.predictor_vars:

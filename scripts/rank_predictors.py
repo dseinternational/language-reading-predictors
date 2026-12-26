@@ -18,8 +18,8 @@ Use ``scripts/predictability_readout.py --from-ranking`` to read the results.
 
 Run::
 
-    python scripts/rank_predictors.py --model lrp-rli-gbl-006
-    python scripts/rank_predictors.py --model lrp-rli-gbg-012 --quick"""
+    uv run python scripts/rank_predictors.py --model lrp-rli-gbl-006
+    uv run python scripts/rank_predictors.py --model lrp-rli-gbg-012 --quick"""
 
 from __future__ import annotations
 
@@ -339,14 +339,14 @@ def run_model(model_id, *, cutoff=0.4, cv_splits=None, perm_repeats=None, quick=
 
         shutil.rmtree(scratch)
         published = transaction.publish()
-        _print_summary(model_id, target, siblings, full, ranking, cluster_rank, sens,
+        _print_summary(target, siblings, full, ranking, cluster_rank, sens,
                        cond, noskill, published)
         return ranking
     finally:
         transaction.abandon()
 
 
-def _print_summary(model_id, target, siblings, full, ranking, cluster_rank, sens,
+def _print_summary(target, siblings, full, ranking, cluster_rank, sens,
                    cond, noskill, out):
     r2 = full.context.pooled_cv_metrics.get("pooled_r2")
     max_z = ranking["z"].abs().max()

@@ -369,12 +369,7 @@ def test_power_scaling_runs_exactly_once_and_the_runner_knows_it(monkeypatch):
         assert [e for e in events if e.startswith("psense")] == ["psense['alpha']"]
         events.clear()
 
-    # A family hook that reaches for power scaling itself is refused rather than
-    # silently producing a second, differently-scoped sensitivity table.
-    def _second_psense(_ctx):
-        runner_psense = stages._diag.run_psense
-        runner_psense(_ctx, var_names=["alpha"])
-
+    # Simulate a hook recording a second power-scaling stage.
     with pytest.raises(RuntimeError, match="ran twice"):
         runner.run_primary_fit(
             ctx,

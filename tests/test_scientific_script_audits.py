@@ -4,11 +4,13 @@
 """Check denominators, missing scores and transformations in the exploratory analyses."""
 
 import importlib.util
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
+import xarray as xr
 from scipy.stats import t
 
 from language_reading_predictors import paths
@@ -22,6 +24,33 @@ def _load(name):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_design_analysis_uses_registered_outcomes_and_labels_intervals(monkeypatch, tmp_path, capsys):
+    script = _load("design_analysis")
+    outcomes = []
+
+    def sample(**kwargs):
+        n = len(script.pm.modelcontext(None).coords["obs_id"])
+        tau = np.linspace(-0.5, 1.0, 20).reshape(1, -1)
+        posterior = xr.Dataset({
+            "tau": (("chain", "draw"), tau),
+            "eta": (("chain", "draw", "obs_id"), np.zeros((*tau.shape, n))),
+        })
+        return xr.DataTree.from_dict({"posterior": posterior})
+
+    monkeypatch.setattr(sys, "argv", ["design_analysis.py"])
+    monkeypatch.setattr(paths, "set_output_root", lambda root: None)
+    monkeypatch.setattr(paths, "stat_models_dir", lambda: tmp_path)
+    monkeypatch.setattr(script.figure_io, "use_house_fonts", lambda: None)
+    monkeypatch.setattr(script.pm, "sample", sample)
+    monkeypatch.setattr(script, "figure_design_analysis", lambda rows, *_: outcomes.extend(r["sym"] for r in rows))
+    monkeypatch.setattr(script, "figure_rope", lambda *_: None)
+    script.main()
+    assert outcomes == ["L", "W", "B", "TE", "TR", "UE", "UR", "E", "R"]
+    output = capsys.readouterr().out
+    assert output.count("50% [") == output.count("89% [") == 2
+    assert "95% [" not in output
 
 
 def test_zero_adjacent_losses_can_hide_missing_trajectories():
