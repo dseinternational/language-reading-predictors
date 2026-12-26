@@ -5,9 +5,9 @@
 
 Usage::
 
-    python scripts/fit_statistical_model.py lrp-rli-itt-007 --config dev
-    python scripts/fit_statistical_model.py all --config dev
-    python scripts/fit_statistical_model.py lrp-rli-itt-010 --config reporting --render
+    uv run python scripts/fit_statistical_model.py lrp-rli-itt-007 --config dev
+    uv run python scripts/fit_statistical_model.py all --config dev
+    uv run python scripts/fit_statistical_model.py lrp-rli-itt-010 --config reporting --render
 """
 
 from __future__ import annotations
@@ -165,20 +165,7 @@ def main() -> None:
             "the word-reading missing-data sensitivity.[/yellow]"
         )
 
-    # The registry is keyed on the canonical CLI id (``lrp-rli-itt-001``) since #168
-    # Phase 2. Build a legacy-alias index over those keys so a legacy id
-    # (``lrpitt01``) or any canonical form/case still resolves — each canonical key
-    # maps back to its legacy/display/module forms without needing a ``kind`` (the
-    # family is embedded in the canonical id).
-    aliases: dict[str, str] = {}
-    for key in MODELS:
-        aliases[key.lower()] = key
-        try:
-            mid = model_ids.parse_canonical(key)
-        except model_ids.ModelIdError:
-            continue
-        for form in (mid.legacy, mid.display, mid.module):
-            aliases[form.lower()] = key
+    aliases = model_ids.registry_aliases(MODELS)
     normalised = args.model.strip().lower()
     requested = aliases.get(normalised, normalised)
     if requested == "all":

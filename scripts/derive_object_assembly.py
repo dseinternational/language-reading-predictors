@@ -137,9 +137,7 @@ def _append_column(path: Path, name: str, values: list[float | None]) -> None:
     path.write_bytes((newline.join(out) + (newline if trailing else "")).encode("utf-8"))
 
 
-def _values(write: bool) -> tuple[list[float | None], list[float | None]]:
-    wide = pd.read_csv(WIDE_PATH)
-    long = pd.read_csv(LONG_PATH)
+def _values(wide: pd.DataFrame, long: pd.DataFrame) -> tuple[list[float | None], list[float | None]]:
     derived = object_assembly_by_wide_row(wide=wide)
     # Store the subtest at t1 only, as for Block Design. Loaders can broadcast it.
     by_subject = dict(zip(wide[V.SUBJECT_ID], derived, strict=True))
@@ -152,11 +150,11 @@ def _values(write: bool) -> tuple[list[float | None], list[float | None]]:
 
 
 def _apply(write: bool) -> int:
-    wide_values, long_values = _values(write)
+    wide = pd.read_csv(WIDE_PATH)
+    long = pd.read_csv(LONG_PATH)
+    wide_values, long_values = _values(wide, long)
 
     if not write:
-        wide = pd.read_csv(WIDE_PATH)
-        long = pd.read_csv(LONG_PATH)
         problems: list[str] = []
         for path, frame, column, expected in (
             (WIDE_PATH, wide, WIDE_COLUMN, wide_values),

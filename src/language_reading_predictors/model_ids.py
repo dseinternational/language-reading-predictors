@@ -1,14 +1,11 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Model ID documentation updated by a LLM-based AI tool (Codex/GPT-6).
 
-"""Canonical model-ID scheme + legacy <-> canonical resolver (issue #168).
+"""Canonical model IDs and their legacy aliases (issue #168).
 
-Defines the canonical ``<project>-<study>-<family>-<nnn>`` scheme and pure,
-reversible conversions to and from the current (legacy) ids. Phase 1 shipped this
-as a non-destructive compatibility layer; Phase 2 renames the module files, docs
-folders, and output paths to the canonical form, keying the registry on the
-canonical id and resolving legacy ids *forward* to it (the reverse of Phase 1) so
-old ids keep working. Both fit CLIs accept either form.
+Both registries use ``<project>-<study>-<family>-<nnn>`` keys. The fit commands
+accept the canonical forms below and the original IDs via :func:`registry_aliases`.
 
 Three representations of the same id (numbers zero-padded to 3 digits in canonical
 form; the legacy ids use 2 digits, which the transform accounts for):
@@ -21,13 +18,9 @@ CLI / paths      lower, hyphen      ``lrp-rli-itt-010``
 Python module    lower, underscore  ``lrp_rli_itt_010``
 ===============  =================  =================
 
-**Variants (parent+100, issue #168 Frank sign-off).** A variant model
-(``lrpgf01b``, ``lrp77base`` ...) renumbers to *parent + 100* rather than keeping a
-suffix: ``lrpgf01b -> lrp-rli-gf-101``. This yields clean, suffix-free canonical
-ids, but the renumber is **lossy** (the number alone cannot say it was variant
-``b``) and, for the one parent with two variants (``lrp77``), naive parent+100 would
-collide at ``177``. Both are handled by an explicit :data:`_VARIANT_RENUMBER`
-table, so the legacy <-> canonical round-trip stays exact.
+The :data:`_VARIANT_RENUMBER` table maps legacy suffixes to distinct numbers.
+For example, ``lrpgf01b`` becomes ``lrp-rli-gf-101`` and ``lrpgf01m`` becomes
+``lrp-rli-gf-201``. The inverse table recovers the original suffix.
 
 Deliberately dependency-free (stdlib only): the family of a *bare* ``lrp##`` model
 (e.g. ``lrp65``) is not visible in its id, so the caller supplies its ``kind``
@@ -38,6 +31,7 @@ the module importable without the PyMC / model-building stack.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 PROJECT_CODE = "lrp"
@@ -106,10 +100,7 @@ _WORD_SUFFIXES: frozenset[str] = frozenset(
     s for s in VARIANT_ROLE_BY_SUFFIX if len(s) > 1
 )
 
-#: Explicit legacy-variant -> (family code, canonical parent+100 number). Explicit
-#: because parent+100 is lossy (the suffix is unrecoverable from the number) and the
-#: two ``lrp77`` variants would otherwise collide at 177; ``lrp77a=177`` /
-#: ``lrp77base=277`` follows alphabetical suffix order (issue #168 sign-off).
+#: Legacy variant ID to family code and canonical number.
 _VARIANT_RENUMBER: dict[str, tuple[str, int]] = {
     "lrpgf01b": ("gf", 101),
     "lrpgf02b": ("gf", 102),
@@ -176,15 +167,6 @@ _VARIANT_RENUMBER: dict[str, tuple[str, int]] = {
     "lrp77a": ("dose", 177),
     "lrp77base": ("dose", 277),
 }
-#: Retired variant ids. Kept so their canonical numbers are never silently reused by
-#: a new model: ``lrp73base``/``mech-173`` was the age-moderation no-interaction
-#: baseline, retired in #438 when its nested PSIS-LOO comparison was abandoned (its
-#: leave-one-out refits diverge at the default HSGP basis, and the reparameterisation
-#: that fixes the other pairs regresses it from 0 to 10 divergences). See
-#: ``notes/202607251500-mech-hsgp-reparameterisation.md``.
-_RETIRED_VARIANT_NUMBERS: dict[str, tuple[str, int]] = {
-    "lrp73base": ("mech", 173),
-}
 
 #: Inverse of :data:`_VARIANT_RENUMBER`: (family, canonical number) -> legacy id.
 _VARIANT_LEGACY_ID: dict[tuple[str, int], str] = {
@@ -198,14 +180,13 @@ _VARIANT_LEGACY_ID: dict[tuple[str, int], str] = {
 _ALL_FAMILY_CODES: frozenset[str] = frozenset(FAMILY_BY_KIND.values()) | {"gbg", "gbl"}
 
 
-def _alt(options) -> str:
+def _alt(options: Iterable[str]) -> str:
     """Regex alternation, longest option first so no shorter code shadows a longer one."""
     return "|".join(sorted(options, key=lambda s: (-len(s), s)))
 
 
 # The legacy regex derives its family + suffix sub-patterns from the declared maps
-# above, so the maps and the parser cannot drift. The canonical regex has no suffix
-# group: under parent+100 every canonical id is ``project-study-family-nnn``.
+# above. Canonical IDs have no suffix.
 _LETTER_SUFFIX_CLASS = "".join(sorted(_LETTER_SUFFIXES))
 
 # The fam group accepts every family code so the ``rlm`` study can embed the
@@ -232,7 +213,7 @@ class ModelIdError(ValueError):
 class ModelId:
     """A parsed canonical model id and its three rendered forms.
 
-    ``number`` is the *canonical* number (parent+100 for variants); ``suffix`` holds
+    ``number`` is the canonical number. ``suffix`` holds
     the original legacy suffix as metadata only (it drives ``variant_role`` and the
     exact legacy round-trip, and is **not** rendered into the canonical forms).
     """
@@ -244,15 +225,9 @@ class ModelId:
     suffix: str | None = None
 
     @property
-    def _tail(self) -> str:
-        # parent+100 folds any variant suffix into the number, so the canonical
-        # tail is always just the zero-padded number.
-        return f"{self.number:03d}"
-
-    @property
     def cli(self) -> str:
         """Lower-hyphen form used on the CLI and in output paths."""
-        return f"{self.project}-{self.study}-{self.family}-{self._tail}"
+        return f"{self.project}-{self.study}-{self.family}-{self.number:03d}"
 
     @property
     def display(self) -> str:
@@ -321,11 +296,10 @@ def parse_legacy(legacy_id: str, *, kind: str | None = None, study: str | None =
             f"Bare id {legacy_id!r} needs its kind to resolve a family code."
         )
     if suffix is not None:
-        # Variant: take the canonical parent+100 number from the explicit table.
         entry = _VARIANT_RENUMBER.get(legacy_id.lower())
         if entry is None:
             raise ModelIdError(
-                f"Variant id {legacy_id!r} is not in the parent+100 renumber table."
+                f"Variant id {legacy_id!r} is not in the variant renumber table."
             )
         family, number = entry
     else:
@@ -362,10 +336,13 @@ def parse_canonical(canonical_id: str) -> ModelId:
         raise ModelIdError(f"Unrecognised canonical model id: {canonical_id!r}")
     family = m.group("family")
     number = int(m.group("num"))
-    # A number in a variant's parent+100 slot recovers its original suffix (for
-    # variant_role + the exact legacy round-trip); everything else is a base model.
     legacy = _VARIANT_LEGACY_ID.get((family, number))
-    suffix = _LEGACY_RE.match(legacy).group("suffix") if legacy is not None else None
+    suffix = None
+    if legacy is not None:
+        match = _LEGACY_RE.fullmatch(legacy)
+        if match is None:
+            raise ModelIdError(f"Invalid legacy variant in renumber table: {legacy!r}")
+        suffix = match.group("suffix")
     return ModelId(
         project=m.group("project"),
         study=m.group("study"),
@@ -373,6 +350,24 @@ def parse_canonical(canonical_id: str) -> ModelId:
         number=number,
         suffix=suffix,
     )
+
+
+def registry_aliases(keys: Iterable[str]) -> dict[str, str]:
+    """Index CLI, display, module and legacy IDs by their lower-case spelling.
+
+    Starting from registered keys resolves bare aliases such as ``lrp65`` without
+    importing model specifications. Custom keys remain usable by name.
+    """
+    aliases: dict[str, str] = {}
+    for key in keys:
+        aliases[key.lower()] = key
+        try:
+            mid = parse_canonical(key)
+        except ModelIdError:
+            continue
+        for form in (mid.legacy, mid.cli, mid.module):
+            aliases[form.lower()] = key
+    return aliases
 
 
 def to_legacy(canonical_id: str) -> str:
@@ -390,10 +385,8 @@ def resolve_to_canonical(
 ) -> str:
     """Normalise any id (legacy or canonical, any form) to its canonical CLI id.
 
-    The Phase-2 forward resolver: the registry is keyed on the canonical id, so a
-    legacy id supplied on the CLI is mapped *forward* to it. A bare legacy id
-    (``lrp65``) needs its ``kind``; callers without it should resolve via the
-    registry's own legacy-alias index instead. Anything unrecognised is returned
+    A bare legacy ID such as ``lrp65`` needs its ``kind``. Callers without it
+    can use :func:`registry_aliases` with the registered keys. Anything unrecognised is returned
     unchanged so the caller's own "unknown model" handling still fires.
     """
     stripped = model_id.strip()

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 """
-Model registry — shared defaults and the global ``MODELS`` dict.
+Public import for the gradient-boosting model registry.
 
 ``MODELS`` is populated automatically when model-definition classes
 (subclasses of ``ModelDefinition``) are imported. This module re-exports

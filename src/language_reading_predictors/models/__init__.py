@@ -5,7 +5,7 @@
 Models package.
 
 Imports ``base_model`` first (defines ``ModelDefinition`` and the global
-``MODELS`` dict), then ``registry`` (shared defaults), then the
+``MODELS`` dict), then ``registry`` (re-exports ``MODELS``), then the
 per-problem modules so their class definitions auto-register into
 ``MODELS`` at import time. Module files use the canonical #168 underscore
 names (``lrp_rli_gbg_012``); each class still auto-registers under its

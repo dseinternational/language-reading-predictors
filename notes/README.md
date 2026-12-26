@@ -1,4 +1,6 @@
 > [!NOTE]
+> Catalogue and script review entry added by a LLM-based AI tool (Codex/GPT-6).
+>
 > December review entry added by a LLM-based AI tool (Codex/GPT-6).
 >
 > Drafted by a LLM-based AI tool (Codex/GPT-6).
@@ -59,6 +61,8 @@ Earlier rebuilds remain evidence of their own runs. Check each fit's configurati
 Other retained design notes, source audits and reviews provide the evidence behind these decisions. A proposal is not an approved method. A completed audit's list of open issues describes its date; check later remediation notes and current code before treating those issues as unresolved.
 
 ## Removed or superseded records
+
+The [26 December catalogue and script checks](20261226-model-catalogue-and-scripts.md) cover a retired comparison, missing catalogue entries and two scripts that could no longer load their models.
 
 The [23 December housekeeping note](20261223-housekeeping.md) lists the dependency, theme and documentation-review notes removed since October, with the unused code and scripts removed at the same time.
 

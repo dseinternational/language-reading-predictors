@@ -16,15 +16,15 @@ Regenerates the two figures in
 
 Models are refit (``--draws`` posterior draws; a quick dev-style sample by
 default) rather than read from disk, so the script is self-contained. It uses
-:func:`reporting.rope_summary` and the adopted minimally-important differences
+:func:`summaries.rope.rope_summary` and the adopted minimally-important differences
 :data:`measures.ROPE_DELTA`. Figures are written to
 ``output/statistical_models/models/design_analysis/`` (git-ignored); ``--refresh-note``
 also copies them into ``notes/assets/`` to update the committed note.
 
 Usage::
 
-    python scripts/design_analysis.py
-    python scripts/design_analysis.py --draws 1500 --refresh-note
+    uv run python scripts/design_analysis.py
+    uv run python scripts/design_analysis.py --draws 1500 --refresh-note
 """
 
 from __future__ import annotations
@@ -36,7 +36,6 @@ from language_reading_predictors.statistical_models.summaries import rope as _ro
 import argparse
 import os
 import shutil
-import warnings
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -51,25 +50,26 @@ from language_reading_predictors.statistical_models.factories.itt import build_i
 from language_reading_predictors.statistical_models.itt import resolve_itt_run_plan
 from language_reading_predictors.statistical_models.measures import MEASURES, ROPE_DELTA
 from language_reading_predictors.statistical_models.preprocessing import load_and_prepare
+from language_reading_predictors.statistical_models.posteriors import REPORTING_CI_PROB
+from language_reading_predictors.statistical_models.registry import discover_models
 from language_reading_predictors.statistical_models.sampling_quality import (
     sampling_quality,
 )
 
 matplotlib.use("Agg")
-warnings.filterwarnings("ignore")
 
-# Graded single-outcome available-case modified ITT models, by module / symbol. Floored P, N (off-floor
-# Bernoulli tau) are excluded — they live on a probability scale.
+# Graded outcomes in the original design analysis. The two off-floor outcomes
+# use a different scale. Read each outcome symbol from its registered spec.
 GRADED = [
-    ("lrp-rli-itt-007", "L"),
-    ("lrp-rli-itt-010", "W"),
-    ("lrp-rli-itt-008", "B"),
-    ("lrp-rli-itt-002", "TE"),
-    ("lrp-rli-itt-001", "TR"),
-    ("lrp-rli-itt-004", "UE"),
-    ("lrp-rli-itt-003", "UR"),
-    ("lrp-rli-itt-006", "E"),
-    ("lrp-rli-itt-005", "R"),
+    "lrp-rli-itt-007",
+    "lrp-rli-itt-010",
+    "lrp-rli-itt-008",
+    "lrp-rli-itt-002",
+    "lrp-rli-itt-001",
+    "lrp-rli-itt-004",
+    "lrp-rli-itt-003",
+    "lrp-rli-itt-006",
+    "lrp-rli-itt-005",
 ]
 LABELS = {m.symbol: m.label for m in MEASURES.values()}
 
@@ -110,9 +110,9 @@ def _refit_convergence(model, idata) -> dict:
     return dict(max_rhat=max_rhat, min_ess=min_ess, n_div=n_div, converged=converged)
 
 
-def fit_outcome(mod_name, sym, draws, tune, chains, seed):
-    module = __import__(f"language_reading_predictors.statistical_models.{mod_name}", fromlist=["SPEC"])
-    built = _prepare_and_build(module.SPEC)
+def fit_outcome(spec, draws, tune, chains, seed):
+    sym = spec.outcome_symbol
+    built = _prepare_and_build(spec)
     with built.model:
         idata = pm.sample(
             draws=draws,
@@ -122,13 +122,11 @@ def fit_outcome(mod_name, sym, draws, tune, chains, seed):
             progressbar=False,
             random_seed=seed,
         )
-    # SimpleNamespace-like trace wrapper for the reporting helpers (.posterior).
-    trace = type("T", (), {"posterior": idata.posterior})()
     tau = np.asarray(idata.posterior["tau"]).ravel()
     G = np.asarray(built.prepared.G)
     n_trials = int(built.prepared.n_trials[sym])
     # Per-draw items-scale average marginal effect (shared core).
-    _, ame_prob = _itt_summary._itt_ame_draws(trace, G=G)
+    _, ame_prob = _itt_summary._itt_ame_draws(idata, G=G)
     items = ame_prob * n_trials
     # Record convergence for this refit: the evidence-strength note is built from
     # these tau/s, so a silently non-converged refit must be surfaced and must
@@ -136,10 +134,9 @@ def fit_outcome(mod_name, sym, draws, tune, chains, seed):
     conv = _refit_convergence(built.model, idata)
     return dict(
         sym=sym,
-        trace=trace,
+        trace=idata,
         G=G,
         n_trials=n_trials,
-        tau=tau,
         items=items,
         mean=float(tau.mean()),
         sd=float(tau.std(ddof=1)),
@@ -294,7 +291,7 @@ def figure_rope(results, out_png, out_pdf):
 def print_cards(results):
     by = {r["sym"]: r for r in results}
     print("\n" + "=" * 78)
-    print("ROPE summaries (reporting.rope_summary, adopted delta from ROPE_DELTA)")
+    print("ROPE summaries (summaries.rope.rope_summary, adopted delta from ROPE_DELTA)")
     print("=" * 78)
     for sym in ("L", "W"):
         r = by[sym]
@@ -303,7 +300,8 @@ def print_cards(results):
         print(
             f"{sym} {LABELS[sym]} (n={r['n']}, {r['n_trials']} items, delta={delta:g})\n"
             f"  items: median {s['items_median']:+.2f}  "
-            f"95% [{s['items_lo']:+.2f}, {s['items_hi']:+.2f}]\n"
+            f"50% [{s['items_lo50']:+.2f}, {s['items_hi50']:+.2f}]  "
+            f"{REPORTING_CI_PROB:.0%} [{s['items_lo']:+.2f}, {s['items_hi']:+.2f}]\n"
             f"  pd = {s['pd']:.3f} ({s['direction_label']});  "
             f"P(benefit>=delta) = {s['prob_benefit_ge_delta']:.3f} ({s['benefit_label']});  "
             f"in-ROPE = {s['prob_in_rope']:.3f}"
@@ -339,9 +337,11 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     results = []
-    for mod_name, sym in GRADED:
-        print(f"fitting {sym} ({mod_name}) ...")
-        results.append(fit_outcome(mod_name, sym, args.draws, args.tune, args.chains, args.seed))
+    models = discover_models()
+    for model_id in GRADED:
+        spec = models[model_id].SPEC
+        print(f"fitting {spec.outcome_symbol} ({model_id}) ...")
+        results.append(fit_outcome(spec, args.draws, args.tune, args.chains, args.seed))
 
     print("\n" + "=" * 78)
     print(f"{'outcome':26s} {'n':>4s} {'tau':>8s} {'s':>7s} {'|t|/s':>7s}")
@@ -375,7 +375,7 @@ def main():
                 f"({', '.join(failing)}). The committed note must not be refreshed "
                 "from non-converged refits — inspect the printed diagnostics: low ESS "
                 "/ high R-hat usually clears with larger --draws/--tune, but "
-                "divergences (or a non-finite BFMI) point to a geometry problem that "
+                "divergences can indicate a geometry problem that "
                 "needs reparameterisation, not just more draws."
             )
         notes_assets = os.path.join(str(_paths.DOCS_DIR), "..", "notes", "assets")

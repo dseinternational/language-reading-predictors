@@ -22,15 +22,15 @@ from language_reading_predictors.statistical_models import definitions as D
 _STAT_DIR = Path(D.__file__).resolve().parent
 _GB_DIR = _STAT_DIR.parent / "models"
 
-# (legacy id, kind, expected canonical CLI form) — one per family + each variant
-# kind. Variants renumber to parent+100 (issue #168): lrpgf01b -> gf-101, and the
-# two lrp77 variants split a=177 / base=277.
+# Examples of legacy IDs, kinds and canonical CLI forms, including variant blocks.
 _CASES: list[tuple[str, str | None, str]] = [
     ("lrpitt10", "itt", "lrp-rli-itt-010"),
     ("lrpitt01", "itt", "lrp-rli-itt-001"),
     ("lrpitt08b", "itt", "lrp-rli-itt-108"),
     ("lrpitt15b", "joint", "lrp-rli-itt-115"),
     ("lrpgf01b", "gain_factors", "lrp-rli-gf-101"),
+    ("lrpgf01m", "gain_factors", "lrp-rli-gf-201"),
+    ("lrpgf06f", "gain_factors", "lrp-rli-gf-306"),
     ("lrplf08", "level_factors", "lrp-rli-lf-008"),
     ("lrpdid07base", "did", "lrp-rli-did-107"),
     ("lrpal01d", "aligned", "lrp-rli-al-101"),
@@ -86,6 +86,8 @@ def test_resolve_to_legacy_accepts_every_form() -> None:
     # A legacy id, the ``all`` sentinel and an unknown string pass through unchanged
     # so the CLIs' own resolution / error handling still fires.
     assert M.resolve_to_legacy("lrpitt10") == "lrpitt10"
+    assert M.resolve_to_legacy("LRPITT10") == "LRPITT10"
+    assert M.resolve_to_legacy("ALL") == "ALL"
     assert M.resolve_to_legacy("all") == "all"
     assert M.resolve_to_legacy("bogus") == "bogus"
 
@@ -163,10 +165,22 @@ def test_unknown_canonical_family_is_not_treated_as_canonical() -> None:
         M.parse_canonical("lrp-rli-zzz-010")
 
 
-def test_resolution_is_case_insensitive_after_lowering() -> None:
-    # The CLIs lower-case the resolved id before the (lower-case) registry lookup,
-    # so an upper-case legacy id, an upper-case canonical id and the ``all`` sentinel
-    # all resolve. Mirrors how both fit_model.py and fit_statistical_model.py resolve.
-    assert M.resolve_to_legacy("LRP-RLI-ITT-010").lower() == "lrpitt10"
-    assert M.resolve_to_legacy("LRPITT10").lower() == "lrpitt10"
-    assert M.resolve_to_legacy("ALL").lower() == "all"
+def test_registry_aliases_cover_all_models_without_importing_them() -> None:
+    ids = _model_canonical_ids()
+    aliases = M.registry_aliases(ids)
+    for canonical in ids:
+        mid = M.parse_canonical(canonical)
+        for form in (mid.cli, mid.display, mid.module, mid.legacy.upper()):
+            assert aliases[form.lower()] == canonical
+    assert "all" not in aliases
+    assert "lrp-rli-zzz-010" not in aliases
+    assert M.registry_aliases(["Custom"]) == {"custom": "Custom"}
+
+
+def test_retired_age_moderation_comparator_stays_reserved() -> None:
+    # The no-interaction comparator was retired in #438.
+    aliases = M.registry_aliases(_model_canonical_ids())
+    assert "lrp-rli-mech-173" not in aliases
+    assert "lrp73base" not in aliases
+    with pytest.raises(M.ModelIdError):
+        M.parse_legacy("lrp73base", kind="mechanism")

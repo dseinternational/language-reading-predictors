@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from language_reading_predictors.statistical_models.documentation import (
@@ -28,6 +29,22 @@ def test_inventory_explains_how_the_count_is_guarded():
 
     assert "registry-counts.json" in inventory
     assert "check_statistical_documentation.py" in inventory
+
+
+def test_catalogue_covers_the_rli_outcome_symbols_and_score_limits():
+    from language_reading_predictors.statistical_models.measures import MEASURES
+
+    inventory = (REPOSITORY_ROOT / "docs" / "models" / "README.md").read_text(encoding="utf-8")
+    section = inventory.split("## Outcome symbols (Layer 2)", 1)[1].split("\n## ", 1)[0]
+    limits = {}
+    for row in section.splitlines():
+        if not row.startswith("| `"):
+            continue
+        symbols, _, maximum, _ = row.strip("|").split("|")
+        for symbol in re.findall(r"`([^`]+)`", symbols):
+            assert symbol not in limits
+            limits[symbol] = int(maximum)
+    assert limits == {symbol: measure.n_trials for symbol, measure in MEASURES.items()}
 
 
 def test_undergraduate_itt_route_covers_the_phase_4_contract():

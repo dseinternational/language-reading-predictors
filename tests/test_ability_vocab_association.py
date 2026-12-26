@@ -16,6 +16,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import xarray as xr
 from scipy.special import expit
 
 _SCRIPT = (
@@ -29,6 +30,20 @@ def mod():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def test_read_default_models_from_canonical_fit_directories(mod, tmp_path, monkeypatch):
+    monkeypatch.setattr(mod.paths, "stat_models_dir", lambda: tmp_path)
+    posterior = xr.Dataset({"gamma_blocks": (("chain", "draw"), [[0.1, 0.3]])})
+    for model_id in mod.DEFAULT_MODELS:
+        folder = tmp_path / f"{model_id}-dev"
+        folder.mkdir()
+        posterior.to_netcdf(folder / "trace.nc", group="posterior", engine="h5netcdf")
+
+    rows = [mod.read_model(model_id, "dev") for model_id in mod.DEFAULT_MODELS]
+    assert [row["outcome"] for row in rows] == ["TR", "TE", "UR", "UE", "R", "E"]
+    assert all(row["gamma_logit_median"] == pytest.approx(0.2) for row in rows)
+    assert mod.read_model("lrp_rli_itt_017", "dev") == rows[0]
 
 
 def test_summarise_gamma_logit_stats(mod):

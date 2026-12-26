@@ -1,5 +1,6 @@
 # Copyright (c) 2026 Down Syndrome Education International and contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Interval guidance updated by a LLM-based AI tool (Codex/GPT-6).
 
 """Summarise adjusted block-design associations across six vocabulary outcomes.
 
@@ -9,20 +10,21 @@ is an observed ability measure; adjustment does not remove confounding by latent
 general ability. The coefficient describes an adjusted association, not a causal
 effect or a tested improvement in held-out prediction.
 
-Writes a CSV and forest plot with logit coefficients, 50/90/95% equal-tailed
-intervals and direction probabilities. If ``eta`` is available, also reports the
-change in expected post-score after adding one SD of block design to each fitted
-profile. This score contrast has a 90% interval.
+This exploratory check retains the original interval conventions. The CSV
+includes 50%, 90% and 95% intervals for logit coefficients. The plot shows
+the 50% and 95% intervals. When ``eta`` is available, the CSV also gives a 90%
+interval for the change in expected post-score after adding one SD of block
+design to each fitted profile. Use the fitted reports and METHODS.md for
+publication.
 
 Usage::
 
-    python scripts/ability_vocab_association.py --config dev
+    uv run python scripts/ability_vocab_association.py --config dev
 """
 
 from __future__ import annotations
 
 import argparse
-import importlib
 import os
 
 import arviz as az
@@ -31,8 +33,9 @@ import pandas as pd
 from dse_research_utils.statistics.intervals import eti_1d, eti_bands
 from scipy.special import expit
 
-from language_reading_predictors import figure_io, paths
+from language_reading_predictors import figure_io, model_ids, paths
 from language_reading_predictors.statistical_models.measures import MEASURES
+from language_reading_predictors.statistical_models.registry import discover_models
 from dse_research_utils.statistics.evidence import evidence_label, favoured_direction
 
 # The ability-adjusted available-case modified ITT family (LRPITT17-24), restricted to the six vocabulary
@@ -47,11 +50,7 @@ DEFAULT_MODELS = (
     "lrp-rli-itt-022",  # E  - standardised expressive vocabulary (eowpvt)
 )
 ADJUSTER = "gamma_blocks"
-
-
-def _spec(model_id: str):
-    mod = importlib.import_module(f"language_reading_predictors.statistical_models.{model_id}")
-    return mod.SPEC
+MODELS = discover_models()
 
 
 def summarise_gamma(g: np.ndarray, eta: np.ndarray | None, n_trials: int) -> dict[str, object]:
@@ -90,20 +89,20 @@ def summarise_gamma(g: np.ndarray, eta: np.ndarray | None, n_trials: int) -> dic
 
 def read_model(model_id: str, config: str) -> dict[str, object]:
     """Extract the ``gamma_blocks`` adjusted-association summary for one model."""
-    spec = _spec(model_id)
-    symbol = spec.outcome_symbol
+    model_id = model_ids.parse_canonical(model_id).cli
+    symbol = MODELS[model_id].SPEC.outcome_symbol
     measure = MEASURES[symbol]
-    model_dir = os.path.join(paths.output_root(), "statistical_models", "models", f"{model_id}-{config}")
-    trace = az.from_netcdf(os.path.join(model_dir, "trace.nc"))
-    post = trace.posterior
-    if ADJUSTER not in post:
-        raise KeyError(
-            f"{model_id}: {ADJUSTER!r} not in posterior -- is this an ability-adjusted (adjust_for=('blocks',)) model?"
-        )
-    g = post[ADJUSTER].stack(sample=("chain", "draw")).values  # (S,)
-    eta = None
-    if "eta" in post:
-        eta = post["eta"].stack(sample=("chain", "draw")).transpose("obs_id", "sample").values  # (n_obs, S)
+    trace_path = paths.stat_models_dir() / f"{model_id}-{config}" / "trace.nc"
+    with az.from_netcdf(trace_path) as trace:
+        post = trace.posterior
+        if ADJUSTER not in post:
+            raise KeyError(
+                f"{model_id}: {ADJUSTER!r} not in posterior -- is this an ability-adjusted (adjust_for=('blocks',)) model?"
+            )
+        g = post[ADJUSTER].stack(sample=("chain", "draw")).values  # (S,)
+        eta = None
+        if "eta" in post:
+            eta = post["eta"].stack(sample=("chain", "draw")).transpose("obs_id", "sample").values  # (n_obs, S)
     return {
         "config": config,
         "model_id": model_id,
@@ -156,7 +155,7 @@ def main() -> None:
         str(paths.stat_comparison_dir()),
         "ability_vocab_association.csv",
     )
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     df.to_csv(out, index=False)
     _forest(df, os.path.splitext(out)[0] + ".png")
 
