@@ -1,0 +1,11 @@
+### Relationships between predictors
+
+Correlated measures can share predictive information. Distance correlation and mutual information measure dependence. Spearman correlation also shows direction.
+
+![Distance-correlation dendrogram](distance_corr_dendrogram.png){#fig-dcorr-dendrogram .lightbox fig-align="left"}
+
+![Distance-correlation heatmap](distance_corr_heatmap.png){#fig-dcorr-heatmap .lightbox fig-align="left"}
+
+![Spearman rank correlation heatmap](spearman_heatmap.png){#fig-spearman .lightbox fig-align="left"}
+
+![Mutual information heatmap](mutual_info_heatmap.png){#fig-mi .lightbox fig-align="left"}

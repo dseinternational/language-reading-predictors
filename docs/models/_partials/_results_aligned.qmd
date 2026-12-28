@@ -1,17 +1,4 @@
-
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
-
-::: {.callout-note}
-Substantially corrected by a LLM-based AI tool (Codex/GPT-5).
-:::
-
 ## Results
-
-The aligned per-protocol design has no clean randomised treatment coefficient. Every coefficient below, including the cohort contrast, is an adjusted association.
-
-This section reports how each predictor tracks the aligned post-score. Because the cohort was defined by who actually followed the protocol rather than by random assignment, no term here is causal; each one is an association that could be driven by other differences between children.
 
 ```{python}
 # | echo: false
@@ -19,7 +6,7 @@ factor_summary = _csv("factor_summary.csv")
 factor_summary if factor_summary is not None else "No factor summary."
 ```
 
-_How to read the factor summary:_ each row is one predictor. `median` is the posterior median of its coefficient (the typical association after adjustment), `lo`/`hi` are the ends of the credible interval (the plausible range), and `prob_positive` is the share of posterior mass above zero (near 1 means the association is reliably positive, near 0 reliably negative, near 0.5 undecided).
+Each row gives an adjusted coefficient, its credible interval and the posterior probability of a positive association.
 
 ```{python}
 # | echo: false
@@ -52,7 +39,7 @@ print(
 
 ### Cohort Marginal
 
-This is the aligned immediate-vs-wait-list gap. For ordinary bounded-count outcomes it is shown in items; for an off-floor Bernoulli outcome it is the difference in the probability of moving above zero, shown in percentage points.
+Positive differences favour the immediate arm. The contrast is in test items or, for a binary outcome, percentage points above zero at the endpoint.
 
 ```{python}
 # | echo: false
@@ -88,8 +75,6 @@ else:
     ]
 _cohort_display
 ```
-
-_How to read the cohort marginal:_ the median is the typical immediate-minus-wait-list difference (positive favours immediate), the 50% and 89% limits show uncertainty, and `prob_positive` or `prob_trt_pos` is the probability that the gap is above zero. The unit is items for ordinary scores and percentage points for off-floor outcomes. This is per-protocol, so read it as an association, not a randomised effect.
 
 ```{python}
 # | echo: false

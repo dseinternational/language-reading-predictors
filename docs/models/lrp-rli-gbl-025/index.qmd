@@ -14,46 +14,11 @@ format:
     toc-depth: 3
 ---
 
-::: {.callout-note}
-Statistical wording corrected by a LLM-based AI tool (Codex/GPT-6), 23 September 2026.
-:::
+{{< include _gb_partials/_header.qmd >}}
 
-::: {.callout-note}
-Clarity and currency edits by a LLM-based AI tool (Codex/GPT-6).
-:::
+## Model
 
-::: {.callout-note}
-Drafted by a LLM-based AI tool (Claude Code/Opus 4.8).
-:::
-
-::: {.callout-warning title="Warning: Preliminary model output"}
-
-This model output is preliminary and likely to change as the model evolves and further data are received.
-:::
-
-```{python}
-import json
-import pandas as pd
-pd.set_option("display.float_format", "{:.4f}".format)
-
-with open("config.json") as f:
-    config = json.load(f)
-
-with open("metrics.json") as f:
-    metrics = json.load(f)
-```
-
-## Overview
-
-LRPGBL25 models **language sample maximum utterance length** (`lsammax`) at the observed timepoint. `lsammax` is the maximum utterance length from a coded sample of the child's spontaneous connected speech.
-
-The other language-sample measures are recorded at t1–t2 only and are therefore **absent from the default predictor pool**, so this model cannot be carried by same-instrument siblings — its predictors are necessarily cross-instrument. Two waves (≈106 rows) make even the level model exploratory; no gain model is fitted.
-
-Cross-validation is group-aware (`GroupKFold`, grouped by `subject_id`) to prevent leakage across a child's repeated measures.
-
-::: {.callout-important title="Exploratory — associational, not causal"}
-The importance rankings and SHAP directions below describe associations in these data, not causal effects: a high-ranking predictor is not necessarily a useful target for intervention, and `same_skill_of_outcome` flags any predictor that concurrently restates the outcome. A Bayesian model also needs a suitable design and assumptions before a contrast can be interpreted causally.
-:::
+LightGBM predicts the observed maximum utterance length score (`lsammax`) from measures at the same assessment. Language samples are available only at t1 and t2. Other language-sample measures are excluded.
 
 ## What this model found
 
@@ -83,23 +48,7 @@ else:
     )
 ```
 
-## Configuration
-
 {{< include _gb_partials/_configuration.qmd >}}
-
-### Predictor variables
-
-```{python}
-#| output: asis
-print(", ".join(f"`{v}`" for v in config["predictor_vars"]))
-```
-
-### Target variable
-
-```{python}
-target_desc = pd.read_csv("target_describe.csv", index_col=0)
-target_desc
-```
 
 {{< include _gb_partials/_validation.qmd >}}
 
@@ -107,7 +56,7 @@ target_desc
 
 ### Permutation importance
 
-Permutation importance measures how much prediction error increases when a predictor is shuffled between children. Each child receives a donor child's values at matching assessment waves. Donors must have the same observed-wave schedule, so this measures importance conditional on that schedule. Children with a unique schedule cannot move; `permutation_schedule_support.csv` reports that limitation. Each fold predicts only its held-out children; the predictions are then combined to calculate one root mean squared error (RMSE) per shuffle. Importance is measured in RMSE units. The models use a Huber objective and RMSE scoring. Huber limits the residual gradient beyond its threshold, but its predictions need not be conditional means for skewed or floored outcomes. RMSE-based importance measures how much these fitted predictions worsen under the specified shuffle. The table lists every predictor; the box plot shows the ten with the largest mean importance.
+Importance is the change in held-out root mean squared error (RMSE) after shuffling a predictor between children with matching assessment schedules. Positive values mean predictions worsened. Missing values indicate that the shuffle could not assess the predictor.
 
 ```{python}
 #| output: asis
@@ -116,138 +65,27 @@ from language_reading_predictors.models._reporting import gb_permutation_support
 print(gb_permutation_support_markdown("."))
 ```
 
-
 ```{python}
 perm_imp = pd.read_csv("permutation_importance.csv")
 perm_imp
 ```
-The box plot shows the variation across shuffles. Positive importance means shuffling increased prediction error; a value near zero means the model changed little under the permitted shuffles. Missing importance means the predictor is not assessable under this design. This spread is not a credible interval for a causal effect.
 
-![Permutation importances](permutation_importance.png){#fig-perm-importance .lightbox fig-align="left"}
+![Change in RMSE across shuffles for the ten leading predictors](permutation_importance.png){#fig-perm-importance .lightbox fig-align="left"}
 
-### Predictor-relationship diagnostics
-
-#### Distance-correlation dendrogram
-
-![Distance-correlation dendrogram](distance_corr_dendrogram.png){#fig-dcorr-dendrogram .lightbox fig-align="left"}
-
-#### Distance-correlation heatmap
-
-![Distance-correlation heatmap](distance_corr_heatmap.png){#fig-dcorr-heatmap .lightbox fig-align="left"}
-
-#### Spearman rank correlation
-
-![Spearman rank correlation heatmap](spearman_heatmap.png){#fig-spearman .lightbox fig-align="left"}
-
-#### Mutual information
-
-![Mutual information heatmap](mutual_info_heatmap.png){#fig-mi .lightbox fig-align="left"}
+{{< include _gb_partials/_relationships.qmd >}}
 
 ### SHAP analysis
 
-[SHAP (SHapley Additive exPlanations)](https://shap.readthedocs.io/) values decompose each prediction into per-feature contributions, giving the *direction* of each predictor to pair with the permutation-importance magnitude.
-
-#### Global feature importance (bar)
-
-The bar plots show the ten predictors with the largest mean |SHAP| and collapse the rest into one "other features" row.
+Bars rank predictors by their average absolute contribution. In the summary plot, red marks higher predictor values and blue marks lower ones. Points to the right of zero raise the prediction.
 
 ![SHAP bar plot](shap_bar.png){#fig-shap-bar .lightbox fig-align="left"}
 
-#### Clustered feature importance
-
 ![SHAP clustered bar plot](shap_bar_clustered.png){#fig-shap-bar-clustered .lightbox fig-align="left"}
-
-#### Summary (beeswarm) plot
 
 ![SHAP summary plot](shap_summary.png){#fig-shap-summary .lightbox fig-align="left"}
 
-#### Waterfall plot (most representative observation)
-
-![SHAP waterfall plot](shap_waterfall.png){#fig-shap-waterfall .lightbox fig-align="left"}
-
 {{< include _gb_partials/_waterfalls.qmd >}}
 
+{{< include _gb_partials/_scatter.qmd >}}
 
-#### SHAP scatter plots by predictor
-
-```{python}
-#| output: asis
-from pathlib import Path
-
-try:
-    order = perm_imp.sort_values("importance_mean", ascending=False)["feature"].tolist()
-except Exception:
-    order = list(config["predictor_vars"])
-
-available = [f for f in order if Path(f"shap_scatter_{f}.png").exists()]
-
-print("::: {layout-ncol=2}")
-for feat in available:
-    print(f"![{feat}](shap_scatter_{feat}.png){{.lightbox}}\n")
-print(":::")
-```
-
-## Partial dependence
-
-![Partial dependence plots](partial_dependence.png){#fig-partial-dependence .lightbox fig-align="left"}
-## Predictor ranking and clustering
-
-The ranking groups predictors with similar variation, using distance correlation. Groups are ordered by their combined held-out permutation importance, then predictors are ordered within each group. `same_skill_of_outcome` marks measures that restate the outcome at the same wave. These tables are produced at the `test` and `reporting` tiers.
-
-```{python}
-#| echo: false
-from pathlib import Path
-import pandas as pd
-cluster_ranking = (
-    pd.read_csv("cluster_ranking.csv") if Path("cluster_ranking.csv").exists()
-    else pd.DataFrame({"note": ["cluster_ranking.csv is produced at the reporting/test tiers"]})
-)
-cluster_ranking
-```
-
-```{python}
-#| echo: false
-from pathlib import Path
-import pandas as pd
-predictor_ranking = (
-    pd.read_csv("predictor_ranking.csv") if Path("predictor_ranking.csv").exists()
-    else pd.DataFrame({"note": ["predictor_ranking.csv is produced at the reporting/test tiers"]})
-)
-predictor_ranking
-```
-
-```{python}
-#| echo: false
-#| output: asis
-from pathlib import Path
-if Path("distance_corr_dendrogram.png").exists():
-    print("![Distance-correlation dendrogram (average linkage on 1 - dcor)]"
-          "(distance_corr_dendrogram.png){.lightbox fig-align=\"left\"}")
-```
-
-## SHAP interactions
-
-The table and heatmap show how much each predictor pair's joint contribution to the prediction differs from the sum of its separate contributions. Each value sums the mean absolute SHAP interactions in the `[i, j]` and `[j, i]` entries. A larger value indicates more interaction in the fitted prediction model, not a causal interaction.
-
-```{python}
-#| echo: false
-from pathlib import Path
-import pandas as pd
-shap_interactions = (
-    pd.read_csv("shap_interactions.csv").head(12) if Path("shap_interactions.csv").exists()
-    else pd.DataFrame({"note": ["shap_interactions.csv is produced at the reporting/test tiers"]})
-)
-shap_interactions
-```
-
-```{python}
-#| echo: false
-#| output: asis
-from pathlib import Path
-if Path("shap_interaction_heatmap.png").exists():
-    print("![Summed symmetric |SHAP interaction| (off-diagonal)](shap_interaction_heatmap.png)"
-          "{.lightbox fig-align=\"left\"}\n")
-for _p in sorted(Path(".").glob("shap_interaction_*.png")):
-    if _p.name != "shap_interaction_heatmap.png":
-        print(f"![{_p.stem}]({_p.name}){{.lightbox}}\n")
-```
+{{< include _gb_partials/_ranking.qmd >}}

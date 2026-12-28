@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,21 +23,15 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPLF08 is a **level-factors** model for TROG receptive grammar (`trog`): what is associated with the score *level* at each of the four timepoints (Beta-Binomial logit, child random intercept; no own baseline).
-
-_Causal labelling + level-model crossover caveat._ Every non-randomised coefficient is an **adjusted association** under the DAG. The group effect is `group x time`, parameterised as the covariate-adjusted arm gap at t1 (`arm_gap_t1`, a pre-randomisation *balance* quantity, never an effect) plus the change in that gap at each later wave (`d_grp_time[t]`; #552): after t2 the waitlist crosses over, so the **clean randomised contrast lives only at t2** — the t2 change `d_grp_time[t2]`, a difference-in-differences of adjusted levels, labelled *causal*; the t3/t4 changes are randomised early-start-versus-delayed-start schedule contrasts, not treated-versus-untreated effects, and the per-wave gaps `b_grp_time[t] = arm_gap_t1 + d_grp_time[t]` are kept as a derived levels view. SES excluded (non-DAG / redundant).
-
 ## Model
 
-Beta-Binomial$(N, \mu\kappa, (1-\mu)\kappa)$ on the level count, $N = 32$, with $\operatorname{logit}\mu_{t} = \alpha + \alpha_{\text{time}[t]} + b_{\text{grp}[t]}\text{group} + \gamma_A A_{\text{std},t} + g_{\text{ability}[t]}z(\text{blocks}) + \gamma_{\text{grp\_ability}}\,\text{group}\,z(\text{blocks}) + u_{\text{child}}$.
-
-![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
+A Beta-Binomial model estimates receptive grammar scores at each wave. It includes a child intercept, age, wave-specific arm and ability terms and an interaction between arm and ability. Block Design measures ability.
 
 {{< include _partials/model/level-arm-gap.qmd >}}
 
 {{< include _partials/model/level-intercepts.qmd >}}
+
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

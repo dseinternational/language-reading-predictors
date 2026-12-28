@@ -68,20 +68,7 @@ if str(config.get("kind")) == "level_factors":
     if _level_window_cards is not None:
         _wide, _narrow = _level_window_cards[0], _level_window_cards[-1]
         _shift = _narrow["items_median"] - _wide["items_median"]
-        print(
-            "### How much does the longitudinal model do?\n\n"
-            "The four-wave fit is the model of record, but its t2 change shares "
-            "parameters with the post-crossover waves — the t1 balance term, the "
-            "child intercept, the dispersion and the time-invariant group × ability "
-            "term — so the contrast is randomisation-anchored *and* "
-            "longitudinal-model-dependent. The comparator refits the same model on "
-            "the randomised t1–t2 window alone, where there is nothing to borrow. "
-            f"The estimate moves by **{_shift:+.2f}** on the reported scale "
-            f"({_wide['items_median']:+.2f} across four waves against "
-            f"{_narrow['items_median']:+.2f} in the randomised window); the "
-            "comparator's interval is normally the wider of the two, because it "
-            "uses less data.\n"
-        )
+        print(f"### Sensitivity to later waves\n\nThe four-wave fit shares parameters across waves. Restricting the fit to t1 and t2 changes the estimate by **{_shift:+.2f}** ({_wide['items_median']:+.2f} across four waves and {_narrow['items_median']:+.2f} in the randomised window).\n")
 ```
 
 ```{python}
@@ -151,88 +138,13 @@ _no_focal = "focal_term" in _plan_intro and not _plan_intro.get("focal_term")
 # finding 4).
 _gf_treated_only = bool(_plan_intro.get("treated_only", False))
 if _gf_treated_only:
-    print(
-        "This **treated-only companion** reports **no causal coefficient**. It "
-        "restricts the stacked panel to on-intervention transitions — the "
-        "immediate arm from period 1, the wait-list arm from period 2 onward, an "
-        "arm-by-history imbalance recorded in `analysis_support.csv` — so the "
-        "treatment indicator is constant and is dropped along with any "
-        "randomised contrast. Every coefficient below is an *adjusted "
-        "association* among children while on intervention. Under the revised "
-        "DAG (2026-07-10) each is confounded by latent general ability, which "
-        "the child random intercept does **not** control. Read them as "
-        "*associated with*, never *drives*; the randomised causal headline "
-        "lives in the full-cohort primary this companion varies.\n\n"
-        "_In plain terms:_ this section asks what goes with bigger gains while "
-        "children are receiving the intervention. There is no comparison group "
-        "here, so nothing in it is a cause-and-effect result — the main model "
-        "carries that."
-    )
+    print("This treated-only companion has no untreated comparison. See `analysis_support.csv` for the periods contributed by each arm. All slopes describe adjusted associations.")
 elif _no_focal and not _mv:
-    print(
-        "This model reports **no causal coefficient**. Its group term is pooled "
-        "across all four timepoints, so it mixes the randomised window with the "
-        "waves after the waiting-list children had crossed over and is not a "
-        "randomised contrast. Under the revised DAG (2026-07-10) every coefficient "
-        "below is an adjusted association: confounded by latent general ability, "
-        "which the child random intercept does **not** control. Read them as "
-        "*associated with*, never *drives*.\n\n"
-        "_In plain terms:_ this section reports side-by-side relationships between "
-        "skills and the outcome, with no cause-and-effect figure — the randomised "
-        "comparison lives in the models that keep the timepoints apart."
-    )
+    print("This model reports **no causal coefficient**. The pooled arm term combines pre- and post-crossover waves.")
 elif _mv:
-    print(
-        "This **moderation variant** reports **no causal coefficient**. It refits "
-        "the outcome's gain-factor model with the pre-specified treatment "
-        "interactions (on-intervention × ability, on-intervention × own baseline) "
-        "restored, to ask whether the on-intervention association varies with those "
-        "moderators. The interactions are estimated on **all** stacked periods — "
-        "including post-crossover transitions with no untreated comparison — so "
-        "every treatment-related quantity here, the netted marginal included, is a "
-        "**model-dependent adjusted association**, partly informed by "
-        "post-crossover data. Read the randomised causal headline from the "
-        "interaction-free primary model this varies. Under the revised DAG "
-        "(2026-07-10) every other coefficient is likewise an adjusted association: "
-        "confounded by latent general ability, which the child random intercept "
-        "does **not** control. Read them as *associated with*, never *drives*.\n\n"
-        "_In plain terms:_ this companion asks whether the intervention's link with "
-        "the outcome looks different for children with different starting points or "
-        "ability. Because part of that evidence comes from after the comparison "
-        "group had crossed over to the intervention, none of it counts as "
-        "cause-and-effect; the main model carries the causal result."
-    )
+    print("All slopes, including treatment interactions, describe adjusted associations across periods.")
 else:
-    # Gain model of record: the plan requires the period-1-only refit
-    # sensitivity, so the causal opening carries the #575 finding 2 caveat — the
-    # headline is randomisation-anchored but fitted on the period-stacked
-    # likelihood, whose shared parameters borrow from post-crossover rows.
-    _gf_p1 = bool(_plan_intro.get("period1_sensitivity_required", False))
-    _gf_p1_clause = (
-        " The estimate is **randomisation-anchored but model-dependent**: the "
-        "likelihood stacks every transition, so shared parameters (period "
-        "effects, child intercepts, covariate slopes) borrow information from "
-        "post-crossover rows, and the period-1 restriction is applied when "
-        "averaging the marginal, not in the likelihood. The period-1-only refit "
-        "sensitivity below (`period1_sensitivity.csv`) quantifies that "
-        "borrowing."
-        if _gf_p1
-        else ""
-    )
-    print(
-        "The factor model reports **one** causal coefficient — the randomised "
-        "on-intervention / t2 group contrast — alongside a vector of *adjusted "
-        f"associations*.{_gf_p1_clause} Under the revised DAG (2026-07-10) every "
-        "non-randomised "
-        "coefficient is an adjusted association: it is confounded by latent general "
-        "ability, and the child random intercept is only a partial, shrunken "
-        "stand-in for between-child heterogeneity — **not** a control for that "
-        "ability. Read them as *associated with*, never *drives*.\n\n"
-        "_In plain terms:_ this section reports one effect the study can call "
-        "causal — the group difference created by randomising who received the "
-        "intervention — plus a set of side-by-side relationships (associations) "
-        "between skills that the design cannot untangle from underlying ability."
-    )
+    print("The factor model reports **one** causal coefficient under the stated selection and model assumptions. It represents the randomised contrast.")
 ```
 
 ```{python}
@@ -262,35 +174,10 @@ factor_summary
 # | echo: false
 # | output: asis
 print(
-    "_How to read the summary table:_ each row is one coefficient on the logit "
-    "(log-odds) scale; `median` is the best single estimate, `lo`/`hi` its 89% "
-    "credible interval (the range the value plausibly falls in), and "
-    "`prob_positive` the posterior probability the coefficient is above zero. "
-    + (
-        "In this moderation variant **every** row — `beta_trt` and the "
-        "`gamma_int_trt_*` interactions included — carries the `association` "
-        "role: no term here is causal."
-        if _mv
-        else "The `role` column flags the single `causal` (randomised) term; "
-        "every other row is an adjusted association"
-        + (
-            " — except the two level-model roles introduced with the t1-referenced "
-            "arm-gap parameterisation (#552): `balance` for `arm_gap_t1`, the "
-            "covariate-adjusted arm difference at t1 before anyone was treated (a "
-            "chance quantity, never an effect), and `levels_view` for the derived "
-            "per-wave arm gaps `b_grp_time[t]` (= `arm_gap_t1 + d_grp_time[t]`), "
-            "kept so the raw per-wave gaps can still be read."
-            if _lf_t1
-            else (
-                " — except the `balance` role on the free vector's t1 element "
-                "`b_grp_time[0]`: the covariate-adjusted arm difference at t1 "
-                "before anyone was treated, a chance quantity, never an effect."
-                if _has_balance_role
-                else "."
-            )
-        )
-    )
+    "The coefficients are on the logit scale. `prob_positive` is the posterior probability of a positive coefficient."
 )
+if _has_balance_role:
+    print("\nThe balance term measures the adjusted difference between arms before intervention.")
 ```
 
 ```{python}
@@ -313,7 +200,7 @@ if factor_summary is not None and "role" in factor_summary.columns:
             f"(50% CrI {_r['lo50']:+.3f} to {_r['hi50']:+.3f}; "
             f"89% {_r['lo']:+.3f} to {_r['hi']:+.3f}); "
             f"P(> 0) = {_r.prob_positive:.3f} ({_odds(_r.prob_positive)}{_lab}). "
-            f"This is the only coefficient identified by randomisation."
+            f"This is the assigned-arm contrast under the stated assumptions."
             + (
                 " It is the **change in the adjusted arm gap from t1 to t2** — a "
                 "difference-in-differences of levels: the arm difference at t2 minus "
@@ -322,7 +209,7 @@ if factor_summary is not None and "role" in factor_summary.columns:
                 "subtracted out to the extent the data identify it. That t1 estimate "
                 "is itself regularised by a cautious prior (see the balance term "
                 "below), so in a sample this small the subtraction is partial rather "
-                "than exact (#552)."
+                "than exact."
                 if _lf_t1
                 else ""
             )
@@ -399,15 +286,7 @@ if (
         )
     if len(_lv):
         _cols = [c for c in ["term", "median", "lo", "hi", "prob_positive"] if c in _lv.columns]
-        print(
-            "**Per-wave arm gaps (levels view)** — the derived adjusted arm difference at "
-            "each wave, `b_grp_time[t] = arm_gap_t1 + d_grp_time[t]` (t1 is the balance "
-            "term itself). These are kept so the raw per-wave gaps can still be read — "
-            "`b_grp_time[1]` is the raw adjusted t2 gap the pre-#552 parameterisation "
-            "reported as its headline — but **none of them is the causal estimand**: "
-            "the t2 row still carries the t1 chance imbalance, and the t3/t4 rows are "
-            "post-crossover.\n"
-        )
+        print("**Per-wave arm gaps.** These adjusted differences retain the baseline imbalance. The t2 change removes that estimated imbalance.\n")
         print(_lv[_cols].to_markdown(index=False))
         print("")
 ```
@@ -425,17 +304,7 @@ if factor_summary is not None and "role" in factor_summary.columns:
     if len(_regime):
         _cols = [c for c in ["term", "median", "lo", "hi", "prob_positive"] if c in _regime.columns]
         print("### Randomised schedule contrasts\n")
-        print(
-            "**Post-crossover arm-gap changes (`d_grp_time[t3]`, `d_grp_time[t4]`)** — "
-            "also identified by the original randomisation, but of a different exposure: "
-            "assignment to the early-start versus the delayed-start treatment schedule, "
-            "both arms having been taught by t3. They are read under the same "
-            "available-case and model assumptions as the t2 change, are **not** "
-            "treated-versus-untreated effects, and carry no mechanistic reading — "
-            "duration, carryover, maturation and ceiling effects are inseparable within "
-            "them — so they are reported as randomised schedule contrasts, not as "
-            "adjusted associations.\n"
-        )
+        print("The t3 and t4 changes compare assigned treatment schedules. They cannot separate timing, carryover and maturation.\n")
         print(_regime[_cols].to_markdown(index=False))
         print("")
 ```
@@ -453,25 +322,12 @@ if (
     and "term" in factor_summary.columns
     and (factor_summary.term == "gamma_grp_ability").any()
 ):
+    # The standardisation and choice of reference are documented in
+    # notes/202606261230-gain-level-factors-design.md and
+    # notes/202608231800-level-factors-584-decisions.md.
     print(
-        "_What the causal effect holds fixed:_ this model also carries a "
-        "**group × ability** term, so the full group contribution at t2 is "
-        + (f"`arm_gap_t1 + {_focal} + gamma_grp_ability × ability`" if _lf_t1 else f"`{_focal} + gamma_grp_ability × ability`")
-        + ". The items-scale card below is the **arm-free standardised** marginal "
-        "effect (#584 decision 1): all of that contribution is removed from every "
-        f"fitted t2 row, and **only `{_focal}`** is added back."
-        + (" Removing the balance term as well is what makes the two arms comparable — a waiting-arm child and an immediate-arm child with the same age, ability and background are evaluated at the same starting point, and the chance arm difference present before randomisation is no part of the effect." if _lf_t1 else "")
-        + " Each row keeps its own age, ability, adjusters and fitted child "
-        "intercept, so the number is an average over the children in this "
-        "comparison — not a prediction for a single average-ability child — with "
-        "the ability-dependent part of the benefit held at centred ability. "
-        "`gamma_grp_ability` is one *time-invariant* coefficient identified from "
-        "all four timepoints, three of them not randomised, so folding it into the "
-        "causal card would import a non-randomised component; it is reported on its "
-        "own row above, as an adjusted association. Because the same focal draw is "
-        "added to every row, the card cannot disagree in sign with the coefficient "
-        "above. See `notes/202606261230-gain-level-factors-design.md` Decision 4 and "
-        "`notes/202608231800-level-factors-584-decisions.md`."
+        f"The arm-free standardised contrast removes all arm terms, then adds only `{_focal}` to each t2 row. "
+        "Both arms therefore share a starting point, with the arm by ability interaction held at centred ability."
     )
 ```
 
@@ -521,18 +377,7 @@ if treatment_marginal is not None:
             f"lives in the interaction-free primary model.\n"
         )
     else:
-        print(
-            f"On the {_tm_scale_name} scale the treatment average marginal effect — averaged over the "
-            f"**period-1 (randomised) transition only**, the genuinely all-untreated-baseline "
-            f"contrast that defines this available-case modified ITT estimate — is a median of "
-            f"**{_tm_value(_t.trt_items_median)} {_tm_unit} "
-            f"{_tm_band}; "
-            f"P(> 0) = {_t.prob_trt_pos:.3f}. The logit-scale `beta_trt` coefficient itself is "
-            f"the on-intervention log-odds contrast, not the marginal available-case modified ITT estimate. "
-            f"The restriction applies to the averaging, not the likelihood: `beta_trt` is fitted on the "
-            f"period-stacked panel, so this is a randomisation-anchored, model-dependent period-stacked "
-            f"estimate (#575 finding 2).\n"
-        )
+        print(f"The available-case modified ITT estimate on the {_tm_scale_name} scale averages over period 1. The median is **{_tm_value(_t.trt_items_median)} {_tm_unit} {_tm_band}. P(> 0) = {_t.prob_trt_pos:.3f}. The logit coefficient `beta_trt` uses all periods.\n")
 
 # Period-1-only refit sensitivity (#575 finding 2): the same specification with
 # every post-crossover row dropped from the likelihood, quantifying how much the
@@ -746,13 +591,7 @@ if factor_summary is not None and "role" in factor_summary.columns:
     if len(_assoc):
         _cols = [c for c in ["term", "median", "lo", "hi", "prob_positive"] if c in _assoc.columns]
         print('::: {.callout-important title="Adjusted associations — not causal"}\n')
-        print(
-            "Under the revised DAG (2026-07-10) every coefficient below is an adjusted "
-            "association confounded by latent general ability — which the child random "
-            "intercept does **not** control (it only absorbs between-child heterogeneity up "
-            "to shrinkage) — and, for the level model, by the post-crossover cohort/timing "
-            "structure after t2. Read as *associated with*, never *drives*.\n"
-        )
+        print("A child intercept accounts for repeated scores. Unmeasured ability can still confound these associations.\n")
         print(_assoc[_cols].to_markdown(index=False))
         print("\n:::")
 ```
@@ -775,7 +614,6 @@ if factor_summary is not None and "term" in factor_summary.columns:
     _present = [lbl for t, lbl in _baseline_adj.items() if t in _terms]
     if _present:
         _names = " and ".join(_present)
-        _plural = len(_present) > 1
         # Hearing is the contrasting case, so only mention it where it is actually
         # one of this model's adjusters.
         _hearing = (
@@ -783,16 +621,7 @@ if factor_summary is not None and "term" in factor_summary.columns:
             if "gamma_hs" in _terms
             else ""
         )
-        print(
-            f"\n_Timing of the {_names} adjuster{'s' if _plural else ''}:_ read at "
-            f"the child's **baseline (t1)** value — so the randomised contrast is not "
-            f"conditioned on a treatment-affected descendant of the intervention "
-            f"(#247 timing) — {'these are' if _plural else 'so this is a'} "
-            f"**baseline-predictor association{'s' if _plural else ''}** applied "
-            f"across all of a child's observations, **not** "
-            f"{'contemporaneous per-wave factors' if _plural else 'a contemporaneous per-wave factor'}."
-            f"{_hearing}"
-        )
+        print(f"\nThe model uses baseline (t1) values of {_names} across all observations.{_hearing}")
 ```
 
 ```{python}
@@ -830,13 +659,7 @@ if association_marginals is not None and len(association_marginals):
         if c in _am.columns
     ]
     print(_am[_assoc_cols].round(3).to_markdown(index=False))
-    print(
-        f"\n_How to read it:_ `items_median` is the {_unit} change (best single estimate), "
-        f"`items_lo`/`items_hi` its 89% credible interval, `prob_pos` the posterior "
-        f"probability the association is positive, and `sd_items` (bounded-count "
-        f"covariates only) how many items a +1 SD move is at the mean baseline — so "
-        f"\"+1 SD\" can be read back in items."
-    )
+    print(f"\n`items_median` is the median change in {_unit}. For bounded predictors, `sd_items` translates one standard deviation into items at the mean baseline.")
     print("\n:::")
 ```
 

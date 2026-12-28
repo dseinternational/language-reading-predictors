@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,15 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPBX04 is a **block-exposure** model for block-2 **not-taught** receptive vocabulary (`b2rent`, out of 12): the receptive specificity / placebo comparator to the taught receptive model (LRPBX02), with the same staggered block-active exposure structure. Like the taught receptive outcome it is near-ceiling, so the exposure effect is expected to be weak; read alongside the other three as the not-taught receptive corner of the taught/not-taught × expressive/receptive quartet.
-
-_One corrupt source cell dropped._ `b2rent` contains one impossible value (subject `ID_0D60E282E4368506` at t4: `b2rent = 31` against the 12-item ceiling, with `b2reto = 10 < b2retau = 21` — total below taught, so the whole receptive-not-taught triple for that row is unrecoverable). That single observation is set to missing and dropped from this fit (logged in the run output); the 12-item denominator is unchanged. The cell is flagged to the data owner for a source correction.
-
 ## Model
 
-Beta-Binomial$(N, \mu\kappa, (1-\mu)\kappa)$ on the block-2 not-taught word count, $N = 12$, with $\operatorname{logit}\mu_{i,t} = \alpha + \alpha_{\text{time}[t]} + \delta\,\text{exposed}_{i,t} + \gamma_A A_{\text{std},t} + \gamma_{\text{ability}}z(\text{blocks}) + \sum_{c}\gamma_c\,z(c) + u_{\text{child}}$, where $\text{exposed}_{i,t}=1$ once child $i$ has been taught block 2 by timepoint $t$ (immediate from t3, wait-list from t4), and the $z(c)$ are the standardised revised-DAG confounders hearing (HS = `hs`) and phonological memory (RW = `erbto`), each with a missing-indicator (read at the t1 baseline). No own-baseline term.
+The model relates block 2 untaught receptive vocabulary scores to whether block 2 teaching was active. The immediate arm reached this block at t3 and the wait-list arm at t4. The Beta-Binomial regression includes wave, age, Block Design, hearing and phonological memory and a child intercept. Scores above the test maximum are excluded.
+
+There is no t1 score for block 2. The exposure contrast is observational.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

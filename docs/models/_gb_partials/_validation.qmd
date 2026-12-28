@@ -1,14 +1,8 @@
-::: {.callout-note}
-Edited by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Validation
 
 ### Cross-validation
 
-Each fold holds out all observations from its children. Tuning used outcomes from this dataset to choose the model settings. The run preset can change the number of folds. The scores describe internal performance after selection. An independent estimate would require repeating the whole selection process inside each training fold or testing on new children.
-
-The headline metrics pool the predictions for held-out children. R² compares their total squared error with that of a baseline that predicts each training fold's mean outcome. A negative value means the model predicted less accurately than that baseline.
+Each fold holds out whole children. The pooled scores measure internal performance after tuning on this dataset. A negative R² means predictions were less accurate than using each training fold’s mean.
 
 ```{python}
 #| output: asis

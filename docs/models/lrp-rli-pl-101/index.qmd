@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Drafted by a LLM-based AI tool (Claude Code/Opus 5).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,23 +25,9 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-::: {.callout-note}
-Drafted by a LLM-based AI tool (Claude Code/Opus 5).
-:::
-
-## Overview
-
-Comparator for [LRPPL01](../lrp-rli-pl-001/) fitted with a **single intercept** instead of per-wave intercepts. Its slope therefore also carries the secular co-movement of both measures across the study, which bounds that contribution. Not a headline fit.
-
 ## Model
 
-$$
-\eta = \alpha_{\text{wave}} + \beta_G G
-  + \beta_{\text{between}}\bar z_i + \beta_{\text{within}}(z_{it} - \bar z_i)
-  + \gamma_A z(A) + \sum_c \gamma_c z(c) + u_{\text{child}}
-$$
-
-where $z_{it}$ is the standardised exposure logit at wave $t$ and $\bar z_i$ its child mean. There is deliberately no own-baseline term.
+This Beta-Binomial regression pools four waves of word reading scores. It separates differences in average letter-sound knowledge between children from fluctuations around each child’s mean. The model includes a child intercept and adjusts for arm, Block Design, hearing and speech production. This comparison omits the wave intercepts used in `lrp-rli-pl-001`. Both slopes describe associations.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

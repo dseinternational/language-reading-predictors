@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-DOSE-084: Period-resolved dose-response, intervention dose -> phoneme blending (PA)"
+title: "LRP-RLI-DOSE-084: Period-resolved dose-response, intervention dose → phoneme blending (PA)"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Substantially edited by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,38 +23,13 @@ Substantially edited by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP84 is the phoneme-blending companion to [`lrp-rli-dose-077`](../lrp-rli-dose-077/) (word reading), completing the dose-response family's coverage of the two largest available-case modified ITT estimates (`L` and `B`). The estimand, causal structure and caveats are identical to LRP77; only the outcome changes.
+The model relates phoneme blending at the end of each period to attendance during treatment. It separates differences in average attendance between children from deviations around each child’s mean, adjusting for the starting score, arm and age with a child intercept. Period slopes are partially pooled. This fit uses the ordinary inverse-logit score mean. Read both this fit and `lrp-rli-dose-384` because neither is sufficient on its own.
 
-**Estimand.** Among children who were **receiving** the intervention, how blending _conditional change_ relates to how many sessions they attended, with partial pooling across the three periods and a test of whether the attendance–gain slope **varies by period**. The outcome is the Beta-Binomial post-count of $B$ conditional on its own baseline logit ($N = 10$) — conditional change, not a raw change score. All three phase transitions are stacked with reference-coded phase intercepts:
+Attendance was observational. Conditioning on it also limits the treatment indicator to an adjusted association.
 
-$$
-\begin{aligned}
-\eta = {} & \alpha + \alpha_{\text{phase}[p]}
-     + \theta_{\text{treated}}\,\mathbb{1}[\text{on intervention}]
-     + \beta_{\text{arm,late}}\,G\,\mathbb{1}[p \ge 2] \\
-    & + \gamma_{\text{own}}\,\text{logit}(B_{\text{pre}})
-     + \gamma_A\,z(\text{age})
-     + u_{\text{child}} \\
-    & + \beta_{\text{between}}\,\bar{d}_{\text{child}}
-     + \beta_{\text{dose}[p]}\,(d - \bar{d}_{\text{child}})
-\end{aligned}
-$$
-
-with $\beta_{\text{dose}[p]} = \mu_{\text{dose}} + \sigma_{\text{dose}}\,z_p$ (partial-pooled period slopes) and $\alpha_{\text{phase}[1]} = 0$ (period 1 is the reference). $d$ is sessions attended, centred and standardised over the on-intervention rows only.
-
-## Separating "was taught" from "attended more"
-
-In period 1 every immediate-arm child attended 45–91 sessions and every waiting-control child attended none, so assigned arm and session count correlate at **0.970**. A single dose slope spanning both groups would mix assignment differences with attendance differences. This does not identify an attendance effect. Sessions enter centred and standardised over the **on-intervention rows only** (zero elsewhere), the indicator $\theta_{\text{treated}}$ carries the extensive margin, and the exposure is split Mundlak-style into each child's study-average attendance ($\beta_{\text{between}}$) and their deviation from it ($\beta_{\text{dose}[p]}$). See the [LRP77 report](../lrp-rli-dose-077/) for the full treatment.
-
-## Adjustment set (revised DAG)
-
-The focal edge is $\text{sessions} \to \text{outcome}$. The DAG gives **no clean back-door set**: `IS` has parents $A \to IS$, $GA \to IS$ and $IG \to IS$, and all three also point into the outcomes. Age and assigned group are measured and adjusted; **latent general ability $GA$ is not**, and no measured baseline closes it — Frank's 2012 caveat (the least-able children attended least) is exactly this path. $G$ (arm, coded $G = 2-\text{group}$, positive = benefit) enters from period 2 onward only, where both arms are on the intervention and arm reads as intervention _order_; in period 1 it would be exactly collinear with the on-intervention indicator. $B_{\text{pre}}$ is the autoregression / RTM control (parameterisation, not back-door blocking). **Cumulative dose** (`attend_cumul`) is a descendant of the `IS` collider, is **not** conditioned on (it reopens the latent-ability back door, #269) and is not fitted here. The waiting controls' period-1 zero-session rows identify the on-intervention contrast; they contribute nothing to the dose terms.
-
-_Adjusted association, not "more sessions cause more gain"._ Attendance is **not** randomised (only assignment is), so every dose slope here is an adjusted association, and the unblocked $GA \to IS$ path is a live confounder; the subject random intercept absorbs only _stable_ child differences, which is why the exposure is additionally split into between-child and within-child components. The presence coefficient $\theta_{\text{treated}}$ also conditions on treatment-induced attendance, including later attendance in each child's mean. It is a conditional association, even in period 1. Random assignment does not identify it as the assigned-arm causal effect. The corresponding randomised-arm result is the available-case modified ITT estimate in `lrp-rli-itt-008`, with its stated missing-data qualification.
-
-![Model diagram](model_graph.svg){#fig-model .lightbox fig-align="left"}
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

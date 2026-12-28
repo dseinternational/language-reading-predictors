@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,42 +23,9 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPMM02 is the measurement-error-corrected counterpart of the letter-sound → word-reading mechanism ([mech-058](../lrp-rli-mech-058/)), for #228 item 14. `METHODS.md` flags that the mechanism models "do not separately model measurement error", so mech-058's HSGP association between the **observed** letter-sound logit and word reading is attenuated by the noise in the letter-sound test. LRPMM02 corrects for that attenuation by regressing word reading on a **latent code factor** (built from letter sounds `L` + blending `B`), so the observed-indicator noise loads onto the residuals, not the structural slope.
-
-_Identification — why the full three-factor model is kept._ A standalone one-factor / two-indicator code model (L + B alone) is **under-identified** (4 parameters vs 3 covariance elements). So LRPMM02 keeps [LRPMM01](../lrp-rli-mm-001/)'s full, identified three-factor measurement model (code {L, B} / vocabulary {R, E} / grammar {F, T}) — the cross-factor correlations and the other indicators supply the covariances that pin the code factor's loadings and residuals — but the **structural leg regresses word reading on the code factor only**, isolating the code→reading slope.
-
-_Measurement / triangulation, NOT causal._ Per the locked DAG's **ID-2**, `beta_code` is a **latent-ability-confounded adjusted association**, never "code drives reading" — the errors-in-variables correction removes *measurement* attenuation, not confounding. The corresponding randomised-arm result is the available-case modified ITT estimate in `lrp-rli-itt-010`. At n ~ 51 the model is expected to be fragile and prior-dependent; intervals are reported only after a clean gate.
-
-_What differs from LRPMM01, and from mech-058._
-
-**vs LRPMM01 — a deliberate bracketing pair:** LRPMM01 adjusts the code slope for the co-varying **latent** vocabulary and grammar factors (its "unique code contribution among constructs"). LRPMM02 instead adjusts for an **observed** confounder set — the randomised arm `G`, age, own word-reading baseline, hearing (HS), speech production (SP) and phonological memory (RW = `erbto`) — so `beta_code` is the errors-in-variables analogue of the *mech-058 estimand*. RW is in the set (beyond the L-only mech-058 mirror) because the exposure is a code factor on **L and B**, and blending has parents letter sounds does not — `RW → PA` (and `TE → PA`, `EV → PA`) — so anything with an arrow into either indicator's true score confounds the factor→reading slope. Read the two together: **mm-001 = latent-adjusted code slope, mm-002 = observed-set code slope** — a bracketing pair. mm-002's named residual-confounding direction is **vocabulary via the blending indicator** (`TE → PA` / `EV → PA` stay in the residuals; conditioning on *observed* noisy vocabulary inside an errors-in-variables model is incoherent, and its fully-latent form is exactly mm-001's structural leg).
-
-**vs mech-058 (frame):** the measurement model is between-child (`phase_mode="span"`, t1 baselines → t4 word reading), not mech-058's phase-stacked within-transition frame — a close companion, not an identical re-fit. The head-to-head attenuation comparison is therefore against **mech-058's observed-L slope** (same adjustment set, error-uncorrected), **not** mm-001 (which differs by adjustment set, not by error handling). Intervention dose (`attend`) is omitted for a **temporal** reason: the exposure is the **t1** code factor and sessions begin after t1, so there is no arrow into this pre-treatment exposure — IS is simply not a confounder here (it is *not* a collider; the collider argument would apply only to a post-treatment exposure, per the #309/#311 pattern).
-
-_Convergence — no nuisance-parameter exception._ Isolating the structural leg to the code factor can weaken mixing for vocabulary/grammar factor correlations, but an R-hat or ESS failure is not eligible for the divergence-only qualification policy even when it occurs in an identification nuisance. The artefact-driven badge is authoritative for the current trace; after any failed gate, the shared report setup withholds `beta_code` and every other scientific result table. (Exact per-parameter R̂ and ESS are read live from `diagnostics_summary.json` in Technical checks.)
-
 ## Model
 
-**Measurement** (correlated unit-variance factors; loadings positive; communality-scale priors since #383 — $c_j \sim \text{Beta}(2,2)$ free with $\lambda_j = \sqrt{c_j}$, $\sigma_j = \sqrt{1-c_j}$ derived, so $\lambda_j^2+\sigma_j^2=1$ exactly and the indicator-factor correlation is $\lambda_j = \sqrt{\text{communality}}$):
-
-$$
-\mathbf{f}_i \sim \mathcal{N}(\mathbf{0}, \Omega), \quad \Omega \sim \text{LKJ}(\eta),
-\qquad
-Z_{ij} \sim \mathcal{N}\!\big(\lambda_j\, f_{i,\,d(j)},\ \sigma_j\big),
-$$
-
-over all three factors. **Structural** (Beta-Binomial word-reading leg on the **code factor only**, adjusted for the mech-058 set):
-
-$$
-\eta_i = \alpha + \gamma_{\text{own}}\,\text{logit}_*(W_{\mathrm{pre},i}, N)
-        + \beta_{\text{code}}\, f_{i,\text{code}}
-        + \beta_G\,G_i + \beta_A\,A_{\text{std},i}
-        + \sum_{c}\beta_c\,z(c_i),
-$$
-
-with $c \in \{\text{hs}, \text{hs\_missing}, \text{deapp\_c}, \text{deapp\_c\_missing}, \text{erbto}, \text{erbto\_missing}\}$ (hearing, speech and phonological memory, missing-indicator method). $\beta_{\text{code}}$ is the measurement-error-corrected code→reading slope; the report shows L's and B's **communality** (how well each measures latent code). No `blocks` (mech-058 does not adjust for ability); no `attend` (the t1 code exposure precedes sessions, so IS is not a confounder here).
+The model estimates three correlated baseline factors from pairs of vocabulary, code and grammar scores. A Beta-Binomial regression relates t4 word reading, given the t1 reading score, to the code factor, adjusting for age, arm, hearing, speech and phonological memory. Factor correlations and reading slopes are descriptive associations.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

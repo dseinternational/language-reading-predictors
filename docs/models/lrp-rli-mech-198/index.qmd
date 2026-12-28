@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MECH-198: Ability-adjusted letter sounds (LS) -> expressive vocabulary (E)"
+title: "LRP-RLI-MECH-198: Ability-adjusted letter sounds (LS) → expressive vocabulary (E)"
 
 format:
   html:
@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Drafted by a LLM-based AI tool (Claude Code/Opus 5).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,29 +25,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-::: {.callout-note}
-Drafted by a LLM-based AI tool (Claude Code/Opus 5).
-:::
-
-## Overview
-
-LRP198 is the **ability-adjusted** companion to [LRP098](../lrp-rli-mech-098/). It is the same Tier-1 mechanism model — same exposure, outcome, own-baseline term, subject random intercept and linear parameterisation — with `blocks` (WPPSI Block Design) added to the matched conditioning set.
-
-This variant adjusts for baseline block design to assess whether measured non-verbal ability accounts for the letter-sound association. Block design is available for all archived children and is held fixed across waves. It is a proxy for general ability; adjusting for it cannot establish that all ability-related confounding has been removed.
-
-Role in the panel: **negative control** — an oral-language control.
-
 ## Model
 
-$$
-\eta = \alpha + \alpha_{\text{phase}} + \beta_G G
-  + \beta_{\text{mech}}\, z(\operatorname{logit}_* L_{\text{post}})
-  + \gamma_{\text{own}}\operatorname{logit}_*(E_{\text{pre}})
-  + \gamma_A z(A) + \gamma_{\text{blocks}} z(\text{blocks})
-  + \sum_c \gamma_c z(c) + u_{\text{child}}.
-$$
+The Beta-Binomial model estimates the adjusted association between letter-sound knowledge and expressive vocabulary at the end of each period using a linear term. It includes the starting outcome, period and child intercepts, assigned arm, age, hearing, sessions attended, speech production and Block Design.
 
-The added term relative to LRP098 is $\gamma_{\text{blocks}} z(\text{blocks})$. `blocks` is a single noisy subtest rather than the latent ability node, so residual confounding survives this adjustment and $\beta_{\text{mech}}$ remains an **adjusted association**.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

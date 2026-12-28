@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,17 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LCSM-082 is the **exploratory companion** of the time-lagged suite (#250): the cross-lagged dominance question the wave-unrolled DAG makes first-class. Does a child's prior-wave **word reading** predict their subsequent **blending** change more strongly than prior blending predicts reading change? The forward direction (phonological awareness → decoding) is the standard developmental account; the reverse (reading experience sharpening phonological awareness) is well-attested in typical development. The lagged DAG carries both (`PA → WR` within-wave, `WR → PA` lagged), so which dominates is an empirical question.
+The model estimates reciprocal associations between prior blending or word reading and subsequent change in the other skill, adjusting for letter sounds. Beta-Binomial measurements track latent skills over four waves. Change intercepts vary by arm and interval. The intervals differ in length and the associations cannot establish causation.
 
-## Model structure
-
-The generalised LCSM scaffold with processes $\{W, B, L\}$ and **reciprocal** couplings — prior $B$ into the $W$ change and prior $W$ into the $B$ change — plus letter-sounds ($L$), the one cheap measured confounder both directions share, coupling into both. Both target equations carry the arm × window change intercepts and the shared `hs` / `erbto` / `deapp_c` adjuster block; the $L$ equation stays bare.
-
-The headline readout is the **SD-standardised dominance contrast**: per posterior draw each coupling is standardised by the model's own latent scales ($g^{*} = g \cdot \mathrm{sd}(x_{\text{source}}) / \mathrm{sd}(\Delta_{\text{target}})$), making the two directions comparable, and $|g^{*}_{W \to B}| - |g^{*}_{B \to W}|$ is reported with its posterior probability.
-
-**Reading rule — stronger caveat than usual.** Unlike LCSM-081, whose conditioning set equals a verified sufficient measured backdoor set, the verified minimal set for *either* direction here needs roughly thirteen nodes, including floored nonword reading and reading two waves back (`notes/202607141030-time-lagged-model-designs.md`) — far beyond what is fittable at this sample size. Both couplings are therefore **broadly-confounded adjusted associations, in both directions**, and the dominance contrast is a hypothesis-generator for a future cohort, not an evidence claim. The mild late blending ceiling (14–21 % at 10/10 by t3–t4) is absorbed by the Beta-Binomial.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

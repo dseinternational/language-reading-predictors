@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MECH-258: Ability-adjusted letter sounds (LS) -> word reading (WR) curve"
+title: "LRP-RLI-MECH-258: Ability-adjusted letter sounds (LS) → word reading (WR) curve"
 
 format:
   html:
@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Drafted by a LLM-based AI tool (Claude Code/Opus 5).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,27 +25,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-::: {.callout-note}
-Drafted by a LLM-based AI tool (Claude Code/Opus 5).
-:::
-
-## Overview
-
-LRP258 is the **ability-adjusted** counterpart of [LRP58](../lrp-rli-mech-058/), the mechanism family's headline curve. It adds `blocks` (WPPSI Block Design) to the matched conditioning set and changes nothing else — same exposure, outcome, own baseline, HSGP basis and sampler settings — so the two fitted curves differ only by the ability term.
-
-It exists because the family's negative-control panel showed part of every letter-sound slope is non-specific, with shared general ability the leading candidate. [LRP201](../lrp-rli-mech-201/) tests that on the *linear* anchor; this model tests it on the *shape*, which is what the published figure shows.
-
-`blocks` is a single noisy subtest, not the latent ability node, so `f_mech` stays an **adjusted association** and the comparison bounds only what the measured proxy accounts for.
-
 ## Model
 
-$$
-\eta = \alpha + \alpha_{\text{phase}} + \beta_G G
-  + f^L(\operatorname{logit}_* L_{\text{post}})
-  + \gamma_{\text{own}}\operatorname{logit}_*(W_{\text{pre}})
-  + \gamma_A z(A) + \gamma_{\text{blocks}} z(\text{blocks})
-  + \sum_c \gamma_c z(c) + u_{\text{child}}.
-$$
+The Beta-Binomial model estimates the adjusted association between letter-sound knowledge and word reading at the end of each period using a smooth curve. It includes the starting outcome, period and child intercepts, assigned arm, age, hearing, sessions attended, speech production and Block Design.
+
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

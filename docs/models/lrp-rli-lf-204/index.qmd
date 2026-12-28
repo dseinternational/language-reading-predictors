@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,27 +23,15 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-**This is a comparator, not the model of record.** It is [LRPLF04](../lrp-rli-lf-004/index.qmd) restricted to the two waves at which randomisation alone separates the arms — the pre-randomisation baseline t1 and the end of the randomised period t2 (#584 decision 3). Same model, same adjustment set, same estimand.
-
-The four-wave model shares its baseline arm gap, child effects, dispersion and group-by-ability term across waves. Later observations can therefore affect the t2 estimate. This two-wave fit measures sensitivity to that use of later data. It uses the same randomised comparison and is not an independent replication.
-
-Read the four-wave report for the levels view across all four timepoints — showing them on one scale is that model's purpose, and this restriction gives it up.
-
-LRPLF204 is a **level-factors** model for letter sounds (`yarclet`): what is associated with the score *level* at the two fitted timepoints, t1 and t2 (Beta-Binomial logit, child random intercept; no own baseline).
-
-_Causal labelling + level-model crossover caveat._ Every non-randomised coefficient is an **adjusted association** under the revised DAG (`dag/dag-language-reading.dagitty`, revised 2026-07-10). Measured skill parents are **deliberately excluded** as post-treatment mediators of the group×time effect; only the revised-DAG confounders hearing (HS = `hs`) and speech (SP = `deapp_c`) — each with a missing-indicator — enter as adjusters. The group effect is `group x time`, parameterised as the covariate-adjusted arm gap at t1 (`arm_gap_t1`, a pre-randomisation *balance* quantity, never an effect) plus the change in that gap at each later wave (`d_grp_time[t]`; #552): after t2 the waitlist crosses over, so the **clean randomised contrast lives only at t2** — the t2 change `d_grp_time[t2]`, a difference-in-differences of adjusted levels, labelled *causal*; the only later wave in this fit is t2, so the model carries `arm_gap_t1` and `d_grp_time[t2]` alone — the post-crossover waves are not fitted here at all, which is the point of the comparator. SES excluded (non-DAG / redundant).
-
 ## Model
 
-Beta-Binomial$(N, \mu\kappa, (1-\mu)\kappa)$ on the level count, $N = 32$, with $\operatorname{logit}\mu_{t} = \alpha + \alpha_{\text{time}[t]} + b_{\text{grp}[t]}\text{group} + \gamma_A A_{\text{std},t} + g_{\text{ability}[t]}z(\text{blocks}) + \gamma_{\text{grp\_ability}}\,\text{group}\,z(\text{blocks}) + \sum_{c}\gamma_c\,z(c) + u_{\text{child}}$, where the $z(c)$ are the standardised revised-DAG confounders hearing (HS = `hs`) and speech (SP = `deapp_c`), each with a missing-indicator; measured skill parents are excluded as post-treatment mediators.
-
-![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
+A Beta-Binomial model estimates letter-sound knowledge scores at each wave. It includes a child intercept, age, wave-specific arm and ability terms and an interaction between arm and ability. Block Design measures ability. The model also adjusts for hearing and speech production.
 
 {{< include _partials/model/level-arm-gap-window.qmd >}}
 
 {{< include _partials/model/level-intercepts.qmd >}}
+
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

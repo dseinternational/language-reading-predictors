@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,38 +23,15 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-**This is a comparator, not the model of record.** It is [LRPLF01](../lrp-rli-lf-001/index.qmd) restricted to the two waves at which randomisation alone separates the arms — the pre-randomisation baseline t1 and the end of the randomised period t2 (#584 decision 3). Same model, same adjustment set, same estimand.
-
-The four-wave model shares its baseline arm gap, child effects, dispersion and group-by-ability term across waves. Later observations can therefore affect the t2 estimate. This two-wave fit measures sensitivity to that use of later data. It uses the same randomised comparison and is not an independent replication.
-
-Read the four-wave report for the levels view across all four timepoints — showing them on one scale is that model's purpose, and this restriction gives it up.
-
-LRPLF201 is a **level-factors** model for word reading (`ewrswr`): what is associated with the word-reading score *level* at the two included timepoints (t1 and t2), modelled on the logit scale with a Beta-Binomial likelihood and a child random intercept. Unlike the gain model it is **not autoregressive** — there is no own baseline; per-timepoint intercepts absorb the maturation trend.
-
-_Causal labelling + the level-model crossover caveat._ Under the revised study DAG (`dag/dag-language-reading.dagitty`, revised 2026-07-10) every non-randomised coefficient is an **adjusted association** confounded by latent general ability (the child random intercept is only a partially pooled term for stable differences between children, not a control for that latent general ability) — "associated with", never "drives". **Crucially, the group effect is modelled as `group × time` — a per-timepoint group coefficient, read as trajectory divergence — because after t2 the waitlist crosses over: the group difference across the four timepoints is *not* a clean ITT contrast.** This comparator fits only the two waves where it is: the arm coefficient is the covariate-adjusted gap at t1 (`arm_gap_t1`, a pre-randomisation *balance* quantity, never an effect) plus the change in that gap at t2 (`d_grp_time[t2]`; #552), which is the clean randomised contrast, labelled *causal* in the table below. The post-crossover waves are not in this fit, so there are no t3/t4 schedule contrasts to read — and nothing for the t2 change to borrow from them. SES is excluded (non-DAG / redundant).
-
-**DAG factor set:** group $\times$ time · age (per timepoint) · cognitive ability (block design) $\times$ time · group $\times$ ability · child random intercept.
-
 ## Model
 
-$$
-\operatorname{logit}\mu_{i,t} = \alpha + \alpha_{\text{time}[t]}
-  + b_{\text{grp}[t]}\,\text{group}_i
-  + \gamma_A A_{\text{std},t}
-  + g_{\text{ability}[t]}\,z(\text{blocks})
-  + \gamma_{\text{grp\_ability}}\,\text{group}_i\,z(\text{blocks})
-  + u_{\text{child}[i]},
-$$
-
-with $W_t \sim \operatorname{BetaBinomial}(N, \mu\kappa, (1-\mu)\kappa)$, $N = 79$. The per-timepoint group ($b_{\text{grp}[t]}$) and ability ($g_{\text{ability}[t]}$) coefficients are the `group × time` and `ability × time` interactions; the clean randomised contrast is the change in $b_{\text{grp}[t]}$ from t1 to t2 (see the arm-gap parameterisation below). Priors follow the shared template in `priors.py`.
-
-![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
+A Beta-Binomial model estimates word reading scores at each wave. It includes a child intercept, age, wave-specific arm and ability terms and an interaction between arm and ability. Block Design measures ability.
 
 {{< include _partials/model/level-arm-gap-window.qmd >}}
 
 {{< include _partials/model/level-intercepts.qmd >}}
+
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

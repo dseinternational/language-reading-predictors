@@ -1,43 +1,14 @@
 ## Results
 
-_In plain terms:_ this section reads off how strongly letter-sound knowledge tracks each of two outcomes — word reading and nonword decoding — from a **single joint model**, and reports the quantities that need both outcomes at once: the difference between the two slopes, and (in the per-wave levels design) what happens to the letter-sound → word-reading slope when decoding is held fixed.
-
-Why fit them together at all. Both quantities used to be assembled by pairing draws from two _separate_ fits, which silently assumes the two posteriors are independent. They are not — the same children appear in both — so the pairing imposes a cross-outcome covariance of zero that the data do not have. Fitting the pair with an explicit **LKJ dependence block** makes each quantity a within-model deterministic carrying the covariance the model actually estimates.
-
-_These are associations — read them as such._ Every slope is an **adjusted association**, never a causal effect: latent general ability is unobserved, and the dependence block does not stand in for it. Where a group term appears in the levels design it is a non-interpretable nuisance absorbing arm composition, and is not reported as an association.
-
-_And the difference between the two slopes is measurement-dependent._ A positive difference is _consistent_ with letter sounds feeding a decoding route more than a sight-word route, but it does not establish one. Write both outcomes and the exposure as loading on one unobserved general ability: the two latent-scale slopes stay proportional to their loadings, so their difference is proportional to the **loading difference** even with no causal letter-sound route at all. Different item counts (79 for word reading against 6 for nonword decoding), different floor compression, different link discrimination and non-classical measurement error can each move it on their own, and this model imposes no cross-instrument measurement invariance. Treat the contrast as an adjusted, scale-dependent association contrast — not a decoding-mechanism test, and not a rejection of a common-factor explanation.
-
 ```{python}
 # | echo: false
 # | output: asis
 _extra = (config.get("extra") or {}) if isinstance(config, dict) else {}
 _design = str(_extra.get("design", "levels"))
 if _design == "levels":
-    print(
-        "_Design:_ one cross-sectional fit per timepoint, one row per child, with the "
-        "**within-wave residual correlation** between the two outcomes free. Every "
-        "fitted wave is reported — the difference, the correlation and the "
-        "conditional slope ratio at each — and none is singled out as a headline. "
-        "The adjustment set and slope prior are matched to `ca-010` / `ca-011` in "
-        "construction, which makes the two conditional slopes comparable; it does "
-        "not make them nested (see the comparator note below)."
-    )
+    print("Each wave has a separate pair of slopes and a residual correlation.")
 else:
-    print(
-        "_Design:_ the phase-stacked ANCOVA companion — each outcome given its own "
-        "baseline, over the three period transitions, matched term-for-term to "
-        "`mech-096` / `mech-101` so the Tier-1 difference is re-reported on the "
-        "parameterisation it was originally computed on. The estimand is each "
-        "outcome's **post-level given its own baseline** — an ANCOVA-parameterised "
-        "association, not a within-child change effect, and not 'how much more a "
-        "child's score moves'. The common slope pools between-child and within-child "
-        "information, and the child random intercept does not remove stable "
-        "general-ability confounding. The covariance here is a **between-child** "
-        "random intercept, so this design reports the difference and the correlation "
-        "but **no** conditional slope ratio: 'children who run high on one run high "
-        "on the other' is not 'holding this child's decoding fixed'."
-    )
+    print("Each outcome uses its own starting score. Shared child effects account for dependence across transitions.")
 ```
 
 ```{python}
@@ -62,7 +33,7 @@ slopes = _csv("joint_mechanism_slopes.csv")
 slopes if slopes is not None else "No joint-mechanism slope table."
 ```
 
-_How to read the table:_ one row per fitted wave and term. `median` is the posterior median; `lo50`/`hi50` the inner 50% and `lo`/`hi` the outer 89% equal-tailed credible interval; `prob_pos` the posterior probability the quantity exceeds zero. `beta_mech[·]` are the per-outcome letter-sound slopes on one commensurate logit-per-SD scale; `delta_ls_decoding` is their identified difference; `rho_outcome` is the cross-outcome correlation of the dependence block; `beta_mech_focal_given_held` and `share_retained` (levels design only) are the letter-sound → word-reading slope holding _latent_ decoding fixed and its ratio to the unconditional slope, with `abs_slope_reduction` the denominator-free companion to that ratio. The ratio's `mean` cell is deliberately **blank**: a ratio's mean is dominated by draws where the denominator is small, so it is not a summary of anything — and a wave failing the stability rule has its whole ratio row blanked, with `share_retained_stable` recording why. `converged` must be true before a row is interpreted — the prose below excludes any wave whose row fails it, and says so.
+The contrast subtracts the word-reading slope from the nonword slope within each posterior draw. `prob_pos` gives the probability that the reported quantity exceeds zero.
 
 ```{python}
 # | echo: false
@@ -73,12 +44,10 @@ def _fmt(row):
         f"89% {row['lo']:+.2f} to {row['hi']:+.2f})"
     )
 
-
 def _series(rows, decimals=2):
     return ", ".join(
         f"{r['wave']} {r['median']:+.{decimals}f}" for _, r in rows.iterrows()
     )
-
 
 _waves = []
 _contrast = list(_extra.get("contrast") or ["N", "W"])
@@ -123,19 +92,7 @@ if slopes is not None and len(slopes):
             "sensitivity that two separate fits can only bound.\n"
         )
         if _design == "levels":
-            print(
-                "\n_Which way it points, and why that is not a contradiction._ This is "
-                "a **levels** contrast: how much higher each score is per SD of letter "
-                "sounds at that wave. The Tier-1 contrast in "
-                "`notes/202607172358-findings-decoding-specificity.md` is a "
-                "**transition/ANCOVA** contrast: each score's post-level given where it "
-                "started. Those are different questions and they need not agree in "
-                "sign — a shared reading-development / general-ability component lifts "
-                "the letter-sound → word-reading *level* association without lifting "
-                "the ANCOVA one, and the 6-item nonword floor compresses nonword "
-                "levels harder. The ANCOVA-parameterisation counterpart is `jm-002`; "
-                "compare the two there, not here.\n"
-            )
+            print("\nThis difference compares score levels. The baseline-adjusted contrast in `lrp-rli-jm-002` can differ in sign.\n")
 
     _rho = slopes[slopes["term"] == "rho_outcome"]
     if len(_rho):
@@ -179,7 +136,7 @@ elif _design == "transition" and _extra.get("exposure_logit_sd"):
     )
 ```
 
-### The conditional slope ratio, and how far it can be read
+### Conditional slope ratio
 
 ```{python}
 # | echo: false
@@ -191,30 +148,8 @@ ratio if ratio is not None else None
 # | echo: false
 # | output: asis
 if ratio is not None and len(ratio):
-    print(
-        "_What this is._ Conditioning the focal outcome on the other gives "
-        "`β(LS→W | N) = β_W − ρ (σ_W / σ_N) β_N`, and the ratio below is that "
-        "conditional slope divided by the unconditional `β_W`. It is a "
-        "**conditional-to-marginal slope ratio**, not a bounded pathway share: it is "
-        "negative under suppression, above one under amplification, and undefined in "
-        "the limit as either its denominator or the held-fixed outcome's residual "
-        "scale approaches zero. This model identifies no mediation, so a value below "
-        "one does **not** mean that part of the association 'runs through' decoding "
-        "— a shared unobserved ability moving both slopes together would produce the "
-        "same ratio.\n"
-    )
-    print(
-        "\n_How it is governed._ One rule, fixed in advance and applied in the "
-        "pipeline: the posterior must put at least 95% of its mass on **both** the "
-        "unconditional slope and the held-fixed outcome's residual scale being more "
-        "than 0.05 logit from zero (that scale divides the conditional slope). "
-        "`share_retained_stable` is that verdict — the same one the slope table "
-        "applies, never a second competing rule — and "
-        "`prob_denominator_above_minimum` / `prob_held_scale_above_minimum` are its "
-        "two components. `prob_lt_0`, `prob_in_unit` and `prob_gt_1` are the "
-        "posterior probabilities of suppression, ordinary attenuation and "
-        "amplification: read those rather than classifying the median.\n"
-    )
+    print("The ratio divides the word-reading slope conditional on nonword reading by its marginal slope. It can fall below zero or exceed one. It cannot measure the share mediated by decoding.\n")
+    print("\nRead the ratio only if `share_retained_stable` is true. Both the absolute marginal slope and the residual scale must clear 0.05 logits with at least 95% posterior support. Check the probabilities of suppression, attenuation and amplification.\n")
     _stable = ratio["share_retained_stable"].astype(str).str.lower().isin({"true", "1"})
     if (~_stable).any():
         _bad = ", ".join(str(w) for w in ratio.loc[~_stable, "wave"].drop_duplicates())
@@ -266,21 +201,8 @@ if _design == "levels":
 # | echo: false
 # | output: asis
 if _design == "levels":
-    print("### Every published wave, and what backs it\n")
-    print(
-        "_In plain terms:_ the levels design publishes one fit per timepoint, and "
-        "each one is treated the same way — its own persisted trace, its own "
-        "convergence scan over the deterministics it publishes (not only its free "
-        "parameters), its own new-child predictive check and its own power-scaling "
-        "result. The standard diagnostics elsewhere in this report describe the wave "
-        "that *hosts* the fit-level artefacts (the one with the most rows, ties broken "
-        "toward the later wave). That is an operational choice about which fit carries "
-        "the shared files, **not** a claim that the wave is substantively primary — "
-        "which is why no result above is read off it in preference to the others. The "
-        "table names each wave's trace, predictive and power-scaling files, and the "
-        "release decision fails closed if any of them is missing, inconsistent or "
-        "failed.\n"
-    )
+    print("### Diagnostics by wave\n")
+    print("Each wave requires its own convergence, prediction and prior sensitivity checks. Shared diagnostics use the wave with the most rows, choosing the later wave in a tie.\n")
 ```
 
 ```{python}
@@ -294,16 +216,7 @@ jm_fits
 # | echo: false
 # | output: asis
 if _design == "levels":
-    print(
-        "\n_Which waves were fitted at all._ A wave is fitted only if it clears three "
-        "prespecified minima: enough usable children, enough observations on **each** "
-        "outcome, and enough children observing **both** (the residual correlation and "
-        "the conditional slope are estimated from jointly observed pairs, which a "
-        "union count does not bound). The eligibility table records those counts and "
-        "the reason for any skip. Note that the panel-level `dropped_rows` figure in "
-        "`config.json` is a four-timepoint ledger, not a wave-specific one; the "
-        "wave-specific counts are here.\n"
-    )
+    print("\nWave eligibility depends on the total number of children, the number assessed on each outcome and the number assessed on both.\n")
 ```
 
 ```{python}
@@ -316,7 +229,7 @@ jm_eligibility
 
 ### Posterior predictive checks (per outcome)
 
-_Each outcome is checked on its own denominator_ (word reading over 79 items, nonword decoding over 6) — the flattened bivariate likelihood never pools the two scales. Nonword decoding is heavily floored, so its check should be read as a floor-dominated distribution rather than a failure of fit.
+Word reading has 79 items and nonword reading has six. Check the zero rate for nonword reading separately.
 
 ```{python}
 # | echo: false
@@ -341,14 +254,7 @@ print(
         "Conditional leave-one-cell-out PIT calibration — nonword decoding",
     )
 )
-print(
-    "\n_Holdout unit._ These per-outcome PIT plots hold out **one child-outcome "
-    "cell**. The child's other outcome and their other transition rows stay in the "
-    "posterior, so they assess conditional prediction of a held-out cell for an "
-    "otherwise observed child — not calibration for a wholly left-out child, which "
-    "is the unit the stored PSIS-LOO declares. Do not read one as validating the "
-    "other (2026-08-23 joint audit, finding 6).\n"
-)
+print("\nWhere available, per-outcome PIT plots hold out one outcome cell while retaining the child’s other observations.\n")
 ```
 
 ```{python}
@@ -380,22 +286,7 @@ if _jm_cov is not None and "outcome" in _jm_cov.columns:
 # | echo: false
 # | output: asis
 if _design == "transition":
-    print(
-        "\n**What the LOO-PIT plots leave out — and what they do not.** These "
-        "per-outcome plots subset one outcome's likelihood cells and keep no child "
-        "map, so each leaves out **one cell**: the same child's other two "
-        "transitions, its other outcome and its fitted random intercept all remain in "
-        "the fit. They are therefore *conditional leave-one-cell-out* calibration "
-        "checks, and are labelled as such. The main PSIS-LOO reported in the technical "
-        "section is a different target — it sums each child's cells across all three "
-        "transitions and both outcomes before importance sampling, so it is genuinely "
-        "leave-one-child-out. Do not read the plots as the calibration companion to "
-        "that number: neither answers 'how well would this model predict a **new** "
-        "child', which additionally requires the omitted child's random effect to be "
-        "redrawn from the population distribution rather than kept at its full-data "
-        "posterior value. That redraw is exactly what the new-child section below "
-        "performs, and its ELPD and PIT are the pair that does answer it (#626).\n"
-    )
+    print("\nThe transition score holds out all cells for one child together. The separate new-child analysis also integrates over the population distribution of child effects.\n")
 ```
 
 ```{python}
@@ -432,22 +323,7 @@ if jm_marginal is not None and len(jm_marginal):
         f"{int(r['level_pct'])}% interval {r['coverage'] * 100:.0f}%"
         for _, r in _pooled.iterrows()
     )
-    print(
-        "**Read the coverage statistic with care in this design.** The levels model "
-        "carries one bivariate latent residual per child, and each child contributes "
-        "only two likelihood cells, so the model is close to saturated: the ordinary "
-        "coverage figure quoted in the technical section conditions on those fitted "
-        "residuals and will read at or near 100% whatever the fit is like. That is a "
-        "property of the design, not evidence of a good fit. The informative version "
-        "redraws each child's residual from its estimated distribution — the "
-        "predictive for a **new** child with the same covariates — and gives "
-        f"{_lines} at the artefact-hosting wave. Coverage close to the nominal level "
-        "there is the check that could actually have failed. It is a **required** "
-        "artefact for every published wave, reported per outcome as well as pooled "
-        "(the two denominators differ by an order of magnitude, so a pooled figure can "
-        "hide one badly calibrated leg), and falling below the predeclared floors "
-        "attaches a qualification to the release decision."
-    )
+    print(f"Conditional coverage can approach 100% because each child contributes just two scores for two fitted residuals. Redrawing residuals gives {_lines} at the wave shown. Check coverage separately for each outcome. Coverage below the required minimum qualifies the release.")
 ```
 
 ```{python}
@@ -459,33 +335,13 @@ jm_marginal if jm_marginal is not None else None
 # | echo: false
 # | output: asis
 if _design == "levels":
-    print(
-        "\n**Why there is no PSIS-LOO for this design.** The same saturation "
-        "applies to importance-sampled leave-one-out: each child's bivariate "
-        "residual is informed almost solely by that child's own two cells, so "
-        "leave-one-child-out importance ratios fail their Pareto-k diagnostics "
-        "en masse (a prior fit showed more effective parameters than "
-        "observations and 48 of 53 children flagged). PSIS-LOO — and the "
-        "LOO-PIT built on the same weights — is therefore not computed at all "
-        "for the levels design, rather than published as a check that cannot "
-        "work; predictive assessment rests on the conditional and new-child "
-        "checks above. The transition companion, whose dependence sits at the "
-        "child level over three transitions, keeps its leave-one-child-out "
-        "PSIS-LOO."
-    )
+    print("\nThe levels design omits PSIS-LOO and LOO-PIT because child-level importance weights are unreliable. Use the new-child checks below.")
 ```
 
 ```{python}
 # | echo: false
 # | output: asis
-print(
-    "\n**Missing data.** Both designs assume outcome missingness is ignorable given "
-    "the fitted terms, and enter filled covariates alongside explicit missingness "
-    "indicators. No missing-not-at-random or complete-case joint-model sensitivity is "
-    "registered for this family. That deferral is deliberate and its consequence is "
-    "stated rather than hidden: every slope, contrast and ratio above is conditional "
-    "on that assumption.\n"
-)
+print("\nThe estimates assume that missing outcomes are ignorable given the fitted terms. Missingness indicators accompany filled covariates.\n")
 ```
 
 {{< include _partials/_new_child_validation.qmd >}}

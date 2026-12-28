@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,26 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPGF05 is the **gain-factors** model for phonetic spelling (`spphon`).
-
-_Floored outcome - off-floor likelihood._ Phonetic spelling is **heavily floored** (most period post-scores are zero), so a graded Beta-Binomial gain would be driven by a few dispersed tail values rather than the factor contrasts. Following the suite's floor rule, the likelihood is a **Bernoulli on the binary off-floor indicator** (period post $> 0$): the linear predictor models the **log-odds of being off the floor at post** — pooling zero→positive movement, staying off the floor, and return-to-floor together — **not** the log-odds of "coming off the floor". `beta_trt` is the off-floor log-odds of being on intervention, and its items-scale marginal collapses to the **off-floor risk difference**, reported against the **10 percentage-point δ** signed off by the education lead for the floored outcomes (#144, 2026-07-01).
-
-_Causal labelling (DAG guardrails)._ Only the randomised on-intervention term is causal. Under the revised DAG (`dag/dag-language-reading.dagitty`, revised 2026-07-10) the **period-1 average marginal effect** — the randomised, all-untreated-baseline transition — is an available-case modified ITT estimate; `beta_trt` itself is only the on-intervention log-odds contrast, not that marginal estimate. Own baseline, age, ability (blocks), the upstream skills letter sounds (L) and blending (B), and the phonological-memory confounder (RW = `erbto`, with a missing-indicator) are **adjusted associations**: the child random intercept is a partially pooled term for stable differences between children and does **not** control latent general ability, so these internal slopes stay descriptive - "associated with", never "drives". Sessions/dose are never conditioned on (collider); SES is excluded (non-DAG / redundant).
-
 ## Model
 
-$$
-(P_{\text{post}} > 0) \sim \operatorname{Bernoulli}(\operatorname{expit}(\eta)),\quad
-\eta = \alpha + \alpha_{\text{period}} + \beta_{\text{trt}}\text{OnIntervention}
-  + \gamma_{\text{own-offfloor}}\,\mathbb{1}[P_{\text{pre}} > 0] + \gamma_A A_{\text{std}}
-  + \gamma_{\text{ability}}z(\text{blocks}) + \sum_{s\in\{L,B\}}\gamma_s\operatorname{logit}_*(s_{\text{pre}})
-  + \sum_{c}\gamma_c\,z(c)
-  + \textstyle\sum\text{interactions} + u_{\text{child}}.
-$$
+A Bernoulli regression models the probability of scoring above zero for phonetic spelling at the end of each period, given the starting status $\mathbb{1}[Y_{\mathrm{pre}}>0]$. The model includes period and child intercepts, age, Block Design and their interaction. Other starting scores cover letter-sound knowledge and phoneme blending. It also adjusts for phonological memory.
 
-Here $\sum_{c}\gamma_c\,z(c)$ is the standardised phonological-memory confounder (RW = `erbto`), entered with a missing-indicator. The own baseline enters as the **binary off-floor-at-pre indicator** $\mathbb{1}[P_{\text{pre}} > 0]$ (`gamma_own_offfloor`, #391 finding 2): the graded pre logit of this heavily-floored measure is a near-degenerate spike, so the indicator represents the baseline floor status. No Beta-Binomial concentration (`kappa`) under the off-floor Bernoulli. Priors follow the shared template in `priors.py`.
+The period 1 estimate compares assigned arms in the fitted sample. Later periods inform shared terms, so compare the refit using period 1 alone. Causal interpretation requires selection to preserve the randomised comparison. Other slopes describe adjusted associations.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

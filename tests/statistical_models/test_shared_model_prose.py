@@ -42,7 +42,10 @@ def test_level_report_prose_matches_the_declared_waves():
 
 def test_all_shared_model_prose_paths_are_copied_from_the_partials_tree():
     reports = [p for p in MODELS.glob("*/index.qmd") if PROSE_INCLUDE.search(p.read_text(encoding="utf-8"))]
-    assert len(reports) == 29
+    # The two minimal-adjustment models have different baseline traits.
+    concurrent = {p.parent.name for p in reports if p.parent.name.startswith("lrp-rli-ca-")}
+    assert concurrent == {f"lrp-rli-ca-{n:03d}" for n in (*range(1, 10), 307)}
+    assert len(reports) == 23 + len(concurrent)
     for report in reports:
         for include in PROSE_INCLUDE.findall(report.read_text(encoding="utf-8")):
             assert (MODELS / include).is_file(), (report, include)

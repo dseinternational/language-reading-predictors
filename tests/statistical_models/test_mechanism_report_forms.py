@@ -10,8 +10,8 @@ a functional form, a prior or both that their own model never used, and every on
 asserted the association's sign and existence were "robust" without consulting a
 posterior or a sensitivity artefact.
 
-These render the real partial against four synthetic fit directories — linear,
-default HSGP, tight HSGP and continuous-covariate HSGP — with a stand-in for
+These render the real partial against synthetic fit directories — linear,
+period-varying, default HSGP, tight HSGP and continuous-covariate HSGP — with a stand-in for
 ``_setup.qmd`` so no ``trace.nc`` is needed. What is under test is the prose the
 reader actually sees, not the code that decides it.
 """
@@ -158,6 +158,23 @@ def test_linear_report_claims_no_curve_prior_or_steepest_interval(tmp_path):
     assert "InverseGamma" not in html
     assert "Where does the fitted curve rise fastest" not in html
     assert "no nonparametric curve to locate an interval in" in html
+
+
+@pytest.mark.skipif(QUARTO is None, reason="Quarto is not installed")
+def test_period_slopes_render_as_table_cells(tmp_path):
+    fit = _fixture_dir(tmp_path, "period-slopes", _plan(linear_mechanism=True, phase_varying_slope=True))
+    (fit / "mechanism_slope_summary.csv").write_text(
+        "component,period,median,lo,hi,prob_pos\n"
+        "phase_slope,t1->t2,0.25,0.125,0.625,0.98\n"
+        "phase_slope,t2->t3,0.05,-0.15,0.25,0.64\n",
+        encoding="utf-8",
+    )
+    html = _render(fit)
+
+    # The summary above also shows the raw coefficients. Only the period
+    # table combines the interval endpoints in a single cell.
+    assert "<td>[+0.125, +0.625]</td>" in html
+    assert "<td>[-0.150, +0.250]</td>" in html
 
 
 @pytest.mark.skipif(QUARTO is None, reason="Quarto is not installed")

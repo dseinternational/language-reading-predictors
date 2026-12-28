@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,19 +23,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-The vocabulary channel of the phase-stability pair (#604). This is [LRP97](../lrp-rli-mech-097) with **one** thing changed: the exposure slope is allowed to vary across the three period transitions, partially pooled toward a shared mean. Rows, outcome, baseline, adjustment set and priors are identical, and LRP97 is the pooled comparator for the nested PSIS-LOO test. [LRP302](../lrp-rli-mech-302) is the word-reading channel and carries the fuller account of the design.
+The Beta-Binomial model estimates the adjusted association between letter-sound knowledge and receptive vocabulary at the end of each period using partially pooled slopes for each transition. It includes the starting outcome, period and child intercepts, assigned arm, age, hearing, sessions attended and speech production.
 
-**Why this channel too.** LRP97 is a Tier-1 **negative control**: under the revised DAG receptive vocabulary is not a causal descendant of letter-sound knowledge, so any adjusted $L \to R$ association is purely backdoor. Pooling three treatment histories matters at least as much for a backdoor association as for a substantive one — period-varying confounding is precisely what a stable pooled slope could be hiding. The vocabulary tests also carry the family's widest denominator (170 items), where a slope difference translates into the largest item-scale difference.
+Periods differ in length, age and treatment history. Slope differences cannot identify a change in mechanism.
 
-## How to read a period difference
-
-As in LRP302: a difference between the per-period slopes is **evidence against pooling**, not evidence about mechanism change over time. Only the t1→t2 transition is randomised-arm-clean, the exposure is not randomised in any period, and the later periods differ in age, treatment history and measurement position at once. Read the exposure-support table beside the slopes. On this outcome the pooled slope was expected to be near zero in the first place, so read the per-period slopes against that expectation rather than against the reading outcomes'.
-
-## Adjustment set
-
-$\{G, A, HS, IS, SP\}$ plus baseline $R_\text{pre}$ — the matched Tier-1 conditioning set, so the negative-control comparison stays like-for-like. GA is unblockable; every slope here is an **adjusted association**.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

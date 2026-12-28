@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,17 +25,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-Every contemporaneous mediation model measures the mediator and the outcome at the *same* wave (t2), so it cannot establish temporal precedence — the weakness the DAG's §12 flags and scopes to a wave-unrolled workstream (issue #250). Those models carry a t3 *sensitivity* (mediator at t2, outcome at t3). LRP76 promotes that ordering to the **primary** estimand and pushes the separation to the maximum the panel allows: the mediator (letter-sound knowledge $L$) stays at t2, the outcome (word reading $W$) is taken at **t4**, so the mediator strictly precedes the outcome by two waves. (The t3 sensitivity is skipped — it would double-lag.)
+The model decomposes the immediate-minus-wait-list contrast in word reading at t4 for children with the required observations. The natural direct and indirect components use letter-sound knowledge at t2 as the mediator. Both arms received intervention before the outcome assessment.
 
-## Design
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-Mediator $L_{t2}$ (Beta-Binomial on $L_{t1}$); outcome $W_{t4}$ (conditioned on $W_{t1}$, loaded via the lagged-outcome preparation). Adjustment $\{G, A, E, R, W_\text{pre}, L_{t1}\}$ — identical to [LRP59](../lrp-rli-med-059).
-
-## Assumptions — read this first {#sec-assumptions}
-
-Assignment still randomises early-start versus delayed-start treatment schedules after crossover. It does not randomise letter-sound knowledge or identify the mediator–outcome relation. Measuring the mediator at t2 and the outcome at t4 establishes their measurement order, while latent ability and treatment-induced dose confounding still prevent a causal natural-effect interpretation. Read the decomposition under its stated forward model and compare it with the contemporaneous and t3-outcome analyses as a sensitivity to timing.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

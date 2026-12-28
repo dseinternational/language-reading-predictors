@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,19 +25,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-The route-composite [LRP62](../lrp-rli-med-062) bundles letter-sound knowledge $L$ and phoneme blending $B$ into a single code-based route and cannot say how much runs through blending *over and above* letter sounds. LRP66 is the phonics analogue of [LRP64](../lrp-rli-med-064) (which split $L$ vs expressive vocabulary): a **two-mediator** decomposition of the word-reading ($W$) effect into a letter-sound path $L$, a blending path $B$, and a direct/residual path.
+The model decomposes the immediate-minus-wait-list contrast in word reading at t2 for children with the required observations. The t2 mediators are letter-sound knowledge and phoneme blending. The model fits parallel pathways. The joint indirect component is primary. Splitting it by mediator depends on additional assumptions.
 
-We report the **joint indirect effect** through the $\{L, B\}$ block (the robust headline) plus a labelled **exploratory** path split $\text{NIE}_L$ / $\text{NIE}_B$.
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-## Design and causal structure
-
-Phase 0 only (`phase_mode="itt"`, t1 → t2), $n \approx 53$, one row per child ($G = 1$ intervention, $G = 0$ wait-list). Two count mediators $L_{t2}$ and $B_{t2}$ (Beta-Binomial legs on their own baselines); outcome $W_{t2}$ with $G\times L$ and $G\times B$ interactions. Adjustment $\{G, A, E, R, W_\text{pre}, L_{t1}, B_{t1}\}$ — the two vocabulary measures $E, R$ are the measured mediator–outcome confounders of the code-route → reading path, at baseline (cross-world assumption).
-
-## Assumptions — read this first {#sec-assumptions}
-
-A **decomposition under assumptions, not proof of a causal route.** Randomisation secures $G\to Y$ and $G\to M$; the binding, unverifiable assumption is **no unmeasured mediator–outcome confounding** — the revised DAG (ID-2) names latent general ability $GA$ and treatment-induced dose as the threats, so every quantity here is an **adjusted association**, not point-identified. $L$ and $B$ are strongly correlated phonics skills, so read the per-path split with particular caution. Contemporaneous measurement; sight-reading; $n \approx 53 \Rightarrow$ wide intervals.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

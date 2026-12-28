@@ -1,11 +1,6 @@
-
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Treatment-prior sensitivity release gate
 
-The main power-scaling diagnostic is a local derivative check. When it diagnoses a possible prior-data conflict for `tau`, or when a unique and interpretable `tau` diagnostic is unavailable, scientific interpretation additionally requires the explicit estimand-matched grid: the observed-baseline-floor subgroup, Bernoulli off-floor likelihood, treatment-effect prior SD 0.5/1.0/1.5, and linear age adjustment off/on. Every one of the six fits must pass the all-free-variable convergence gate; each content-addressed trace must contain the declared posterior variables and embedded cell provenance; and the grid's data, model, sample counts, primary config hash, primary trace hash, free-variable set, and sampling provenance must match this report. The release evaluator recomputes convergence, risk differences and posterior probabilities from each trace rather than trusting the CSV declarations.
+If the treatment prior conflicts with the data or power scaling is inconclusive, all six sensitivity fits must pass. They cross prior standard deviations of 0.5, 1 and 1.5 with and without age adjustment. The release check recomputes convergence, risk differences and posterior probabilities from the saved draws.
 
 ```{python}
 # | echo: false
@@ -160,7 +155,7 @@ if _floor_sensitivity_status["ready"]:
 
 ## Analysis set and estimand
 
-This is an **available-case modified ITT reanalysis**, not a full ITT of all 57 randomised children. The published CONSORT diagram records three losses to follow-up—one intervention child and two waiting-control children—leaving 54 analysed and represented in the repository; it separately records that two children per arm who discontinued the intervention were followed and included under assignment. The outcome-specific frame additionally requires an observed t2 score, and the transition estimand includes only children whose t1 score was observed at zero. Randomisation supports the offer-effect contrast within that observed baseline-floor subgroup; extending it to children lost to follow-up, children with missing outcomes or children with unknown floor eligibility assumes their exclusion is ignorable.
+The archive contains 54 of 57 randomised children. This available-case modified ITT analysis retains assigned arms and requires a zero at t1 and an observed t2 score.
 
 ```{python}
 # | echo: false
@@ -172,14 +167,14 @@ _csv("analysis_set.csv")
 _csv("baseline_floor_eligibility.csv")
 ```
 
-The next sensitivity holds observed t2 off-floor status fixed and assigns every missing t1 floor status in all ways that can minimise or maximise the raw intervention-minus-control risk difference. It is an eligibility bound, not a posterior interval and not a correction for the three randomised children lost to follow-up and absent from the repository.
+The eligibility bounds vary missing baseline floor status while holding observed t2 scores fixed.
 
 ```{python}
 # | echo: false
 _csv("floor_eligibility_sensitivity.csv")
 ```
 
-The next table stays on the **same binary transition estimand** while allowing every missing fact to take its most adverse or favourable value. The archive-only row covers a known baseline zero with missing t2, missing baseline eligibility with observed t2, and children missing both scores. The full-randomised row additionally lets each of the three participants lost to follow-up and absent from the repository be baseline-floored or not and, if eligible, remain at zero or move above it. These are sharp worst/best-case identification bounds, not posterior intervals; their width shows exactly what the data alone cannot resolve.
+The transition bounds also vary missing outcomes. The archive and full-cohort rows cover different populations. These are extreme scenarios, outside the posterior analysis.
 
 ```{python}
 # | echo: false
@@ -201,9 +196,7 @@ if _transition_bounds is not None:
     ]
 ```
 
-The complete CSV and `config.json` retain the component counts for known eligibility with observed or missing t2, unknown eligibility with observed t2, both scores missing, and absence from the archive.
-
-For comparison only, the bound below places every randomised participant without an observed t2 score at the minimum or maximum **graded** score. It is a deliberately extreme marginal-score benchmark on a different outcome scale and population, not the adjusted binary subgroup estimand.
+The graded bounds assign missing t2 scores the minimum or maximum possible mark across all randomised children. They address a different outcome and population.
 
 ```{python}
 # | echo: false
@@ -212,17 +205,13 @@ _csv("attrition_bounds.csv")
 
 ## Results — binary off-floor (post-hoc exploratory headline)
 
-_Floored outcome — post-hoc binary transition headline._ The arm-blind 40% gate was chosen after inspecting this trial's post-treatment score distribution and earlier results. It is therefore **post-hoc and data-adaptive**, not a prospectively specified trial primary. The exploratory headline for this reanalysis is the average **risk difference in the off-floor transition**, `Pr(post > 0 | observed at floor at t1)`, fitted with a Bernoulli likelihood among baseline-floored children with observed eligibility. Conditioning on observed baseline floor status is pre-randomisation, so the arm contrast retains randomised causal logic for that subgroup under the stated missingness assumption. Two flagged, **detection-limited secondaries** are read only alongside the mover table: the graded Beta-Binomial over all outcome-available children and a graded contrast among children observed off-floor at t2. The latter is an untruncated proxy for `E(post | post > 0)` and conditions on a post-randomisation event, so it is not a clean randomised effect. Positive means the intervention raises the probability of moving off the floor.
-
-_In plain terms:_ this outcome sits at zero for most children, so the exploratory headline asks whether children observed at zero before randomisation moved above zero by t2. The number below is the estimated change in that chance, in percentage points, within the fitted subgroup.
-
 ```{python}
 # | echo: false
 tau_summary = _csv("tau_summary.csv")
 tau_summary
 ```
 
-_How to read the table:_ `tau_prob_median` is the best single estimate of the off-floor risk difference (in probability units; multiply by 100 for percentage points), `tau_prob_lo`/`tau_prob_hi` bracket its 89% credible interval, and `prob_ame_pos` (or the legacy `prob_tau_pos` field) is the posterior probability that the intervention helps (closer to 1 = stronger evidence of benefit).
+Multiply `tau_prob_median` by 100 for the risk difference in percentage points. `prob_ame_pos` gives the probability that this difference is positive.
 
 ```{python}
 # | echo: false
@@ -378,8 +367,6 @@ if _has("arm_overlap_mean.png"):
 
 ### Off-floor movers by arm
 
-_How to read the table:_ this is the raw tally behind the estimate — for each arm, how many children started at the floor and how many moved off it, with the observed off-floor rate. Comparing the rates across arms shows the effect before any modelling.
-
 ```{python}
 # | echo: false
 _csv("offfloor_movers.csv")
@@ -443,7 +430,7 @@ if _graded_ok and _floor_ppc is not None:
 
 ### Graded Beta-Binomial effect (SECONDARY, detection-limited)
 
-_Detection-limited secondary._ The graded effect below is reported for completeness only; with most post-scores at the floor the graded scale is poorly identified. Lead with the explicitly post-hoc off-floor headline and its eligibility sensitivity.
+Few children score above zero, limiting what the graded analysis can detect.
 
 ```{python}
 # | echo: false
@@ -464,7 +451,7 @@ _graded if _graded_ok else None
 
 ### Graded contrast among children observed off-floor at t2 (SECONDARY, post-selected)
 
-_Post-outcome selection — not a randomised causal effect._ This secondary conditions on `post > 0`, an event that occurs after randomisation and may itself be affected by treatment. It is an untruncated Beta-Binomial proxy for the graded score distribution among children observed above zero, not an ITT estimand and not evidence that treatment changes severity independently of moving children off the floor.
+**Post-outcome selection.** Conditioning on a positive t2 score can break the randomised comparison. This untruncated Beta-Binomial fit is a descriptive approximation for that selected subgroup.
 
 ```{python}
 # | echo: false

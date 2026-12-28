@@ -1,15 +1,6 @@
-
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Results
 
-In plain terms: this section asks how one skill tracks another once we hold the adjustment set fixed — an association after controlling for confounders, read off as a slope and a curve, not as proof that one skill *causes* the other.
-
-Mechanism coefficients and curves are **adjusted associations**. They describe how two measured skills go together after the specified adjustment set; they do not identify a causal skill-to-skill effect under the revised DAG.
-
-Exposure and outcome are measured at the **same wave**. Conditioning the outcome on its own previous score does not make the exposure temporally prior to it, so nothing here rules out reverse or synchronised development. The child random intercept absorbs repeated-measures dependence; it is **not** a control for latent general ability, and because it is not allowed to correlate with the exposure, a single fitted coefficient or curve mixes between-child and within-child information. Where a fit declares the between/within split (`decompose_between_within`, #603) that mixing is undone and the two are reported separately — the "exposure slopes by question" table below says which is which.
+A child intercept accounts for repeated observations. A pooled slope can still combine differences within and between children.
 
 ```{python}
 # | echo: false
@@ -176,50 +167,18 @@ if _mi is not None and "quantity" in _mi.columns:
 ```{python}
 # | echo: false
 # | output: asis
-print(
-    "_The reader-facing view._ The same fitted relation as the analyst's logit "
-    "view below, but on the **items scale**: the exposure in its own test units "
-    "along the horizontal axis, the predicted outcome in test units up the vertical "
-    "axis, with the shaded 89% credible ribbon. The other covariates are held at "
-    "their fitted-sample means and the curve is population-level over the child "
-    "intercepts (a typical child, not any fitted one). Because the logit link is "
-    "nonlinear, the items-scale \"exchange rate\" varies along the curve — the same "
-    "step in the exposure buys more predicted items in the middle of the outcome "
-    "scale than in the flat tails — which is exactly what the logit view hides."
-)
-print(
-    "\n\n_One declared estimand._ The family reports **one** natural-scale headline: "
-    "the predicted outcome difference between the **25th and 75th percentile** of the "
-    "fitted exposure, standardised over the fitted rows — each row keeping its own "
-    "period, covariates, baseline and its child's own fitted intercept, with only the "
-    "exposure moved. The curve above is that same quantity evaluated across the "
-    "observed exposure range, so the worked-example points sit exactly on it and the "
-    "key-findings headline is the gap between them. The full observed range is "
-    "reported below as an explicitly labelled **secondary** contrast; before #602 that "
-    "was the headline and the worked example was a differently-standardised "
-    "\"typical child\" quantity over a different interval, so the two published "
-    "numbers could not be reconciled."
-)
+print("The curve shows predicted scores across the observed exposure range. The band is an 89% credible interval.")
+print("\n\nThe main contrast moves exposure from its 25th to its 75th percentile. Predictions retain each fitted row’s period, baseline, covariates and child intercept, with any moderator at its standardised mean. The full-range difference is secondary.")
 if not _mech_is_linear:
-    print(
-        "\n\n_Comparing the GP curve with a linear anchor._ Where a companion model "
-        "fits the same exposure→outcome relation with a plain linear slope, the HSGP "
-        "curve here is the more heavily regularised of the two — a deliberately tight "
-        "amplitude (`eta ~ HalfNormal(0.3)`) and a moderate-to-long lengthscale "
-        f"(`ell ~ {_mech_ell}`), neither of which constrains the linear anchor. A "
-        "GP-versus-linear difference therefore reflects prior and regularisation "
-        "strength as well as functional form, so read any shape feature below as "
-        "_suggestive_ of nonlinearity over the observed range rather than as a clean "
-        "functional-form contrast."
-    )
+    print(f"\n\nThe HSGP curve uses an amplitude prior of `HalfNormal(0.3)` and a lengthscale prior of `{_mech_ell}`. Differences from a linear fit can reflect regularisation as well as shape.")
 else:
-    print(
-        "\n\n_Functional form._ This fit enters the exposure as a **single linear "
-        "slope** (`beta_mech`) on its standardised scale, not as a nonparametric "
-        "curve: any bend visible on the items scale is the logit link, not fitted "
-        "shape. There is therefore no GP lengthscale, no fitted curve table and no "
-        "steepest-interval summary for this model."
-    )
+    if _plan.get("decompose_between_within"):
+        _form = "separate linear slopes for within-child and between-child differences"
+    elif _plan.get("phase_varying_slope"):
+        _form = "partially pooled linear slopes by period"
+    else:
+        _form = "a single linear slope"
+    print(f"\n\nThe model uses {_form}, with no GP lengthscale. The inverse link can bend the relationship on the score scale.")
 ```
 
 ```{python}
@@ -233,16 +192,7 @@ if _mech_items_figure:
     print(_mech_items_figure)
     if _mech_items.get("caption"):
         print(f"\n**Worked example.** {_mech_items['caption']}")
-    print(
-        "\n\n_How to read it:_ read the shape and the ribbon width, not a single point "
-        "— the ribbon widens where the data thin out. The green points mark the "
-        "worked-example contrast (a fixed pair of percentiles of the observed exposure), "
-        "and the difference between their predicted outcomes is the sentence above, "
-        "computed from the posterior. As with every quantity in this family it is an "
-        "**adjusted association under the DAG, not a causal effect** — the intervention "
-        "is not being moved here, so this is not what would happen if a child were taught "
-        "more of the exposure skill."
-    )
+    print("\n\nThe marked points show the fitted exposure contrast. The difference describes an adjusted association.")
 ```
 
 ```{python}
@@ -287,7 +237,7 @@ if mechanism_summary is not None and len(mechanism_summary):
         )
     else:
         _lines.append(
-            "**This fit predates the single declared estimand (#602).** Its one summary "
+            "**This fit predates the interquartile contrast.** Its one summary "
             f"row is the observed-range contrast ({_head['exposure_low']:g} to "
             f"{_head['exposure_high']:g} {_unit}): {_head['items_median']:+.2f} items "
             f"[{_head['items_lo']:+.2f}, {_head['items_hi']:+.2f}]. Regenerate the fit's "
@@ -304,14 +254,7 @@ if mechanism_summary is not None and len(mechanism_summary):
             "headline."
         )
     print("\n\n".join(_lines))
-    print(
-        "\n\n_How to read it:_ both rows answer the same question over different "
-        "exposure intervals, and both are standardised the same way — averaged over "
-        "the children actually analysed, with every other term (period, covariates, "
-        "baseline, each child's own fitted intercept) held at its fitted value and any "
-        "moderator at its mean. The `estimand` column names each one so a number can "
-        "never be quoted without its interval. Neither is causal."
-    )
+    print("\n\nBoth rows use the same fitted population. A single observation can change the full-range endpoints.")
 ```
 
 ### Exposure slopes by question
@@ -339,16 +282,7 @@ if mechanism_slopes is not None and "component" in mechanism_slopes.columns:
     _by = {str(r["component"]): r for _, r in mechanism_slopes.iterrows()}
     _b, _w = _by.get("between"), _by.get("within")
     if _b is not None and _w is not None:
-        print(
-            "_The between/within split._ A single exposure coefficient fitted over a "
-            "child random intercept is a precision-weighted **blend** of two "
-            "associations that answer different questions, and the random intercept "
-            "does not separate them: it models repeated-measures dependence under an "
-            "independence assumption and is not permitted to correlate with the "
-            "exposure, so the weights come from the variance ratio rather than from "
-            "the question. Splitting the exposure into each child's own average and "
-            "their deviation from it estimates each cleanly.\n"
-        )
+        print("The between-child slope compares child means. The within-child slope compares observations with the same child’s mean. Neither establishes temporal order.")
         print(
             f"**Between children:** {_b['median']:+.3f} "
             f"[{_b['lo']:+.3f}, {_b['hi']:+.3f}], P(> 0) = {_b['prob_pos']:.3f} — do "
@@ -374,13 +308,7 @@ if mechanism_slopes is not None and "component" in mechanism_slopes.columns:
     if len(_phase):
         _scale = _by.get("phase_scale")
         _mean = _by.get("phase_mean")
-        print(
-            "_Letting the slope vary by period._ The family stacks the randomised "
-            "t1→t2 transition with two post-crossover ones and normally fits **one** "
-            "common exposure slope across all three. Here the slope varies by period, "
-            "partially pooled toward a shared mean so three ~52-row periods are not "
-            "each estimated in isolation.\n"
-        )
+        print("The model partially pools the period slopes towards a common mean.\n")
         print(
             "| period | slope | 89% CrI | P(> 0) |\n|---|---|---|---|\n"
             + "\n".join(
@@ -401,18 +329,7 @@ if mechanism_slopes is not None and "component" in mechanism_slopes.columns:
                     else "."
                 )
             )
-        print(
-            "\n\n**A period difference is evidence against pooling, not evidence "
-            "about mechanism change over time.** A child's third transition differs "
-            "from their first in age, treatment history and measurement position at "
-            "once. Only the t1→t2 transition is randomised-arm-clean, and even there "
-            "the *exposure* is not randomised — so every per-period slope is an "
-            "adjusted association. Read the exposure-support table below before "
-            "reading the slopes: the comparison only means something where the periods "
-            "occupy comparable parts of the exposure range. Where the nested "
-            "leave-one-out comparison favours the varying-slope model, the pooled "
-            "comparator's headline should be read as qualified.\n"
-        )
+        print("\n\nTiming, age and treatment history also change across periods. Different slopes cannot identify a change in mechanism.")
 ```
 
 ### Exposure support by period and arm
@@ -427,16 +344,7 @@ exposure_support if exposure_support is not None else "No exposure-support table
 # | echo: false
 # | output: asis
 if exposure_support is not None and len(exposure_support):
-    print(
-        "_Why this table is here._ One common slope or curve is fitted across the "
-        "randomised period and the two post-crossover periods, and one common arm "
-        "coefficient across all three. That assumes the relationship is stable over "
-        "substantively different treatment histories. Where a period or arm occupies "
-        "a different part of the exposure range, group-by-period structure the model "
-        "does not carry can be absorbed by the exposure term instead — so read the "
-        "cells below before reading the curve, and treat a cell with little or no "
-        "overlap as a place the pooled fit is extrapolating rather than comparing."
-    )
+    print("Check the exposure range in each arm and period. Little overlap means comparisons rely on extrapolation.")
     _zero_cells = exposure_support[exposure_support["n_at_zero"] > 0]
     if len(_zero_cells):
         print(
@@ -463,15 +371,7 @@ dispersion
 # | output: asis
 if dispersion is not None and len(dispersion):
     _d = dispersion.iloc[0]
-    print(
-        "_Why a nuisance parameter gets its own table (#605)._ The Beta-Binomial "
-        "concentration `kappa` is only a nuisance if its prior leaves the ordinary "
-        "hypothesis \"this measure shows no extra-Binomial variation beyond the child "
-        "random intercept\" available. With `alpha + beta = kappa`, the variance "
-        "inflation over a Binomial is `(kappa + n) / (kappa + 1)`, so on a "
-        f"{int(_d['n_trials'])}-item outcome being within 10% of Binomial variance "
-        f"needs `kappa` above about {_d['kappa_for_10pct_of_binomial']:.0f}.\n"
-    )
+    print(f"For {int(_d['n_trials'])} items, `kappa` must exceed about {_d['kappa_for_10pct_of_binomial']:.0f} for variance to lie within 10% of the Binomial value.\n")
     print(
         f"**Prior:** `{_d['kappa_prior_label']}` — "
         + (
@@ -502,7 +402,7 @@ if dispersion is not None and len(dispersion):
     )
 ```
 
-### Mechanism curve (analyst's logit scale)
+### Association on the logit scale
 
 ```{python}
 # | echo: false
@@ -519,17 +419,7 @@ else:
         "the horizontal axis is the exposure measure, on the logit scale — negative "
         "values are lower scores"
     )
-print(
-    f"\n_How to read the mechanism curve:_ {_axis_read}; "
-    "the vertical axis is that variable's contribution to the outcome, "
-    "in logit units. The solid line is the posterior-mean contribution and "
-    "the shaded band its credible interval, so the band's width shows how uncertain "
-    "the curve is at each point (it is typically wider where the data thin out). An "
-    "upward slope means higher exposure scores are associated with a higher "
-    "outcome after adjustment; a band that straddles the flat no-association level "
-    "means the association is not resolved there. Read the shape and the band, not a "
-    "single point — and, as above, this is an adjusted association, not a causal effect."
-)
+print(f"\nIn this plot {_axis_read}. The vertical axis shows the contribution to the outcome in logit units. The band shows posterior uncertainty.")
 ```
 
 ```{python}
@@ -549,13 +439,7 @@ if mechanism_curve is not None and all(c in mechanism_curve.columns for c in ("f
         f"about **{_rng:+.3f} logit units**. Read the curve shape and interval width "
         "rather than a single point estimate."
     )
-    print(
-        "\n\n_How to read the curve table:_ one row per plotted point along the "
-        f"mechanism axis. `{_x_col}` is that point's position on the horizontal axis "
-        "and `f_mean` the posterior-mean height of the curve there; the interval "
-        "columns beside them are the shaded band's lower and upper edges. The table is "
-        "just the plotted curve in numbers — the figure above is the quicker read."
-    )
+    print(f"\n\n`{_x_col}` gives exposure and `f_mean` the mean fitted contribution.")
 ```
 
 ### Steepest interval of the fitted curve
@@ -566,7 +450,7 @@ if mechanism_curve is not None and all(c in mechanism_curve.columns for c in ("f
 if _mech_is_linear:
     print(
         "This fit has no nonparametric curve to locate an interval in — the exposure "
-        "enters as a single linear slope — so this section is not applicable."
+        "enters linearly on the logit scale."
     )
 else:
     print(
@@ -574,25 +458,8 @@ else:
         "above into the exposure value at which its contribution rises fastest. Two "
         "things about the statistic decide how much it can carry.\n"
     )
-    print(
-        "First, the **scale**: the curve is a contribution on the outcome's *logit* "
-        "scale, so this is the steepest latent-logit interval. The expected-items "
-        "derivative carries an extra `p * (1 - p)` factor from the inverse link and "
-        "can peak at a different exposure value, so this is not \"where outcome items "
-        "rise fastest\" — that question has its own answer, published as the "
-        "`items_*` columns below and computed under the same declared reference "
-        "population as the headline contrast (#602), not as a relabelling of the "
-        "logit statistic.\n"
-    )
-    print(
-        "Second, **a rise is not a threshold**. A straight increasing line rises in "
-        "every posterior draw and still yields an arbitrary maximum, and a curve that "
-        "is still steepening where the data stop pins that maximum on the last "
-        "interval, where it is bounded by the range of the data rather than located by "
-        "them. It is only reported as a *knee* when the curve rises, the winning "
-        "interval is interior, and the slope above it beats the slope below it with at "
-        "least moderate evidence — otherwise it is a descriptive location only."
-    )
+    print("The steepest interval can differ between logit and score scales. The `items_*` columns apply to the score scale.\n")
+    print("A maximum slope alone cannot establish a threshold. A reported knee requires a rising curve, an interior maximum and evidence that the slope above it exceeds the slope below.")
 ```
 
 ```{python}
@@ -821,15 +688,5 @@ if _comp is not None and len(_comp):
                 "comparison; read `sigma_mech_phase`'s own posterior for the size of "
                 "the between-period spread.\n"
             )
-    print(
-        "_How to read the comparison table:_ it ranks competing model variants by "
-        "how well each predicts held-out data (leave-one-out cross-validation). "
-        "`elpd_loo` is the predictive score — higher is better — and `elpd_diff` is "
-        "each row's gap below the best model, with `dse`/`se` giving the standard "
-        "error of that gap; a gap smaller than a couple of its standard errors means "
-        "the models are hard to tell apart. `weight` is the share of predictive "
-        "credibility assigned to each variant. If instead the columns are `model`, "
-        "`n_obs`, `elpd_loo`, `se`, `p_loo`, the variants did not share the same rows, "
-        "so scores are listed per model and are not directly differenced."
-    )
+    print("Higher `elpd_loo` indicates better prediction. Compare `elpd_diff` with its standard error. Scores for different observation sets cannot be compared directly.")
 ```

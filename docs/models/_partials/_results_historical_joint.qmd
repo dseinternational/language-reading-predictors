@@ -1,15 +1,4 @@
-
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
-
-::: {.callout-note}
-Substantially edited by a LLM-based AI tool (Codex/GPT-5).
-:::
-
 ## Results
-
-Descriptive joint group-by-wave growth for the historical cohort: each measure keeps its own fitted group-by-wave cells, and the per-child stable offsets are correlated across measures. A companion model additionally correlates wave-specific departures after removing those stable levels and the group-by-wave means. These are **natural-history** estimates — `readgrp` is a cohort factor, so between-group contrasts describe how the groups differ, not what caused the difference, and neither correlation identifies direction or causation.
 
 ```{python}
 # | echo: false
@@ -32,7 +21,6 @@ _between_intro = (
     "is shared across the three reading groups (a stated assumption)."
 )
 
-
 def _render_between() -> None:
     heading = (
         "### Cross-measure correlation of stable child levels"
@@ -49,7 +37,6 @@ def _render_between() -> None:
     mat = _csv("measure_correlation.csv", index_col=0)
     display(mat if mat is not None else Markdown("No correlation matrix."))
 
-
 def _render_within() -> None:
     display(
         Markdown(
@@ -59,9 +46,9 @@ def _render_within() -> None:
     scale = _csv("within_scale_summary.csv")
     if scale is not None:
         display(Markdown("#### Residual-scale identifiability"))
-        display(Markdown("A correlation is not substantively interpretable when either measure's wave-specific residual variance collapses to zero. `prob_above_minimum` is the posterior probability that the residual standard deviation exceeds the deliberately small 0.05-logit identifiability threshold; `resolvable` requires at least 0.95 support. This is not a minimum important effect threshold. `median` is the fitted scale parameter `sigma_within`; `realised_departure_sd_median` is the spread of the departures the model actually carries, which is smaller because those departures are constrained to average to zero within each child and within each group-by-wave cell. The rule is applied to `sigma_within`, the latent scale the correlation belongs to, so it is *lenient* by that projection factor; `realised_prob_above_minimum` reports the same probability on the carried scale, for the reader who wants the stricter reading. **This residual also carries the extra-Binomial occasion-specific measurement (test) noise.** Ordinary Binomial item-sampling variation is still represented by the likelihood itself; what is inseparable is the *extra-Binomial* component — occasion-specific test noise sits in the same logistic-normal term as genuine wave-to-wave fluctuation, because this likelihood is Binomial rather than Beta-Binomial. That independent component attenuates the correlations below toward zero by an amount the model cannot estimate, so an unresolvable pair means this design cannot see co-fluctuation, not that there is none. The correlations themselves are unaffected by the centring, since the same constraint is applied to every measure."))
+        display(Markdown("A scale is resolvable when the posterior probability that `sigma_within` exceeds 0.05 logits reaches 0.95. This rule is lenient because centring shrinks the realised spread. `realised_prob_above_minimum` checks the smaller realised scale. Occasion-specific measurement noise can attenuate correlations."))
         display(scale)
-    display(Markdown("The latent within-child correlation asks whether a wave when a child is above their own stable level on one measure is also an above-level wave on another, after removing the group-by-wave mean. `median` is the posterior correlation on the logit scale; `lo50`/`hi50` and `lo`/`hi` are the inner 50% and outer 89% credible intervals; `prob_pos` is its posterior probability of being positive. `pair_resolvable` must be true before interpreting a row; false means at least one residual scale is not distinguishable from the extra-Binomial occasion-specific noise it shares a term with. Whether a scale clears the threshold depends on the prior placed on it, so the registered wider-prior companion is part of the result rather than an optional extra: the gate badge above says whether it was available when this decision was made."))
+        display(Markdown("Within-child correlations describe whether two measures depart together from a child’s stable levels after adjustment for group and wave. Interpret only rows with `pair_resolvable` true. The prior affects this check, so the registered wider-prior companion is part of the result."))
     display(within)
     within_mat = _csv("within_measure_correlation.csv", index_col=0)
     if within_mat is not None:
@@ -72,15 +59,12 @@ def _render_within() -> None:
         display(Markdown("`within_minus_between_median` compares the two latent-logit correlations for the same measure pair and balanced rows; its 89% interval and `prob_within_gt_between` quantify uncertainty. A difference is descriptive and does not identify a mechanism."))
         display(comparison)
 
-
 if within is not None:
     _render_within()
 _render_between()
 ```
 
 ### Per-measure fitted cells and growth
-
-One block per measure: posterior fitted group-by-wave cells against the observed baseline (the audit view), and within-group interval growth on the children observed at both endpoint waves. `window` marks complete-case **core** cells vs the attrition-selected **extension** tail; extension cells carry their own per-cell `n`.
 
 ```{python}
 # | echo: false
@@ -99,25 +83,12 @@ for _m in _jc_measures:
     display(_growth if _growth is not None else Markdown("No growth summary."))
 ```
 
-- `posterior_mean` (+ `posterior_q_lo` / `posterior_q_hi`): expected item score
-  for the group-by-wave cell, averaged over the children in it;
-  `observed_cell_mean` is the observed mean it is calibrated against and
-  `posterior_mean_minus_observed_mean` is the gap. `posterior_median_child_mean`
-  is a different quantity — the level for a mid-group child rather than the cell
-  average — and is not a calibration target.
-- Growth rows: `q50` (+ `q25` / `q75` and `q_lo` / `q_hi`) is posterior growth in
-  items over the interval, computed on the `n_subjects` children observed at both
-  endpoint waves; `p_gt_0` is the posterior probability it is positive. Quote
-  `q50` — the house median convention; `mean` is retained as a secondary column.
-  Matching the children holds composition fixed, but it does **not** cancel their
-  per-child offsets: this is an items-scale quantity taken through the inverse
-  logit, so growth still depends on where each child sits on that curve, and in
-  `jc-002` the wave-specific departure does not cancel even on the latent scale.
-  (Cell-average calibration rows above stay means: a cell *average* is the
-  quantity being calibrated.)
+Compare each fitted cell mean with the observed mean.
 
-_No PSIS-LOO for this model._ Not because several likelihood nodes make it undefined — they share an observation coordinate, so their conditional log-likelihood contributions can be summed per child-wave row — but because importance sampling cannot answer this family's declared question (#626). That question is now stated rather than left open: the out-of-sample target is **a new child** in a replicate cohort, which means the held-out child's stable (and, in `jc-002`, wave-specific) latent departures have to be integrated out. Doing so makes the leave-one-child-out importance ratios far too heavy-tailed to smooth — a direct probe of the current fits put the largest Pareto-$k$ in the *tens*, with the estimate still drifting by hundreds of nats as the number of latent draws rose — and #626 is explicit that naive PSIS is not published where Pareto-$k$ is unacceptable.
+{{< include _partials/_growth_contrasts.qmd >}}
 
-The declared target is therefore estimated by **grouped child-level K-fold refits** instead, reported in the new-child section below, and the same refits supply a calibration diagnostic whose holdout unit is genuinely the child. The posterior-predictive checks remain the within-sample fit diagnostics. The per-measure `lrp-rlm-hg-*` models carry LOO for their own single-measure fits.
+For this model the out-of-sample target is **a new child**. Why omit PSIS-LOO? Not because several likelihood nodes make it undefined. They can be combined because they share an observation coordinate. The importance weights for whole children are unreliable.
+
+Validation uses **grouped child-level K-fold refits** to hold out each child’s complete record.
 
 {{< include _partials/_new_child_validation.qmd >}}

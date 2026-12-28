@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,15 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPBX02 is a **block-exposure** model for block-2 taught receptive vocabulary (`b2retau`, out of 24): the same staggered block-active exposure association as LRPBX01 (see that chapter for the design), applied to the receptive taught-word count.
-
-Receptive taught vocabulary is near-ceiling and flat across the arms (t3: 16.7 vs 16.6 of 24), so the exposure effect here is expected to be weak or null — the block-2 effect, like block 1, is expressive-specific (taught expressive ≫ taught receptive). This chapter is reported for completeness and as the receptive half of the taught pair.
-
 ## Model
 
-Beta-Binomial$(N, \mu\kappa, (1-\mu)\kappa)$ on the block-2 taught-word count, $N = 24$, with $\operatorname{logit}\mu_{i,t} = \alpha + \alpha_{\text{time}[t]} + \delta\,\text{exposed}_{i,t} + \gamma_A A_{\text{std},t} + \gamma_{\text{ability}}z(\text{blocks}) + \sum_{c}\gamma_c\,z(c) + u_{\text{child}}$, where $\text{exposed}_{i,t}=1$ once child $i$ has been taught block 2 by timepoint $t$ (immediate from t3, wait-list from t4), and the $z(c)$ are the standardised revised-DAG confounders hearing (HS = `hs`) and phonological memory (RW = `erbto`), each with a missing-indicator (read at the t1 baseline). Speech production (`deapp_c`) is a production confounder and is not carried for a receptive outcome. No own-baseline term: block 2 has no t1 score.
+The model relates block 2 taught receptive vocabulary scores to whether block 2 teaching was active. The immediate arm reached this block at t3 and the wait-list arm at t4. The Beta-Binomial regression includes wave, age, Block Design, hearing and phonological memory and a child intercept.
+
+There is no t1 score for block 2. The exposure contrast is observational.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

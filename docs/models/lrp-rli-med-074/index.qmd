@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,26 +25,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-The revised DAG labels nonword reading $N$ the **"code route (mediator)"** — the decoding step between the phonics skills and word reading $W$. Yet every existing mediation model routes reading through the phonics *knowledge* directly, skipping the decoding *behaviour*. LRP74 fills that gap: a single-mediator g-formula decomposition of the intervention's word-reading effect through $N$. Because nonwords cannot be sight-read, a route through $N$ isolates genuine decoding in a way a route to $W$ does not.
+The model decomposes the immediate-minus-wait-list contrast in word reading at t2 for children with the required observations. The natural direct and indirect components use nonword reading at t2 as the mediator. The mediator uses graded scores despite the high proportion of zeros.
 
-## Design
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-Phase 0 only, $n \approx 50$. Mediator $N_{t2}$ (Beta-Binomial on $N_{t1}$); outcome $W_{t2}$. Adjustment $\{G, A, E, R, W_\text{pre}, N_{t1}\}$ — vocabulary $E, R$ are the mediator–outcome confounders (the whole-word route that bypasses decoding). Letter sounds $L$ and blending $B$ are *upstream* of $N$, so they are on the $G \to \dots \to N$ path and are **not** adjusted.
-
-## Assumptions — read this first {#sec-assumptions}
-
-Two caveats specific to this model, beyond the usual ID-2 ($GA$-confounding, treatment-induced dose confounder):
-
-- **$N$ is heavily floored** in this cohort (the documented $NW$ floor; a corrected DS
-  decoding deficit $g \approx -0.89$). If the intervention barely moves $N$ off the floor the
-  indirect effect is $\approx 0$ with wide intervals — read that as **floor-limited**, not as
-  evidence of no route.
-- **Direction is contested in DS.** Roch & Jarrold (2012) found the *longitudinal* arrow
-  running $WR \to NW$ (and level-gated), so the forward $NW \to WR$ mediation imported from TD
-  is only weakly corroborated in DS. This is an adjusted association under a **stated,
-  DS-uncertain** forward direction.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

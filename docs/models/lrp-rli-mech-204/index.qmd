@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,23 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRP204 is the no-interaction companion to [LRP104](../lrp-rli-mech-104/). It keeps the same letter-sound mechanism, word-reading outcome, subject random intercept and phonological-memory (RW) main effect, but sets `include_interaction=False`, so there is no letter-sound × RW `gamma_int` term.
-
-The purpose is a nested comparison: LRP104 versus LRP204 asks whether the RW moderation improves predictive fit beyond the RW main effect (`compare_statistical_models.rw_moderation_loo_compare`). The mechanism curve and RW term remain adjusted associations, not causal effects.
-
 ## Model
 
-$$
-\eta = \alpha + \alpha_{\text{phase}} + \beta_G G
-  + f^L(\operatorname{logit}_* L_{\text{post}})
-  + \gamma_{\text{mod}} z(\text{RW})
-  + \gamma_{\text{own}}\operatorname{logit}_*(W_{\text{pre}})
-  + \gamma_A z(A) + \sum_c \gamma_c z(c) + u_{\text{child}}.
-$$
+The Beta-Binomial model estimates the adjusted association between letter-sound knowledge and word reading at the end of each period using a smooth curve. It includes the starting outcome, period and child intercepts, assigned arm, age, hearing, sessions attended and speech production. The model includes phonological memory as a main effect only. The fit requires observed phonological memory.
 
-The omitted term is the LRP104 interaction $\gamma_{\text{int}} z(\operatorname{logit}_* L_{\text{post}})\, z(\text{RW})$.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

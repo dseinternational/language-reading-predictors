@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,26 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPITT20 is the **general-ability-adjusted available-case modified ITT** analysis for not-taught expressive vocabulary, block 1 (b1exnt) (`b1exnt`)— the ability-robustness companion to LRPITT04, part of the LRPITT17-24 ability-adjusted family. It uses the uniform LRPITT spec plus a linear adjustment for **baseline nonverbal cognitive ability** - block design (`blocks`), recorded at t1 only. The estimand is the assigned-arm contrast in $UE_{\text{post}}$ in the outcome-available fitted sample over the RCT phase. A causal reading requires archive, outcome and analytic-variable selection not to induce an association between assigned arm and potential outcomes; extending the result to all 57 randomised children requires further missing-data assumptions and sensitivity.
-
-_Why adjust for ability, and what it does (and does not) buy._ Block design is a child trait measured **before** randomisation, so it cannot cause assignment. This adjustment is a **precision / chance-imbalance robustness check**, not confounding control. Randomisation balances it at assignment in expectation, although observed-data selection can alter balance in a fitted subset. The immediate-intervention arm started about **0.27 SD higher** in block design, and block design is prognostic of the outcomes, so adjustment asks whether the offer contrast survives that chance head-start.
-
-Age is held in (`use_age_linear`), so the block-design term reads as ability **for age**—the general latent ability construct. Block design is observed for all 54 children in the repository, so it causes no additional exclusion beyond the outcome-specific analytic requirement: LRPITT20 versus LRPITT04 is a same-outcome-available-sample adjusted-versus-unadjusted contrast. It does not restore the three randomised children absent from the repository or any missing outcome.
-
-_Identification and sign convention._ Under the locked causal DAG, $G$ is a randomised root, so the offer contrast in the original full randomised cohort requires no baseline-covariate adjustment. This fit instead conditions on archive inclusion and observed outcome and analytic variables; a causal reading of $\tau$ in the fitted sample requires that selection did not induce an association between assigned arm and potential outcomes, while extension to all 57 requires further missing-data assumptions and sensitivity. The own baseline, linear age and block-design adjuster are **precision terms only** — they may sharpen $\tau$ but do not identify effects after selection. **Sign convention:** $G = 1$ is the intervention arm, so a **positive** $\tau$ means the intervention arm has the higher modelled outcome.
-
 ## Model
 
-$$
-\eta_i = \alpha + \tau\, G_i
-       + \gamma_{\text{own}}\, \text{logit}_*(UE_{\mathrm{pre},i}, N)
-       + \gamma_A\, A_{\text{std},i}
-       + \gamma_{\text{blocks}}\, z(\text{blocks}_i),
-$$
+This available-case modified ITT analysis compares untaught expressive vocabulary at t2 between children assigned to immediate intervention and those assigned to the wait-list. Positive differences favour immediate intervention. The Beta-Binomial model uses age, the t1 score and Block Design for precision.
 
-with Beta-Binomial likelihood $UE_{\text{post},i} \sim \text{BetaBinomial}(N, \mu_i\kappa, (1-\mu_i)\kappa)$, $\mu_i = \sigma(\eta_i)$, $N = 12$. Priors follow the shared template in `priors.py`. The block-design adjuster enters as a linear $\gamma_{\text{blocks}}$ term (the same weak $\text{Normal}(0, 0.3)$ prior as cross-baseline couplings); HSGPs are off by default.
+A causal reading assumes that selection into the fitted sample preserved the randomised comparison. Extending it to all 57 children requires assumptions about missing outcomes.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

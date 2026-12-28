@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,28 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP158 is the **complete-case comparator** for [LRP58](../lrp-rli-mech-058). It is identical in every respect — same adjustment set, same likelihood, same priors, same sampler — except that the **mean-imputed rows are dropped**, so every included confounder is observed.
+The Beta-Binomial model estimates the adjusted association between letter-sound knowledge and word reading at the end of each period using a smooth curve. It includes the starting outcome, period and child intercepts, assigned arm, age, hearing, sessions attended and speech production. The fit requires observed hearing and speech production.
 
-## Why a comparator is needed
-
-The revised-DAG confounders enter LRP58 by the **missing-indicator method**: hearing ($HS$), speech production ($SP$) and phonological memory ($RW$) are filled to their column mean and a `{col}_missing` flag carries the unknown group as its own adjustment level. That keeps every child, which matters at $n \approx 54$.
-
-But preserving rows is not the same as controlling confounding. The method assumes the imputed group's confounder effect is captured by a **single intercept shift** — that within the "unknown" stratum the confounder is unrelated to exposure and outcome once the flag is in the model. That is an assumption, not a property of the method, and it is doing real work here:
-
-| confounder | missing |
-| --- | --- |
-| hearing (`hearing_c`) | **10 of 54 children, at every wave** (≈ 19%) |
-| speech production (`deapp_c`) | ≈ 4% of rows |
-| phonological memory (`erbto`) | ≈ 6.5% of rows |
-| **complete on all three, every wave** | **35 of 54 children** |
-
-## How to read this model
-
-Compare the estimated curves and their intervals with those from [LRP58](../lrp-rli-mech-058/index.qmd). Restricting the fit to complete cases changes both how missing predictors are handled and which children contribute. Agreement describes sensitivity to that combined change. A difference cannot isolate the effect of imputation. Read the sampling checks for each fit before comparing the curves.
-
-_Still an adjusted association, not a mechanism._ Latent general ability ($GA$) is **not** adjusted for, and the child random intercept does **not** stand in for it: a zero-mean, predictor-independent random effect absorbs stable residual heterogeneity but cannot block $L \leftarrow GA \rightarrow W$. **Residual confounding by $GA$ remains**, so $f^L$ is an **adjusted association**, never a causal effect. The corresponding randomised-arm result is an available-case modified ITT estimate in the ITT suite.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MECH-057: Mechanism model, expressive vocabulary (EV) -> word reading (WR)"
+title: "LRP-RLI-MECH-057: Mechanism model, expressive vocabulary (EV) → word reading (WR)"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,34 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP57 estimates the adjusted association between expressive vocabulary and word reading, using all three phase transitions.
+The Beta-Binomial model estimates the adjusted association between expressive vocabulary and word reading at the end of each period using a linear term. It includes the starting outcome, period and child intercepts, assigned arm, age, taught receptive vocabulary, taught expressive vocabulary, receptive vocabulary, hearing, phonological memory and speech production.
 
-_Linear mechanism (estimand note)._ As in [LRP56](../lrp-rli-mech-056), the mechanism enters as a **linear slope** $\beta_{\text{mech}}$, not the HSGP curve: the nonparametric $f^E$ curve does not converge at reporting tier (~200 divergences, unmoved by a higher `target_accept`). No DAG-required adjuster is dropped to fix this; the mechanism is entered linearly, which converges cleanly, per the #258 review. The estimand is the **linear** $E \to W$ adjusted association.
-
-## Adjustment set
-
-Observed parents of $E$ (EV) under the revised DAG (#245): $\{A, HS, TR, TE, R, RW, SP\}$.
-
-- $G$ — group; always conditioned on via $\beta_G$.
-- $A$ — age; conditioned on linearly by default ($\gamma_A\,z(\text{age})$).
-- $TR$, $TE$, $R$ — taught receptive/expressive and standardised receptive
-  vocabulary; parents of $E$ that also cause $W$ (measure confounders). $TR$/$TE$
-  are **new under the revised DAG**.
-- $HS$ (`hs` / `hs_missing`), $RW$ (`erbto`), $SP$ (`deapp_c`) — hearing,
-  phonological memory and speech production; covariate adjusters **newly
-  required (#245)**.
-- $W_{\text{pre}}$ — baseline.
-
-$F$, $L$, $P$, $B$ are descendants of $E$ or lie on post-$E$ mediation paths and are **not** conditioned on.
-
-$GA$ (latent general ability) is **not** adjusted for, and the child random intercept does **not** stand in for it. Under the usual random-effects independence assumption $u_{\text{child}}$ absorbs stable residual between-child heterogeneity and the repeated-measure dependence, but it cannot block $E \leftarrow GA \rightarrow W$ or isolate a within-child association — an omitted trait correlated with the measured predictors is precisely what a zero-mean, predictor-independent random effect fails to remove. Blocking it would require a within/between decomposition, correlated random effects (Mundlak terms), child fixed effects, or a genuine RI-CLPM; none is fitted here. **Residual confounding by $GA$ therefore remains**, and $f^E$ is an **adjusted association**, not a causal effect.
-
-### Interpretation caveats
-
-- NUCA applies to $(E_{\text{post}}, W_{\text{post}})$ and is not testable.
-- $E_{\text{post}}$ is measured with error; attenuation applies as in LRP56.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

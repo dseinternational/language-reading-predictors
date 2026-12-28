@@ -1,7 +1,3 @@
-::: {.callout-note}
-Substantially edited by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Results
 
 ```{python}

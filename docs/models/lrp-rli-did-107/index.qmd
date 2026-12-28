@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,27 +23,9 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPDID07base is the pooled-dose comparator to LRPDID07. It uses the same P1/P2 rows, randomised arm, current treatment, pre-randomisation t1 letter-sound score and t1 age, but fits one treated-centred session slope across both periods rather than partially pooled period-specific slopes.
-
-The pair is intended to be nested on identical outcome rows. Interpret the PSIS-LOO ranking only when `comparison_valid` is true; the comparison workflow checks convergence gates and pointwise row identities before computing an elpd difference.
-
-_What this estimand is, and is not._ The per-period session count is observational and remains confounded by latent general ability and other determinants of attendance and learning. Arm, current treatment, t1 outcome and t1 age adjustment separates the randomised schedule and structural untreated zero from residual attendance variation; it cannot identify the causal effect of another session. The corresponding assignment-based results are the available-case modified ITT estimate in LRPITT07 and the randomised t2 contrast in LRPDID02.
-
-_Sign convention and the ceiling._ Positive `beta_dose` means higher-than-average attendance among treated rows is associated with a higher expected period-end score. The Beta-Binomial logit respects the bounded 0–32 score; it does not make the association causal.
-
 ## Model
 
-$$
-\eta_{i,p} = \alpha + \beta_{\text{period}}\,[p = \text{P2}]
-           + \beta_{\text{group}}G_i + \theta_{\text{treated}}\,\text{Treated}_{i,p}
-           + \beta_{\text{dose}}\,\text{dose\_treated\_std}_{i,p}
-           + \gamma_{t1}\,\text{logit}_*(L_{t1,i}, N)
-           + \gamma_A\,A_{t1,\text{std},i} + u_{\text{child},i},
-$$
-
-with a Beta-Binomial likelihood on the period post-count, $N = 32$, $G_i=1$ for the immediate arm, and `Treated` equal to 1 for immediate P1 and both P2 cells. `dose_treated_std` is centred and scaled among treated rows and set to zero for the untreated structural-zero cell; the t1 outcome is broadcast to both transition rows. Priors follow the shared template in `priors.py`.
+The Beta-Binomial model relates letter-sound knowledge to sessions attended in periods 1 and 2, with one session slope across both periods. It adjusts for the arm and period combination, t1 score and age, with a child intercept. The score contrast averages over treated observations. Attendance was observational, so the contrast cannot establish a dose effect.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

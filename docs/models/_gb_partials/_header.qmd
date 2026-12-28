@@ -1,0 +1,28 @@
+::: {.callout-note collapse="true" title="Report authorship"}
+Report text condensed by a LLM-based AI tool (Codex/GPT-6).
+
+Statistical wording corrected by a LLM-based AI tool (Codex/GPT-6), 23 September 2026.
+
+Clarity and currency edits by a LLM-based AI tool (Codex/GPT-6).
+
+Drafted by a LLM-based AI tool (Claude Code/Opus 4.8).
+
+Edited by a LLM-based AI tool (Codex/GPT-6).
+:::
+
+::: {.callout-warning title="Preliminary model output"}
+These exploratory rankings describe predictive associations. They cannot establish causal effects.
+:::
+
+```{python}
+#| echo: false
+import json
+import pandas as pd
+pd.set_option("display.float_format", "{:.4f}".format)
+
+with open("config.json") as f:
+    config = json.load(f)
+
+with open("metrics.json") as f:
+    metrics = json.load(f)
+```

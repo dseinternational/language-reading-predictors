@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,27 +23,9 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPDID06 asks whether session attendance is associated with the bounded word-reading period-end score after accounting for the P1/P2 cell structure. It retains randomised arm, current treatment, period, the pre-randomisation t1 word-reading score and t1 age, then adds treated-centred session dose. It is an observational dose model, not an ITT effect or causal dose response.
-
-_What this estimand is, and is not._ The arm, period and current-treatment terms span the four arm × period cells. Sessions are centred among treated rows and multiplied by `Treated`, so the dose slope describes residual attendance variation where treatment is present instead of treating the structural zero-session waitlist-P1 cell as low voluntary attendance.
-
-This separation does not make dose causal. General ability, engagement, health, family support and programme responsiveness may affect both attendance and the outcome. The t1 outcome and age are precision/adjustment variables; the child random intercept partially pools stable heterogeneity but does not remove unmeasured time-varying confounding.
-
-_Sign convention and the ceiling._ Positive `beta_dose` means higher-than-average attendance among treated rows is associated with a higher expected period-end word-reading score. The Beta-Binomial logit respects the bounded 0–79 score; it does not turn the association into an intervention effect.
-
 ## Model
 
-$$
-\eta_{i,p} = \alpha + \beta_{\text{period}}\,[p = \text{P2}]
-           + \beta_{\text{group}}G_i + \theta_{\text{treated}}\,\text{Treated}_{i,p}
-           + \beta_{\text{dose}}\,\text{dose\_treated\_std}_{i,p}
-           + \gamma_{t1}\,\text{logit}_*(W_{t1,i}, N)
-           + \gamma_A\,A_{t1,\text{std},i} + u_{\text{child},i},
-$$
-
-with a Beta-Binomial likelihood on the period post-count, $N = 79$, $G_i=1$ for the immediate arm, and `Treated` equal to 1 for immediate P1 and both P2 cells. `dose_treated_std` is centred and scaled among treated rows and set to zero for the untreated structural-zero cell. The t1 outcome is one genuinely pre-randomisation precision covariate broadcast to both rows. Priors follow the shared template in `priors.py`.
+The Beta-Binomial model relates word reading to sessions attended in periods 1 and 2, with one session slope across both periods. It adjusts for the arm and period combination, t1 score and age, with a child intercept. The score contrast averages over treated observations. Attendance was observational, so the contrast cannot establish a dose effect.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

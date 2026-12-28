@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially corrected by a LLM-based AI tool (Codex/GPT-5).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,23 +25,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPAL01d is the **dose sensitivity variant** of [LRPAL01](../lrp-rli-al-001/) for word reading (`ewrswr`): the same endpoint-score regression over onset-aligned windows, with the cumulative sessions delivered over the aligned window added as a covariate (`gamma_dose`).
-
-**Dose sensitivity.** Sessions received are affected by assignment and by characteristics that can also predict the outcome. Conditioning on dose can therefore introduce bias. Read `gamma_dose` as an adjusted dose association. The cohort contrast also remains an association because the windows differ in age, timing and length.
-
 ## Model
 
-$$
-W_{\text{post(aligned)}} \sim \operatorname{BetaBinomial}(n, \operatorname{expit}(\eta), \kappa),\quad
-\eta = \alpha + \beta_{\text{cohort}}\,\text{immediate}
-  + \gamma_{\text{own}}\operatorname{logit}_*(W_{\text{onset}})
-  + \gamma_A A_{\text{onset,std}} + \gamma_{\text{ability}}z(\text{blocks})
-  + \gamma_{\text{dose}}z(\text{sessions}).
-$$
+The immediate arm contributes t1–t3 and the wait-list arm t2–t4. A Beta-Binomial model compares word reading at the two endpoints, adjusting for the score at intervention onset, age and Block Design. This sensitivity fit also conditions on sessions received during the window, which assignment can affect.
 
-One row per child (no random intercept). Priors follow the shared template in `priors.py`.
+The windows differ in age, timing and length. The cohort contrast is an adjusted association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

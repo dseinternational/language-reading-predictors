@@ -13,12 +13,14 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 
-::: {.callout-note}
 Drafted by a LLM-based AI tool (Codex/GPT-5).
+
+Review corrections by a LLM-based AI tool (Codex/GPT-6).
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -27,29 +29,9 @@ Drafted by a LLM-based AI tool (Codex/GPT-5).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-RLMADJ03 is the first confirmed-input wider-outcome companion in #409 D1. It asks **which wave-1 skills go with more subsequent receptive-vocabulary gain** in the Byrne cohort. BPVS receptive vocabulary at wave 3 is conditioned on its own wave-1 baseline and the mutually adjusted, standardised wave-1 levels of BAS word reading (`basread`), receptive grammar (`trog`), verbal memory (`basdig`), verbal reasoning (`bassim`) and age. All five measurement inputs have confirmed instrument identities and ceilings.
-
-_Adjusted associations only._ The Byrne cohort has no intervention: every coefficient is a between-child conditional association (`causal_status="none"`), not an effect of changing the predictor. Own-baseline adjustment makes this a post-score-given-baseline model rather than a literal difference-score regression. The group dummies absorb observational cohort composition and are nuisance terms, not interpretable group effects.
-
-_Frame and exclusions._ The complete-case frame contains 71 of the prepared extract's 97 children: 22 with Down syndrome, 30 average readers and 19 reading-matched children. Twenty-six children lack at least one required outcome or predictor value. No predictor is imputed. The analysis therefore assumes that complete-case selection has not materially distorted these conditional associations.
-
-_Reading-matched selection._ The reading-matched group was selected on BAS word-reading level, which is a focal predictor here. Pooling that group can distort the word-reading slope and coefficients conditional on it, even after nuisance group adjustment. This companion is useful for descriptive triangulation, but it is not a selection-free estimate and must be read alongside group-specific descriptive evidence.
-
 ## Model
 
-For child $i$ with wave-1 BPVS logit $b_i$ and standardised wave-1 predictors $z_{k,i}$:
-
-$$
-y_i \sim \mathrm{BetaBinomial}(32,\ p_i,\ \kappa),
-\qquad
-\operatorname{logit}(p_i) = \alpha + \gamma_{\text{own}} b_i +
-\textstyle\sum_k \beta_k z_{k,i} + \boldsymbol{\beta}_{\text{grp}}^{\top}
-\mathbf{d}_i ,
-$$
-
-where $y_i$ is the wave-3 BPVS receptive-vocabulary count (confirmed ceiling 32), $\beta_k \sim \mathrm{Normal}(0, 0.3)$ are the mutually adjusted per-SD slopes, and $\mathbf{d}_i$ are the group-nuisance dummies (reference: average readers, the largest fitted group). The bivariate comparison refits each predictor alone while retaining the own baseline and nuisance structure, and the prior-sensitivity sweep varies the slope sigma from 0.3 to 0.5 and 0.7 and widens the own-baseline coupling prior $\gamma_{\text{own}} \sim \mathrm{Normal}(1, 0.25)$ to SD 0.5. The Beta-Binomial concentration takes the dispersion-scale prior of the Byrne historical families, $1/\sqrt{\kappa} \sim \mathrm{HalfNormal}(0.25)$: at this 32-item denominator a HalfNormal on the concentration itself gave the near-Binomial limit essentially no prior mass and held the fitted concentration against it (2026-08-22 adjusted-family review).
+For children across the three reading groups, the model adjusts for group and estimates wave 3 receptive vocabulary given the wave 1 score and age. The other baseline predictors are word reading, receptive grammar, digit recall and verbal reasoning. The slopes describe adjusted associations among children with complete data.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
