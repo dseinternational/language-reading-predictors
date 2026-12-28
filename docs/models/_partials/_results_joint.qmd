@@ -294,9 +294,13 @@ for _symbol in _joint_outcomes[1:]:
     )
 ```
 
-Each plot holds out one child–outcome cell. The child’s other outcomes remain available. See the separate validation for prediction in new children.
+Only the LOO-PIT plots hold out one child–outcome cell at a time. The child’s other outcomes remain available. See the separate validation for prediction in new children.
 
 :::
+
+### Secondary pairwise contrasts on the conditional logit scale
+
+Each cell gives the posterior probability that the row outcome’s conditional logit treatment coefficient exceeds the column outcome’s. The ordering can differ from that of the average marginal effects.
 
 ```{python}
 # | echo: false

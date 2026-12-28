@@ -308,7 +308,7 @@ if mechanism_slopes is not None and "component" in mechanism_slopes.columns:
     if len(_phase):
         _scale = _by.get("phase_scale")
         _mean = _by.get("phase_mean")
-        print("The model partially pools the period slopes towards a common mean.")
+        print("The model partially pools the period slopes towards a common mean.\n")
         print(
             "| period | slope | 89% CrI | P(> 0) |\n|---|---|---|---|\n"
             + "\n".join(

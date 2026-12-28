@@ -18,7 +18,7 @@ growth = _csv("posterior_growth_summary.csv")
 growth if growth is not None else "No growth summary."
 ```
 
-Each contrast uses children observed at both endpoints. `p_gt_0` is the posterior probability of an increase.
+{{< include _partials/_growth_contrasts.qmd >}}
 
 ### Observed complete-case baseline (Table 2 audit)
 

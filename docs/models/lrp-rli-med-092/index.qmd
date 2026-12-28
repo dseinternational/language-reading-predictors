@@ -27,7 +27,7 @@ Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording u
 
 ## Model
 
-This model decomposes the association between intervention status and word reading over all observed transitions. Each period uses its own treatment status and end-of-period letter-sound score. The pooled comparison includes periods after crossover.
+The model uses all periods to estimate how intervention status relates to word reading, directly and through end-of-period letter-sound knowledge. The main decomposition averages over period 1 only, the randomised window when both treated and untreated children were observed.
 
 All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
@@ -39,7 +39,7 @@ All equations share the pre-exposure adjustment set. Unmeasured ability and trea
 
 ## Treatment support by period
 
-_How to read this table:_ one row per stacked period with the number of treated and untreated analysis rows it contains. `both_arms_supported` is the test that matters: a counterfactual contrast in a period with no untreated rows is produced by the model's functional form, not by standardising over observed data.
+`both_arms_supported` identifies periods with both treated and untreated children.
 
 ```{python}
 # | echo: false
@@ -49,15 +49,13 @@ period_treatment_support if period_treatment_support is not None else "No suppor
 
 ## All-period contrast (model extrapolation)
 
-_How to read this table:_ the same posterior and the same g-formula, but averaged over **every** stacked period rather than the randomised window. Periods after the crossover contain no untreated children, so their untreated counterfactual is extrapolated from the fitted model. Read it as a shape check against the headline above — whether the direction and rough share agree once the later, un-randomised periods are folded in — and never as a causal estimate in its own right.
+This secondary comparison averages over all periods. After crossover, every child was on the programme, so the model extrapolates how untreated children would have scored.
 
 ```{python}
 # | echo: false
 mediation_summary_all_periods = _csv("mediation_summary_all_periods.csv")
 mediation_summary_all_periods if mediation_summary_all_periods is not None else "No all-period summary."
 ```
-
-
 
 {{< include _partials/_technical.qmd >}}
 

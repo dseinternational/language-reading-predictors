@@ -83,7 +83,9 @@ for _m in _jc_measures:
     display(_growth if _growth is not None else Markdown("No growth summary."))
 ```
 
-Compare each fitted cell mean with the observed mean. Growth estimates use children observed at both endpoints. `q50` is their median estimated change in items and `p_gt_0` is the posterior probability of an increase.
+Compare each fitted cell mean with the observed mean.
+
+{{< include _partials/_growth_contrasts.qmd >}}
 
 For this model the out-of-sample target is **a new child**. Why omit PSIS-LOO? Not because several likelihood nodes make it undefined. They can be combined because they share an observation coordinate. The importance weights for whole children are unreliable.
 
