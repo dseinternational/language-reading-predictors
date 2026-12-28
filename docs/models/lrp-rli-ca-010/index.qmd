@@ -13,11 +13,9 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 
-::: {.callout-note}
 Drafted by a LLM-based AI tool (Codex/GPT-5).
 :::
 
@@ -27,23 +25,11 @@ Drafted by a LLM-based AI tool (Codex/GPT-5).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP-CA-010 is the letter-sound → word-reading review's headline, promoted from a scratch fit to a registered model (#421 Tier 1). At each timepoint (t1–t4) it fits a between-child Beta-Binomial regression of word-reading level on the standardised same-wave logit of **letter-sound knowledge** (`L`), adjusting **only** for age, hearing (`hs`) and non-verbal ability (block design, `blocks`) — *"at wave t, among children alike on age, hearing and non-verbal ability, how much higher is word reading per +1 SD of letter sounds"*.
+At each wave, a Beta-Binomial regression estimates how word reading varies between children with different levels of letter-sound knowledge. All skills are measured together, so the slopes describe conditional associations.
 
-This is a deliberately **minimal** adjustment. The nearest registered model, [`lrp-rli-ca-001`](../lrp-rli-ca-001), mutually adjusts word reading for five other same-wave skills (`B`, `TR`, `TE`, `R`, `E`) — a different conditional question. `ca-010` isolates the `L` → `W` level association against the trait covariates alone. Its companion [`lrp-rli-ca-011`](../lrp-rli-ca-011) adds same-wave nonword decoding to ask whether the association survives holding decoding fixed.
-
-Every coefficient is an adjusted association between measures at the same wave. Conditioning on other post-treatment skills does not identify a causal effect. Interpret the results with the measurement-error, correlated-predictor and prior-sensitivity checks in the results section.
-
-## Design
-
-- **Four separate cross-sectional fits** (one row per child per wave), reported side by
-  side — not one stacked model (issue #312 estimand decision). The largest-complete-outcome
-  wave (ties → latest) is the diagnostic anchor, not substantively primary.
-- **Letter sounds** enters as a standardised same-wave logit with a regularising
-  `Normal(0, 0.3)` slope; age, hearing and non-verbal ability are the only adjusters.
-- **Group** is a non-interpretable nuisance (absorbs arm composition), not reported.
-- **Missing hearing status** uses the study's reference-fill plus `hs_missing` nuisance-offset policy; the flag is fitted only when it varies on that wave's outcome-complete rows. It is not a skill effect. Rows missing the focal outcome are dropped.
+Each wave has a separate fit, adjusted for age, arm, Block Design and hearing. Missing skill predictors take the wave mean, which can bias slopes in either direction.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

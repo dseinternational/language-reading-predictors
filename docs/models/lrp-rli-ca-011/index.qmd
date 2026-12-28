@@ -13,11 +13,9 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 
-::: {.callout-note}
 Drafted by a LLM-based AI tool (Codex/GPT-5).
 :::
 
@@ -27,20 +25,11 @@ Drafted by a LLM-based AI tool (Codex/GPT-5).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP-CA-011 is the "does the letter-sound → word-reading association survive holding decoding fixed" decomposition (#421 Tier 1). It is identical to [`lrp-rli-ca-010`](https://github.com/dseinternational/language-reading-predictors/tree/main/docs/models/lrp-rli-ca-010) — minimal adjustment for age, hearing and non-verbal ability — but adds same-wave **nonword reading** (`N`) as a second predictor. The letter-sound slope here is the `L` → `W` level association *among children alike on nonword decoding*; comparing it to `ca-010`'s slope is the review's attenuation check (the review found a fifth-to-a-third attenuation, still decisively positive).
+At each wave, a Beta-Binomial regression estimates how word reading varies between children with different levels of letter-sound knowledge and nonword reading. Many children scored zero on the six-item nonword test, limiting the comparison at a given decoding level. All skills are measured together, so the slopes describe conditional associations.
 
-**The floor on `N` limits the estimand, not just the precision.** Nonword reading is a 6-item measure that is heavily floored (≈72/64/52/40% at zero across t1–t4; 80% of children score 0 or 1 at t1). It is *admissible* as a linear standardised predictor logit — `ca-001` excluded floored measures by *choice*, not a factory limit, and the identifiability problem with a floored *outcome* or a nonparametric curve does not arise here. But the severe floor is coarsening and measurement error **in the variable being conditioned on**, so this fit holds decoding fixed only *partially*: the residual `L` slope is only the association that remains after conditioning on this coarse observed score, not a bound on, or estimate of, a non-decoding channel. Better measurement could change the residual slope in either direction. Two further qualifications carry over from the source note (`notes/202607241000-findings-letter-sounds-word-reading-association.md`): under the revised DAG `N` is a **mediator** of `L → W`, not a confounder, so adjustment changes the conditional question rather than identifying a pathway decomposition; and because `N` is a common effect of `L` and other reading inputs, conditioning on it can also **open a collider path**. Read this fit alongside `ca-010`, never instead of it.
-
-Every coefficient is an adjusted association between measures at the same wave. Conditioning on other post-treatment skills does not identify a causal effect. Interpret the results with the measurement-error, correlated-predictor and prior-sensitivity checks in the results section.
-
-## Design
-
-- **Four separate cross-sectional fits** per wave, reported side by side (as `ca-010`).
-- **Predictors** `L` and `N` enter as standardised same-wave logits with regularising
-  `Normal(0, 0.3)` slopes; age, hearing and non-verbal ability are the only trait adjusters.
-- **Group** is a non-interpretable nuisance. **Missing hearing status** uses the study's reference-fill plus `hs_missing` nuisance-offset policy; the flag is fitted only when it varies on that wave's outcome-complete rows and is not a skill effect. Rows missing the focal outcome are dropped.
+Each wave has a separate fit, adjusted for age, arm, Block Design and hearing. Missing skill predictors take the wave mean, which can bias slopes in either direction.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

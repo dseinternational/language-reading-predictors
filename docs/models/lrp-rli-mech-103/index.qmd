@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MECH-103: Mechanism model, speech production (SP) -> nonword decoding (N)"
+title: "LRP-RLI-MECH-103: Mechanism model, speech production (SP) → nonword decoding (N)"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,32 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP103 is the suite's first **speech-production-exposure** mechanism model. It estimates the adjusted association between speech production (`deapp_c`) and **nonword decoding** across *all three phase transitions* (t1$\to$t2, t2$\to$t3, t3$\to$t4) with phase-specific intercepts (#421 Tier 1). Under the revised DAG (2026-07-10) speech production is a parent of both letter sounds and nonword decoding ($SP \to \{TE, EV, LS, PA, NW\}$), and the letter-sound $\to$ word-reading review found it a consistent discriminator of word reading *among children alike on letter sounds* — yet no SP-exposure mechanism existed. (The review's figures came from a probe carrying `deapp_c` as a **t1 baseline**; this model loads a per-transition post-wave covariate exposure, so they are motivation, not a prediction for this fit.) This fits the adjusted $SP \to N$ dose-response — *"is clearer speech associated with more nonwords read?"*
+The Beta-Binomial model estimates the adjusted association between speech production and nonword reading at the end of each period using a linear term. It includes the starting outcome, period and child intercepts, assigned arm, age and hearing. The fit requires observed speech production.
 
-_Covariate exposure (estimand note)._ The exposure is the speech-accuracy covariate `deapp_c`, which has no bounded-count denominator, so it enters as a **standardised continuous covariate**: $\beta_{\text{mech}}$ is the adjusted association per **+1 SD of the observed measure** (the raw-scale SD is recorded in `config.json` as `mechanism_exposure_sd_raw`). Rows where speech production was not measured are **dropped**, not imputed. The mechanism is necessarily **linear** — a single slope, not a shape.
-
-_Floored outcome (linear, not HSGP)._ As `mech-102`, nonword reading is a 6-item count heavily floored at zero, so a nonparametric mechanism (exposure–response) curve is not identifiable; the exposure enters linearly and the outcome is the graded Beta-Binomial on the nonword count, conditioning on its own baseline $N_{\text{pre}}$.
-
-## Adjustment set
-
-Parents of $SP$ under the revised DAG: $\{A, GA, HS\}$.
-
-- $G$ — group; always conditioned on via $\beta_G$.
-- $A$ — age; conditioned on linearly (a $\gamma_A\,z(\text{age})$ term).
-- $HS$ — hearing status (`hs` / `hs_missing`), $SP$'s measured parent; blocks the
-  $SP \leftarrow HS \to \{\dots\} \to N$ route at its root.
-- $N_{\text{pre}}$ — baseline nonword decoding (temporal precedence; not a collider).
-
-$LS$ and $PA$ lie on mediating routes from $SP$ to $N$ ($SP \to LS \to N$, $SP \to PA \to N$); conditioning on them would block legitimate indirect paths and pull the slope toward the direct-only component, so they are **not** in the adjustment set. $GA$ (general ability) is latent and cannot be conditioned on; a child random intercept models repeated observations and does not establish control for $GA$, so the slope stays an **adjusted association, never causal**. The DAG has no $IG \to SP$ or $IS \to SP$ edge, so there is no session-dose backdoor.
-
-### Interpretation caveats
-
-- *No unmeasured confounder assumption* for $(SP_{\text{post}}, N_{\text{post}})$: strong and not testable — latent general ability is not adjusted for. The child random intercept does not proxy it: it models repeated-measures dependence under an independence assumption, is not permitted to correlate with the exposure, and does not separate a child's mean exposure from their within-child deviation.
-- Speech production is measured with error; non-negligible error attenuates the slope toward zero.
-- Dropping unmeasured-exposure rows assumes the missingness is unrelated to the association being estimated (missing-at-random given the adjusters); the fitted row count is reported in `config.json`.
-- The heavy nonword-reading floor limits outcome variance in the early waves; across-phase pooling assumes a stable structural relationship, and one common arm coefficient assumes a stable residual group contrast. No phase-specific fit is available: `phase_specific_mechanism` is rejected during run-plan resolution until the pipeline's artefacts are phase-aware. Read the exposure-support table by period and arm instead.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

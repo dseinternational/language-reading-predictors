@@ -91,7 +91,7 @@ _blending_link_summary[
 
 ## Analysis set and estimand
 
-This report estimates the **available-case modified ITT contrast in this model's fitted analysis set**. Of 57 children randomised, the published CONSORT diagram records three losses to follow-up—one intervention child and two waiting-control children—leaving 54 analysed and represented in the repository. It separately records that two children in each arm discontinued the intervention but were followed and included in the analyses; this model likewise retains children under their assigned arm rather than conditioning on adherence. The model additionally requires its outcome, baseline and any named robustness covariates to be observed. It is therefore an available-case modified ITT analysis, not an unqualified full-population ITT. Randomisation balances the original assigned arms in expectation; it does not guarantee balance after loss to follow-up or further observed-data restrictions. A causal reading even for the fitted contrast therefore assumes that loss to follow-up, outcome observation and any further complete-case restriction did not select children differently between arms according to their potential outcomes, after allowing for the stated pre-treatment information. Interpreting the contrast as the effect for all 57 randomised children requires further assumptions about the missing outcomes and a corresponding attrition sensitivity. Any extra complete-case restriction is stated in the model overview.
+The archive includes 54 of 57 randomised children. The available-case modified ITT estimate retains each child’s assigned arm regardless of adherence and uses observed outcomes and required covariates.
 
 ```{python}
 # | echo: false
@@ -114,7 +114,7 @@ _analysis_set
 # | output: asis
 _attrition_bounds = _csv("attrition_bounds.csv")
 if _attrition_bounds is not None:
-    print("**Attrition sensitivity bounds.** These model-free extreme-case bounds describe the raw marginal post-score contrast under the emitted missing-outcome scenarios. They are not the covariate-adjusted Bayesian average marginal effect and are not a missing-at-random or missing-not-at-random model.")
+    print("**Attrition bounds.** These extreme scenarios vary missing outcomes in the unadjusted arm difference. They are separate from the modelled contrast.")
 ```
 
 ```{python}
@@ -255,24 +255,13 @@ if tau_summary is not None:
         )
 ```
 
-- `tau_logit_*`: posterior median and equal-tailed central interval (coverage `ci_prob`) of $\tau$ on the logit scale.
-- `tau_prob_*`: average marginal randomised-arm contrast on the probability scale (risk difference), averaged over the fitted available-case analysis set per posterior draw.
-- `tau_*_lo/hi`, `tau_*_lo50/hi50`: the fixed posterior-band convention (#177, revised 2026-07-17) — the equal-tailed **89%** headline interval (`_lo/_hi`) and the **central 50%** interval (`_lo50/_hi50`, the middle half of the posterior mass; a visual aid, not a threshold), reported alongside the full posterior. Direction is read from `prob_ame_pos`, never from whether a band excludes zero.
-- `tau_*_hpdi_lo/hi`: 89% highest posterior density interval (HPDI) at the same coverage — a per-scale sensitivity companion to the equal-tailed interval. The HPDI is not transformation-invariant, so it is reported separately on the logit and probability scales, not mapped between them.
-- `prob_ame_pos`: posterior probability that the probability-scale average marginal effect is positive, $P(\operatorname{AME} > 0) = P(\text{intervention helps})$; this is the headline direction probability and `direction_label` is its round-odds evidence label.
-- `prob_tau_logit_pos`: posterior probability that the conditional logit-scale treatment coefficient is positive. It is secondary and can differ from `prob_ame_pos` when treatment is moderated across children.
-- `prob_tau_pos`: backward-compatible alias of `prob_ame_pos`. New code should use `prob_ame_pos`; the report falls back to this alias only for pre-schema artefacts.
+`tau_logit` is the arm coefficient. `tau_prob` is the average difference in expected proportions, with `prob_ame_pos` giving the probability that this difference is positive. `prob_tau_logit_pos` refers to the coefficient.
 
 ```{python}
 # | echo: false
 # | output: asis
 print(_img("tau_forest.png", "Posterior of the treatment effect (forest, reference line at 0)"))
-print(
-    "\n_How to read the forest plot:_ the marker is the posterior median and the lines "
-    "its credible intervals (thick = inner 50%, thin = 89%). The dashed line at 0 is "
-    "'no effect' — posterior mass to its right favours benefit, to its left harm; a "
-    "wider line means more uncertainty."
-)
+print("\nThe forest plot shows the estimated contrast and its inner 50% and outer 89% credible intervals.")
 ```
 
 ```{python}
@@ -322,11 +311,8 @@ if _rope is not None:
     # above; without it Pandoc reads ::: as paragraph text, not a fenced div.
     print(
         '\n::: {.callout-note title="Reading the evidence labels"}\n\n'
-        "The round-odds labels (*inconclusive / suggestive / moderate / strong / very "
-        "strong*) qualify the **evidence**, never the effect *size*, and are run "
-        "separately for the direction and meaningful-benefit claims. At this study's "
-        "sample size the point estimate is, on average, magnitude-inflated (a Type-M / "
-        "winner's-curse effect), so lead with the interval, not the point.\n\n:::\n"
+        "Labels summarise posterior odds for direction or meaningful benefit. "
+        "Assess magnitude from the interval as well as the point.\n\n:::\n"
     )
 ```
 

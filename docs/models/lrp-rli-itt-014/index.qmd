@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,21 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPITT14 is the **unadjusted available-case modified ITT** analysis for word reading (EWRSWR) (`ewrswr`) on the **SES complete-case subset**—the matched comparator to LRPITT13. It adjusts for no SES covariates but deliberately restricts to the same rows (`restrict_complete`): LRPITT13 versus LRPITT14 isolates adjustment with the selected sample fixed, while comparison with LRPITT10 isolates the additional complete-case selection. The estimand is the assigned-arm contrast in $W_{\text{post}}$ in that SES-complete fitted sample. A causal reading requires the archive, outcome and SES complete-case selection not to induce an association between assigned arm and potential outcomes; extending the result to all 57 randomised children requires further missing-data assumptions and sensitivity.
-
-_Identification and sign convention._ Under the locked causal DAG, $G$ is a randomised root, so the offer contrast in the original full randomised cohort requires no baseline-covariate adjustment. Restricting to archived children with observed outcome and SES variables can break that exchangeability; a causal reading of $\tau$ in this complete-case sample requires that selection did not induce an association between assigned arm and potential outcomes, while extension to all 57 requires further missing-data assumptions and sensitivity. The own baseline and linear age are **precision terms only** — they may sharpen $\tau$ but do not identify effects after selection. **Sign convention:** $G = 1$ is the intervention arm, so a **positive** $\tau$ means the intervention arm has the higher modelled outcome.
-
 ## Model
 
-$$
-\eta_i = \alpha + \tau\, G_i
-       + \gamma_{\text{own}}\, \text{logit}_*(W_{\mathrm{pre},i}, N)
-       + \gamma_A\, A_{\text{std},i},
-$$
+This available-case modified ITT analysis compares word reading at t2 between children assigned to immediate intervention and those assigned to the wait-list. Positive differences favour immediate intervention. The Beta-Binomial model uses age and the t1 score for precision. This fit and `lrp-rli-itt-013` use the same children with complete socioeconomic data to isolate the effect of adjustment.
 
-with Beta-Binomial likelihood $W_{\text{post},i} \sim \text{BetaBinomial}(N, \mu_i\kappa, (1-\mu_i)\kappa)$, $\mu_i = \sigma(\eta_i)$, $N = 79$. Priors follow the shared template in `priors.py`. No covariate adjustment; the fit is restricted to the SES complete-case rows. HSGPs are off by default.
+A causal reading assumes that selection into the fitted sample preserved the randomised comparison. Extending it to all 57 children requires assumptions about missing outcomes.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

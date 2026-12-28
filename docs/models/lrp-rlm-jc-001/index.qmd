@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,31 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-RLMJC01 is the joint multivariate extension of the per-measure historical-growth suite (#338 Phase B): BAS word reading, BPVS receptive vocabulary and BAS recall of digits fitted **together** over the Byrne cohort, each with its own supported-cell group-by-wave grid and group-indexed random-effect scales, and the per-child stable offsets **correlated across measures**. The headline is the 3×3 between-child correlation matrix of stable levels — the reading-language-memory coupling question in its most parsimonious between-child form, and the trajectory-level companion of the wave-3 measurement model (`lrp-rlm-mm-001`).
-
-These estimates describe scores and growth in historical cohorts. `readgrp` was not randomly assigned, so between-group differences are not intervention effects. The randomised intervention analyses belong to the separate RLI trial.
-
-_Window, frame and assumptions._ The complete-case core is the suite's waves 1-3, jointly across all three measures (n = 71 children); waves 4-5 enter as extension waves where a kept child has **all three** measures observed (wave 5 exists only for the Down syndrome group). The cross-measure correlation matrix is **shared across the three reading groups** — a stated parsimony assumption at this n — while the subject-intercept SDs and overdispersion are group-indexed per the 2026-07-16 heterogeneity decision.
-
 ## Model
 
-For child $i$ in group $g[i]$, measure $m$ and wave $t$ (supported cells only):
+The model jointly estimates word reading, receptive vocabulary and digit recall for children with complete scores at waves 1–3. Correlations are common across reading groups, with group-specific scales.
 
-$$
-\text{score}_{imt} \sim \mathrm{BetaBinomial}(N_m,\ p_{imt},\ \kappa_{m,g[i]}),
-\qquad
-\operatorname{logit}(p_{imt}) = \eta_{m,\,\text{cell}(g[i],t)} + u_{im},
-$$
-
-$$
-(u_{i1}, u_{i2}, u_{i3}) \sim \mathrm{MVN}\!\left(0,\
-\operatorname{diag}(\sigma_{m,g[i]})\, R\,
-\operatorname{diag}(\sigma_{m,g[i]})\right),
-$$
-
-with $R$ the 3×3 stable-level correlation matrix under an LKJ(2) prior (non-centred, group-centred per measure for identifiability against the cell grids). Ceilings: `basread` 90 and `basdig` 34 (confirmed), `bpvs` 32 (Short Form, confirmed).
+Beta-Binomial regressions include available follow-up at waves 4 and 5. Correlated child intercepts capture stable differences between children. These correlations are descriptive.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

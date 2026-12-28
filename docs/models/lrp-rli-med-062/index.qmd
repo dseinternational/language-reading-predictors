@@ -13,10 +13,14 @@ format:
       - repo
 ---
 
-::: {.callout-note}
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
 Model description updated by a LLM-based AI tool (Codex/GPT-6).
 
 Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -25,21 +29,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Reading question
+## Model
 
-How much of the modelled difference in word reading between the immediate-intervention and wait-list arms is associated with their difference in phonics skills? The primary analysis uses available observations from baseline (t1) to the end of the randomised waiting period (t2). A positive word-reading contrast favours the immediate-intervention arm. Model `lrp-rli-med-059` uses letter-sound knowledge alone as its mediator. This model adds phoneme blending.
+The model decomposes the immediate-minus-wait-list contrast in word reading at t2 for children with the required observations. The mediator is a single continuous t2 composite of letter-sound knowledge and phoneme blending.
 
-## Measuring phonics skills {#sec-composite}
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-The mediator gives equal weight to letter-sound knowledge and phoneme blending. Each score is transformed to a corrected logit and standardised using its t2 distribution. The model averages the two values and standardises the average, applying the same scaling to baseline scores. A normal model describes the t2 composite. A Beta-Binomial model describes the t2 word-reading score and allows the composite's association with reading to differ by treatment arm.
-
-The mediator and outcome models both condition on baseline word reading, the baseline composite, age, expressive and receptive vocabulary, hearing, phonological memory and speech production. Missingness indicators accompany hearing, memory and speech production.
-
-## Interpreting the decomposition {#sec-assumptions}
-
-The posterior g-formula divides the total word-reading contrast into a component through the composite (NIE) and a residual component (NDE). The residual includes everything outside the measured composite. It cannot identify a lexical or whole-word reading strategy. The ratio NIE / total can be unstable when the total is close to zero. Read the components in word-reading items alongside their intervals in the fitted report.
-
-Randomisation assigned children to immediate or delayed intervention. A causal interpretation of the split would also require temporal ordering and control of common causes of phonics and reading. Both skills are measured at t2, latent general ability can influence both, and treatment assignment affects the dose of teaching each child receives. These features leave the natural direct and indirect effects unidentified. The sensitivity fit uses the t2 composite and t3 reading after crossover. It puts the two measurements in time order while also changing the follow-up interval and treatment received.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

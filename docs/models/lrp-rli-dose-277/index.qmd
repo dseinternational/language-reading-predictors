@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-DOSE-277: Dose-response (pooled dose slope), comparator to LRP77"
+title: "LRP-RLI-DOSE-277: Attendance and word reading, pooled slope"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,13 +23,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP77base is the **no-period-variation companion** to [LRP77](../lrp-rli-dose-077/). It is the identical dose-response model — Beta-Binomial conditional change on word reading ($W$, $N = 79$), the same on-intervention indicator, post-crossover arm term, own baseline, linear age and subject random intercept — except the within-child attendance deviation enters as a **single pooled slope** $\beta_{\text{dose}}$ instead of the partial-pooled per-period slopes $\beta_{\text{dose}[p]}$. It fits **no** cumulative-dose control, exactly as LRP77 does not.
+The model relates word reading at the end of each period to attendance during treatment. It separates differences in average attendance between children from deviations around each child’s mean, adjusting for the starting score, arm and age with a child intercept. One attendance slope spans all periods.
 
-Its sole purpose is the nested **leave-one-child-out PSIS** comparison against LRP77 (`scripts/compare_statistical_models.py`): *does letting the attendance slope vary by period improve prediction for a child the model has not seen?* Given the weak Phase-1 dose structure, LRP77 is expected to shrink toward this model and the comparison to be near-indistinguishable; it is read cautiously at this $n$ because the dynamic companions were not estimable. See the LRP77 report for the full estimand, the extensive/intensive split, the unblocked latent-ability path, the $G = 2 - \text{group}$ coding (G=1 = intervention), and the expectations caveat.
+Attendance was observational. Conditioning on it also limits the treatment indicator to an adjusted association.
 
-![Model diagram](model_graph.svg){#fig-model .lightbox fig-align="left"}
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,42 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRPITT215 is the **dependence-aware sensitivity companion** of LRPITT15 (#551): the same two-outcome available-case modified ITT fit — same outcomes, own-baseline and linear-age precision terms, same contrast — with the per-child LKJ residual-correlation block switched on. The parent's description applies unchanged, so it is repeated here. LRPITT15 compares two available-case modified ITT estimates to test whether the assigned-arm contrast is larger for directly-taught than not-taught expressive vocabulary, one component of the trial's broader generalisation claim. Two Block 1 expressive vocabulary outcomes are fitted together — here with the residual-correlation block on, where the parent fits them as factorised marginals — over the randomised window (t1 $\rightarrow$ t2):
+The model compares the immediate-minus-wait-list differences at t2 for taught expressive vocabulary and untaught expressive vocabulary. Positive values of the contrast favour the first outcome on the proportion-correct scale. Correlated child effects allow residual dependence between outcomes. Compare with `lrp-rli-itt-015` to assess this assumption.
 
-- `TE` — directly-taught target words (`b1extau`, $N = 24$);
-- `UE` — not-taught comparison words (`b1exnt`, $N = 12$).
-
-The headline quantity is the difference between the two standardised probability-scale average marginal effects, $\mathrm{AME}_{\mathrm{TE}} - \mathrm{AME}_{\mathrm{UE}}$. A positive value means the model estimates a larger assigned-arm difference in expected proportion correct for taught expressive words than for not-taught expressive words. It does **not** by itself show that generalisation was limited: that conclusion also requires the marginal UE contrast to be small against a substantively defined negligible-effect threshold. The conditional logit-coefficient difference is secondary. The receptive companion is LRPITT15b; the per-outcome models are LRPITT02 (TE) and LRPITT04 (UE).
-
-Randomisation created exchangeability in the original full randomised cohort, so these offer contrasts require no baseline-covariate adjustment there. The fitted contrast instead conditions on archive inclusion and the required observed variables for both outcomes. A causal reading of either component or their difference requires that this selection did not induce an association between assigned arm and the potential values of either outcome; extending the result to all 57 randomised children requires further missing-data assumptions and sensitivity.
-
-## Structure
-
-For child $i$ and outcome $k \in \{\mathrm{TE}, \mathrm{UE}\}$:
-
-$$
-\eta_{k,i} = \alpha_k + \tau_k G_i
-           + \gamma^{\text{own}}_k\, \text{logit}_*(k_{\text{pre},i}, N_k)
-           + \gamma^{A}_k\, A_{\text{std},i},
-$$
-
-with a per-outcome Beta-Binomial likelihood and dispersion $\kappa_k$, **plus** a per-child residual-correlation block (#551): $u_i \sim \mathcal{N}_2(0, \Sigma)$ with $\Sigma = \operatorname{diag}(\sigma)\,\mathrm{Corr}\,\operatorname{diag}(\sigma)$, $\mathrm{Corr} \sim \mathrm{LKJ}(\eta = 4)$ and $\sigma_k \sim \mathrm{HalfNormal}(0.5)$, non-centred through `pm.LKJCholeskyCov` (`u_chol`, `u_z`; deterministics `u_corr`, `sigma_outcome`), added to $\eta_{k,i}$. The parent model leaves this covariance block off. For two uncertain effects, $\operatorname{Var}(A-B)=\operatorname{Var}(A)+\operatorname{Var}(B)-2\operatorname{Cov}(A,B)$. Ignoring positive covariance would widen the interval if the marginal distributions were held fixed; ignoring negative covariance would narrow it.
-
-This companion also changes the mean model by adding child-level latent effects. It can therefore change both the marginal uncertainty and the standardised effect, so the covariance formula alone does not predict how its interval differs from the parent's. Read `u_corr` and `sigma_outcome` against their priors, then compare the effect distributions and `dependence_contrast` release evidence. This is a sensitivity analysis; the parent remains the model of record.
-
-The [August joint-model review](../../../notes/202608241500-joint-588-review.md) records the earlier numerical comparison. Use the current fit's summaries for a new comparison. Both fits must pass their required publication checks before making a dependence-robustness claim.
-
-_Denominators and caveats._
-
-- Taught ($\mathrm{TE}$): $N = 24$ — documented (Burgoyne et al., 2012, Table 3).
-- Not-taught ($\mathrm{UE}$): $N = 12$ — confirmed (#214; `n_trials_confirmed=True` in `measures.py`).
-- The headline contrast is a difference in expected proportion correct, so it is not distorted merely because one test has 24 items and the other 12. Instrument content, difficulty and measurement precision remain different.
-- A positive taught-minus-not-taught difference establishes only that the taught effect is larger. Assess whether transfer is small from the marginal UE AME against a substantively defined negligible-effect threshold.
-- $n \approx 54$; this is an archived observed-data contrast over the randomised window, with the selection and missing-data qualifications above.
-- This is the dependence-aware companion of LRPITT15. Per-outcome `tau` and the contrast median are close to the parent's here, but the agreement is measured, not guaranteed; the contrast's 89% interval and P(> 0) may move. Read `u_corr` and `sigma_outcome` against their priors (the prior-versus-posterior overlay and the power-scaling rows) to see how far the block is informed by the data; where it is weakly identified the interval is close to the parent's. The ten-outcome `lrp-rli-itt-012` is left factorised on purpose — its 10 × 10 block was prior-dominated at $n = 53$ in April 2026.
-- PSIS-LOO leaves out a child by summing that child's observed outcome-cell log likelihoods.
+Each outcome uses a Beta-Binomial regression with its own baseline score and age. A causal reading assumes that selection into the fitted sample preserved the randomised comparison. Extending it to all 57 children requires assumptions about missing outcomes.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

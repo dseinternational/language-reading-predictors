@@ -1,3 +1,5 @@
+## Configuration
+
 ### Hyperparameters
 
 ```{python}
@@ -29,4 +31,18 @@ for label, val in rows:
     print(f"| {label} | {val} |")
 print()
 print(": Model hyperparameters {#tbl-config}")
+```
+
+### Predictor variables
+
+```{python}
+#| output: asis
+print(", ".join(f"`{v}`" for v in config["predictor_vars"]))
+```
+
+### Target variable
+
+```{python}
+target_desc = pd.read_csv("target_describe.csv", index_col=0)
+target_desc
 ```

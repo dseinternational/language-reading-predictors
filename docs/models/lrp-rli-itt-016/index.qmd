@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,17 +23,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-The available-case modified ITT generalisation contrasts [LRPITT15](../lrp-rli-itt-015) (expressive: TE vs UE) and [LRPITT15b](../lrp-rli-itt-115) (receptive: TR vs UR) each compare taught versus not-taught *within* a modality. Neither asks whether the assigned-arm difference for directly-taught words is larger in the **expressive** modality than in the **receptive** modality. LRPITT16 supplies that missing contrast: the two Block 1 *taught* outcomes — expressive taught target words $TE$ and receptive taught target words $TR$ — are fitted together as factorised marginals over the randomised window, and the headline quantity is the difference between their probability-scale average marginal effects, $\mathrm{AME}_{TE} - \mathrm{AME}_{TR}$.
+The model compares the immediate-minus-wait-list differences at t2 for taught expressive vocabulary and taught receptive vocabulary. Positive values of the contrast favour the first outcome on the proportion-correct scale. Separate outcome models assume conditional independence. Compare with `lrp-rli-itt-216` to assess this assumption.
 
-A positive contrast means the model estimates a larger assigned-arm difference in expected proportion correct for taught expressive words than for taught receptive words. This is a modality contrast, not a taught-versus-untaught generalisation contrast. The conditional logit-coefficient difference is retained as a secondary summary.
+Each outcome uses a Beta-Binomial regression with its own baseline score and age. A causal reading assumes that selection into the fitted sample preserved the randomised comparison. Extending it to all 57 children requires assumptions about missing outcomes.
 
-Randomisation created exchangeability in the original full randomised cohort, so these offer contrasts require no baseline-covariate adjustment there. The fitted factorised contrast instead conditions on archive inclusion and the required observed variables for both outcomes. A causal reading of either component or their difference requires that this selection did not induce an association between assigned arm and the potential values of either outcome; extending the result to all 57 randomised children requires further missing-data assumptions and sensitivity.
-
-## Design
-
-Two outcome-specific Beta-Binomial marginals are fitted in one graph over the randomised phase-0 window ($G = 1$ intervention, $G = 0$ wait-list), with own baseline and linear age but no cross-baselines. The LKJ residual-correlation block is **off**, so the model does not estimate within-child posterior covariance and the contrast uncertainty is not guaranteed to be conservative. The report uses a common proportion-correct risk-difference scale but treats the result as an exploratory factorised sensitivity, not calibrated paired inference; confirmation requires a dependence-model analysis — the registered companion [`lrp-rli-itt-216`](../lrp-rli-itt-216) (#551), the same contrast with the LKJ residual-correlation block on, published as a posterior difference that carries the estimated within-child covariance — or a paired child-level randomisation-inference/permutation, bootstrap or sandwich analysis. Read the companion's interval and P(> 0) beside this one; the companion adds a per-child logistic-normal offset, so its point estimate is a different (latent-conditional) estimand and is not invariant by construction, although the two agree closely here. Measured here, the companion's interval is 2–4% *wider* than this one and the posterior correlation between the two outcomes' average marginal effects is indistinguishable from zero in both fits, so the difference is the companion's extra layer of parameter uncertainty rather than a covariance correction: the omission this bullet warns about is real in principle but too small to measure at $n = 54$ (2026-08-24 review of the joint audit; `release_decision.json` records the split under `dependence_contrast`). PSIS-LOO leaves out a child, not a child-outcome cell.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

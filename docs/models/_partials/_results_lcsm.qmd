@@ -1,13 +1,4 @@
-
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Results
-
-The latent change-score model reports within-child longitudinal couplings. These are conditional predictive associations among latent trajectories, not causal effects.
-
-In plain terms: a coupling coefficient says how much the level of one skill at one wave predicts the later change in another skill, holding the rest of the model fixed.
 
 ```{python}
 # | echo: false
@@ -15,7 +6,7 @@ coupling_summary = _csv("coupling_summary.csv")
 coupling_summary if coupling_summary is not None else "No coupling summary."
 ```
 
-_How to read the coupling table:_ each row is one directed coupling, written `from -> to` (the level of `from` predicting the later change in `to`). `mean` is the posterior average of that coupling; `lo` and `hi` are the ends of the 89% credible interval, so a range that stays on one side of 0 is a coupling the data support in that direction. `prob_pos` is the posterior probability the coupling is positive (near 1 = confidently positive, near 0 = confidently negative, near 0.5 = undecided).
+A positive coupling means a higher starting level of one skill is associated with greater subsequent change in the other. Interpret lagged changes separately.
 
 ```{python}
 # | echo: false
@@ -32,13 +23,11 @@ if coupling_summary is not None:
             f"Clearest coupling `{_r.coefficient}`: median {_r['median']:+.3f} "
             f"(50% CrI {_r.lo50:+.3f} to {_r.hi50:+.3f}; "
             f"89% {_r.lo:+.3f} to {_r.hi:+.3f}); "
-            f"P(> 0) = {_r.prob_pos:.3f}. Read agreement with LRP65 and the "
-            "mechanism models rather than treating this one coefficient as decisive."
+            f"P(> 0) = {_r.prob_pos:.3f}."
         )
 ```
 
-_Model-check emphasis._ Because this model has latent trajectories, process noise and only four waves, sampling diagnostics and posterior predictive checks are part of the result. A wide interval or fragile sampler is an honest finding, not just a nuisance.
-
+Check coverage separately for each outcome.
 
 ```{python}
 # | echo: false

@@ -1,0 +1,67 @@
+## Partial dependence
+
+Each curve averages predictions as one predictor varies. Correlated predictors can produce combinations rarely seen in these data.
+
+![Partial dependence plots](partial_dependence.png){#fig-partial-dependence .lightbox fig-align="left"}
+
+## Predictor ranking and clustering
+
+Distance correlation groups similar predictors. The ranking uses held-out permutation importance for groups, then for predictors within each group. `same_skill_of_outcome` flags same-wave measures of the target skill.
+
+```{python}
+#| echo: false
+from pathlib import Path
+import pandas as pd
+cluster_ranking = (
+    pd.read_csv("cluster_ranking.csv") if Path("cluster_ranking.csv").exists()
+    else pd.DataFrame({"note": ["cluster_ranking.csv is produced at the reporting/test tiers"]})
+)
+cluster_ranking
+```
+
+```{python}
+#| echo: false
+from pathlib import Path
+import pandas as pd
+predictor_ranking = (
+    pd.read_csv("predictor_ranking.csv") if Path("predictor_ranking.csv").exists()
+    else pd.DataFrame({"note": ["predictor_ranking.csv is produced at the reporting/test tiers"]})
+)
+predictor_ranking
+```
+
+```{python}
+#| echo: false
+#| output: asis
+from pathlib import Path
+if Path("distance_corr_dendrogram.png").exists():
+    print("![Distance-correlation dendrogram (average linkage on 1 - dcor)]"
+          "(distance_corr_dendrogram.png){.lightbox fig-align=\"left\"}")
+```
+
+## SHAP interactions
+
+Each value sums the two symmetric mean absolute SHAP interaction entries for a predictor pair. Larger values indicate a stronger joint contribution to prediction.
+
+```{python}
+#| echo: false
+from pathlib import Path
+import pandas as pd
+shap_interactions = (
+    pd.read_csv("shap_interactions.csv").head(12) if Path("shap_interactions.csv").exists()
+    else pd.DataFrame({"note": ["shap_interactions.csv is produced at the reporting/test tiers"]})
+)
+shap_interactions
+```
+
+```{python}
+#| echo: false
+#| output: asis
+from pathlib import Path
+if Path("shap_interaction_heatmap.png").exists():
+    print("![Summed symmetric |SHAP interaction| (off-diagonal)](shap_interaction_heatmap.png)"
+          "{.lightbox fig-align=\"left\"}\n")
+for _p in sorted(Path(".").glob("shap_interaction_*.png")):
+    if _p.name != "shap_interaction_heatmap.png":
+        print(f"![{_p.stem}]({_p.name}){{.lightbox}}\n")
+```

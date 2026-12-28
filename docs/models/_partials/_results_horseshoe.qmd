@@ -1,16 +1,6 @@
-::: {.callout-note}
-Ranking ties and missing-data interpretation corrected by a LLM-based AI tool (Codex/GPT-6).
-
-Substantially edited by a LLM-based AI tool (Codex/GPT-5).
-:::
-
 ## Results
 
-An independent Bayesian shrinkage ranking. Every predictor enters as a standardised term (per 1 SD, logit scale) and the coefficients share a regularised (Finnish) horseshoe prior, so noise predictors collapse toward zero while predictors carrying distinguishable signal can escape via the heavy local tail. Predictors are ranked by posterior `P(|beta| > delta)`. These are **adjusted associations, not causal effects**.
-
 ### Predictor ranking
-
-In plain terms: predictors are ranked by the posterior probability that their standardised association is bigger than a small threshold. When a gradient-boosting reference exists this is a cross-method check; otherwise it is a shrinkage-based companion to the independently regularised adjusted model.
 
 ```{python}
 # | echo: false
@@ -25,12 +15,7 @@ if ranking is not None:
 ranking if ranking is not None else "No predictor ranking (run at test/reporting tier)."
 ```
 
-_How to read the ranking:_ each row is one predictor; rows are ordered by `p_abs_gt_delta`, the probability that the predictor's association clears a small "worth-noticing" size, so higher probabilities have more posterior support for clearing that threshold. Equal probabilities share a rank. `beta_mean` is the association's size and direction (per 1 SD, on the logit scale) and the HDI columns give its plausible range; `lambda_mean` says how far the predictor was squashed toward zero (small = treated as noise, large = it escaped and stands out); `sign` is which way it points.
-
-- `p_abs_gt_delta`: posterior `P(|beta| > delta)` with `delta` on the logit / per-SD scale — the ranking key (the horseshoe analogue of permutation importance when a tree-model reference exists).
-- `beta_mean` / `beta_sd` / `beta_hdi_lo` / `beta_hdi_hi`: the standardised coefficient's posterior mean, SD and 89% HDI.
-- `lambda_mean`: mean local shrinkage — small means the predictor was shrunk toward zero (noise-like); large means it escaped the global pull.
-- `sign`: posterior-median direction of the association (the same statistic the key-findings box reads).
+`p_abs_gt_delta` ranks predictors by the probability that the absolute standardised coefficient exceeds 0.1. `sign` gives the direction of the posterior median. Interpret differences cautiously when predictors are correlated or missing.
 
 ```{python}
 # | echo: false
@@ -39,23 +24,19 @@ _How to read the ranking:_ each row is one predictor; rows are ordered by `p_abs
 # fully complete-case span frame, only the level fits mean-impute predictors.
 _hs_plan = config.get("resolved_run_plan") or {}
 if config.get("study_id") == "rlm":
-    print("_Missing data:_ this Byrne span model uses a complete-case frame: a child is included only when the outcome is observed at both waves and every wave-1 predictor is observed. No predictor values are imputed. The report's Overview gives the resulting exclusions; the interpretation assumes that complete-case selection has not materially distorted these associations.")
+    print("Children need both outcomes and all wave 1 predictors observed. Selective inclusion can bias the ranking.")
 elif _hs_plan.get("gain", True):
-    print("_Missing data:_ this gain model uses a complete-case span frame: a child is included only when the outcome and every declared predictor, composite component and covariate have observed pre-scores. No predictor values are imputed. The interpretation assumes that complete-case selection has not materially distorted these associations.")
+    print("Children need complete baseline scores, composite components and covariates. Selective inclusion can bias the ranking.")
 else:
-    print("_Missing predictors._ This level model requires an observed outcome, group and age for each row. It replaces each missing standardised predictor with zero, its observed mean. This treats the replacement as known. The effect on a coefficient or its rank depends on which values are missing and how the predictors relate to one another and to the outcome.")
+    print("Rows require an observed outcome, group and age. Replacing missing predictors with their observed mean treats them as known and can affect ranks.")
 ```
 
 ### Agreement with the gradient-boosting ranking
 
-In plain terms: when available, this table lines the horseshoe ranking up against the gradient-boosting one to see whether two very different methods pick out the same predictors. Byrne models have no gradient-boosting reference, so the absent table is expected.
-
 ```{python}
 # | echo: false
 compare = _csv("horseshoe_vs_gb.csv")
-compare if compare is not None else "GB comparison not generated for this run (see the dated notes/ entry)."
+compare if compare is not None else "No boosting comparison for this fit."
 ```
 
-_How to read the comparison:_ each row pairs a construct's place in the horseshoe ranking with its place in the gradient-boosting ranking; constructs near the top of both agree, while a construct that sits high in one and low in the other is a divergence — its apparent importance depends on which method you use.
-
-When present, this is a **construct-level** comparison: the horseshoe ranks the measure constructs, while the gradient-boosting *cluster* ranking groups its raw columns into distance-correlation clusters. Broad agreement is reassurance that the ranking is not unique to one modelling approach; divergences flag constructs whose apparent importance is method-dependent. See the relevant dated `notes/` entry for any rank-correlation and top-k overlap.
+Compare the ordering of measures with the ranking of predictor clusters. The methods group measures differently and use different criteria.

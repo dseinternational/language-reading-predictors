@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,25 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-**In plain terms.** LRPDID01 asks how the immediate and waitlist arms differ in word reading at t1, t2 and t3 without forcing the randomised t2 contrast to equal post-crossover catch-up. It is a longitudinal sensitivity analysis alongside LRPITT10, not an independent replication.
-
-_What this estimand is, and is not._ `arm_gap_t1` checks pre-treatment balance. `tau_t2`, the immediate-minus-waitlist contrast at t2, is randomised and may be interpreted causally under the trial assumptions. At t3 both arms have received intervention, but the immediate arm has a longer and different exposure history; `arm_gap_t3` is therefore a **different randomised contrast** — assignment to the early-start rather than the delayed-start treatment schedule — and `delta_crossover = tau_t2 - arm_gap_t3` is the change between those two randomised regime contrasts, not an identified catch-up mechanism. Interpreting either as a treated-versus-untreated effect would additionally require no carryover, cumulative-dose, block-content or diminishing-return differences.
-
-No period-start outcome enters the model: t2 is already treatment-affected for the immediate arm when it becomes the P2 baseline. The child random intercept partially pools stable differences; it does not make every child a fixed-effect control.
-
-_Sign convention and the ceiling._ For the randomised t2 arm contrast, positive means that the immediate arm scored higher than the waitlist arm. The Beta-Binomial logit respects the bounded 0–79 score and accommodates overdispersion; it does not itself make `arm_gap_t3` a treated-versus-untreated effect.
-
 ## Model
 
-$$
-\eta_{i,t} = \alpha + \beta_{\text{period},t}
-           + \text{arm\_gap}_{t}\,G_i
-           + \gamma_A\,A_{t1,\text{std},i} + u_{\text{child},i},
-$$
+The model estimates immediate-minus-wait-list gaps in word reading at t1, t2 and t3, with a child intercept for repeated scores. A Beta-Binomial regression models the bounded scores.
 
-with a Beta-Binomial likelihood on the t1/t2/t3 count, $N = 79$, $G_i=1$ for the immediate arm, $\beta_{\text{period},t1}=0$, and $\text{arm\_gap}_{t}=(\text{arm\_gap}_{t1},\tau_{t2},\text{arm\_gap}_{t3})$. The intercept is expressed as a learned offset around the observed-t1 logit anchor. Priors follow the shared template in `priors.py`.
+The t2 gap compares assigned arms before crossover. A causal reading requires selection to preserve randomisation. The t3 gap compares early and delayed starts. Its change cannot identify catch-up.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

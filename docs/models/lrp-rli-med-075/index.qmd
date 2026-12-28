@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,19 +25,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-This model uses letter-sound knowledge ($L$) and phoneme blending ($B$) to describe the assigned-arm word-reading contrast. Unlike the parallel model [MED-066](../lrp-rli-med-066/), the blending leg also conditions on post-letter-sound score. The calculation integrates blending conditional on each simulated letter-sound value.
+The model decomposes the immediate-minus-wait-list contrast in word reading at t2 for children with the required observations. The t2 mediators are letter-sound knowledge and phoneme blending. The second mediator depends on the first. Their order is an assumption because both were measured together.
 
-Both mediators and word reading use Beta-Binomial likelihoods in the randomised t1-to-t2 window. Every leg uses the same pre-exposure adjustment vector, including outcome and mediator baselines, baseline vocabulary and hearing, speech and memory terms. Read the saved plan for the fitted rows and active terms.
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-## Interpretation
-
-- Compare the joint indirect component through $\{L, B\}$ with the parallel model's component. Agreement describes sensitivity to this modelling choice; it does not verify the assumed chain.
-- The $L \to B$ coefficient is an adjusted same-wave association. It cannot establish that blending follows letter sounds in time or causally.
-- Separate path components depend on mediator order and decomposition assumptions. Report them as exploratory components of the fitted model.
-
-Latent ability and treatment-induced dose confounding prevent a causal interpretation of the decomposition. The shared assessment wave also limits temporal interpretation. See [the common-adjustment decision](../../../notes/202608231500-mediation-585-remediation.md) and [the mediation limits](../../../METHODS.md#2-bayesian-statistical-models).
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

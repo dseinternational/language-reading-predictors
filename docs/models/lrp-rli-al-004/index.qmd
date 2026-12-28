@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially corrected by a LLM-based AI tool (Codex/GPT-5).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,22 +25,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-This model compares letter-sound knowledge (`yarclet`) over one intervention-aligned window per child. The immediate arm uses t1 to t3; the wait-list arm uses t2 to t4. The model estimates the endpoint score given the onset score, age at onset and Block Design score. Each child contributes one row, so there is no child random intercept.
-
-**The cohort contrast is an association.** The windows differ in age at onset, calendar timing and elapsed time. The immediate window averages 15.5 months and the wait-list window 14.2 months. Alignment does not equalise elapsed time or sessions received. Use the ITT suite for the randomised assignment contrast. Session dose enters only the separate sensitivity variant. See [the assessment-interval decision](../../../notes/202609212100-assessment-interval-lengths.md).
-
 ## Model
 
-$$
-L_{\text{post(aligned)}} \sim \operatorname{BetaBinomial}(n, \operatorname{expit}(\eta), \kappa),\quad
-\eta = \alpha + \beta_{\text{cohort}}\,\text{immediate}
-  + \gamma_{\text{own}}\operatorname{logit}_*(L_{\text{onset}})
-  + \gamma_A A_{\text{onset,std}} + \gamma_{\text{ability}}z(\text{blocks}).
-$$
+The immediate arm contributes t1–t3 and the wait-list arm t2–t4. A Beta-Binomial model compares letter-sound knowledge at the two endpoints, adjusting for the score at intervention onset, age and Block Design.
 
-One row per child (no random intercept). Priors follow the shared template in `priors.py`.
+The windows differ in age, timing and length. The cohort contrast is an adjusted association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

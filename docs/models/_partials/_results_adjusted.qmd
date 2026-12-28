@@ -1,9 +1,3 @@
-::: {.callout-note}
-Review corrections by a LLM-based AI tool (Codex/GPT-6).
-
-Substantially edited by a LLM-based AI tool (Codex/GPT-5).
-:::
-
 ## Results
 
 ```{python}
@@ -18,15 +12,13 @@ else:
 
 ### Single-predictor and mutually adjusted associations
 
-The bivariate columns come from separate fits with one focal predictor at a time. Each fit still adjusts for the outcome's starting score and retains any cohort, transition and child terms specified for that model. The mutually adjusted columns come from a fit that also includes the other predictors.
+Both fits retain the starting score and any cohort, interval or child terms. The single-predictor fit enters one predictor at a time. The adjusted fit enters them together.
 
 ```{python}
 # | echo: false
 predictor_associations = _csv("predictor_associations.csv")
 predictor_associations if predictor_associations is not None else "No predictor associations."
 ```
-
-Each row gives the estimates for one predictor and their 89% credible intervals. Differences between the two estimates describe how the fitted association changes with the adjustment set.
 
 ```{python}
 # | echo: false
@@ -36,8 +28,6 @@ print(f"\nThe circles show mutually adjusted coefficients for {outcome_label}. T
 ```
 
 ### Natural-Scale Differences
-
-_In plain terms:_ this puts the associations back on the outcome's item scale — how many items the outcome differs by for a one-SD difference in each predictor — so the size is readable without thinking in standardised units.
 
 ```{python}
 # | echo: false
@@ -55,11 +45,9 @@ predicted_gain = _csv("predicted_gain_words.csv")
 predicted_gain if predicted_gain is not None else "No predicted-gain table."
 ```
 
-_How to read the table:_ each row translates a predictor's association into a difference in outcome items, with its 89% credible interval. Read it as "how much the outcome differs by", an adjusted association on a plain scale — not a caused gain. Missing-data indicators are nuisance subgroup offsets and are not listed here.
+The table translates predictor differences into expected score differences on the test scale.
 
 ### Sensitivity Checks
-
-_In plain terms:_ these checks ask whether the conclusions hold up when the prior on the predictor slopes is loosened, and when the own-baseline coupling prior — the one prior centred away from zero, at a 1:1 coupling — is widened. The RLI model additionally checks socioeconomic-status (SES) adjustment; the Byrne cohort models do not have that SES sensitivity. Estimates that barely move are less dependent on the prior choice; ones that swing are more prior-sensitive.
 
 ```{python}
 # | echo: false
@@ -67,7 +55,7 @@ prior_sensitivity = _csv("prior_sensitivity.csv")
 prior_sensitivity if prior_sensitivity is not None else "No prior-sensitivity table."
 ```
 
-The table compares the main fit with refits under different prior widths. Compare the same predictor across rows to see how its estimated association changes across the choices tested.
+Compare the same predictor across refits to assess sensitivity to the prior or adjustment set.
 
 ```{python}
 # | echo: false

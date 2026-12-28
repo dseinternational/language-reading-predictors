@@ -1,7 +1,3 @@
-::: {.callout-note}
-Link-scale interpretation corrected by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Results
 
 ```{python}
@@ -16,7 +12,7 @@ _surv = _csv("survival_summary.csv")
 _meta = _json("run_metadata.json") or config.get("extra", {}) or {}
 _surv_plan = config.get("resolved_run_plan") or {}
 # A stored fit whose plan predates the field was fitted with the legacy pooled
-# treatment shift (2026-08-21 survival review, finding 1).
+# treatment shift.
 _window = _surv_plan.get("treatment_window", "pooled")
 if _surv is None:
     print("_No survival summary found for this model._\n")
@@ -79,7 +75,7 @@ else:
             "the randomised first interval is treatment-on, so the data identify "
             "this pooled coefficient only through the first-interval arm "
             "contrast, and its split from the post-crossover baseline hazards is "
-            "set by the priors (2026-08-21 survival review, finding 1) — read its "
+            "set by the priors — read its "
             "direction with that caveat, never as data evidence from the later "
             "intervals. Baseline letter-sound knowledge, word reading and age are "
             "prognostic, pre-intervention covariates; concurrent letter sounds "

@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,24 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPGF05b is the **treated-only** companion to LRPGF05 (phonetic spelling, `spphon`), restricted to on-intervention rows.
-
-_Off-floor likelihood; no treatment contrast._ Phonetic spelling is heavily floored, so the likelihood is a **Bernoulli on the off-floor indicator** (period post $> 0$). Restricted to on-intervention rows the treatment indicator is constant and is dropped: this reports the **adjusted associations** (own baseline — the binary off-floor-at-pre indicator — age, ability, skills L/B, age $\times$ ability) of being off the phonetic-spelling floor at post (post $> 0$) *among the treated*. All coefficients are off-floor log-odds; under the revised DAG (`dag/dag-language-reading.dagitty`, revised 2026-07-10) they are associations (GA-confounded), never treatment effects. SES excluded (non-DAG / redundant).
-
 ## Model
 
-$$
-(P_{\text{post}} > 0) \sim \operatorname{Bernoulli}(\operatorname{expit}(\eta)),\quad
-\eta = \alpha + \alpha_{\text{period}} + \gamma_{\text{own-offfloor}}\,\mathbb{1}[P_{\text{pre}} > 0]
-  + \gamma_A A_{\text{std}} + \gamma_{\text{ability}}z(\text{blocks})
-  + \sum_{s\in\{L,B\}}\gamma_s\operatorname{logit}_*(s_{\text{pre}})
-  + \sum_{c}\gamma_c\,z(c)
-  + \gamma_{\text{int}}(\text{age}\times\text{ability}) + u_{\text{child}},
-$$
+A Bernoulli regression models the probability of scoring above zero for phonetic spelling at the end of each period, given the starting status $\mathbb{1}[Y_{\mathrm{pre}}>0]$. The model includes period and child intercepts, age, Block Design and their interaction. Other starting scores cover letter-sound knowledge and phoneme blending. It also adjusts for phonological memory.
 
-on the on-intervention rows only (no `kappa` under the Bernoulli), where $z(c)$ is the standardised revised-DAG confounder phonological memory (RW = `erbto`) with a missing-indicator. The own baseline enters as the **binary off-floor-at-pre indicator** $\mathbb{1}[P_{\text{pre}} > 0]$ (`gamma_own_offfloor`, #391 finding 2): the graded pre logit of this heavily-floored measure is a near-degenerate spike, so the indicator represents the baseline floor status. Priors: shared template in `priors.py`.
+Only periods on intervention contribute. The slopes describe adjusted associations among treated observations. There is no untreated comparison.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

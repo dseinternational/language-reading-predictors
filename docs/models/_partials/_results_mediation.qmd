@@ -1,21 +1,12 @@
-::: {.callout-note}
-Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Results
 
-This section splits the treatment's effect into the part that flows through the mediator and the part that does not. Natural-effect models label the direct and indirect rows NDE/NIE; interventional-effect companions label them IDE/IIE. In either case, the total is the sum of the two components.
+The posterior g-formula splits the modelled contrast into direct and indirect components. Natural models label these NDE and NIE. Interventional models use IDE and IIE.
 
-The mediation quantities are computed from the posterior g-formula. New fits integrate count mediators exactly and use checked numerical quadrature for normal mediators. The `integration` entry in `config.json` records this method. Older fits with a `simulation` entry used inner mediator draws and need their summaries recalculated before this numerical check can be claimed. They are **not** products of coefficients. Two structural obstacles matter. First, every mediator→outcome path is confounded by latent general ability (and, at a single wave, by shared timing), so the split rests on an unverifiable no-unmeasured-confounding assumption. Second — and independently — intervention dose (sessions attended, `IS` in the DAG) is a **treatment-induced (exposure-induced) mediator–outcome confounder**: it is a descendant of the randomised group and points into both the mediator and outcome. That recanting-witness structure means natural direct and indirect effects are **not identified even by randomisation** and are **not repaired by simply adjusting for dose**, because dose is itself a descendant of the exposure (VanderWeele, Vansteelandt & Robins 2014, DOI [10.1097/EDE.0000000000000034](https://doi.org/10.1097/EDE.0000000000000034)). Read NDE/NIE outputs as **model-based g-formula decompositions under stated cross-world assumptions, not identified natural effects**.
-
-The interventional companions — `lrp-rli-med-078` for word reading, `lrp-rli-med-186` for nonword off-floor risk and `lrp-rli-med-187` for blending — address the **second** obstacle by replacing the cross-world natural effects with IDE/IIE. They do **not** remove the first: identifying stochastic interventional effects still requires no unmeasured mediator–outcome confounding (Hejazi, Rudolph, van der Laan & Díaz 2022, assumption A5, DOI [10.1093/biostatistics/kxac002](https://doi.org/10.1093/biostatistics/kxac002)), which latent general ability violates here; positivity and temporal-ordering concerns also remain. IDE/IIE are therefore **weaker-assumption targets, not identified effects in this study**. In the current fully parametric implementation, natural and interventional models use the same fitted covariate-conditional mediator law, so a companion's IIE and its parent's NIE should agree up to posterior sampling error and numerical integration tolerance. That agreement is an implementation check, not a dose-distortion diagnostic.
-
-_How to read the mediation table:_ each row is one decomposition quantity. `NDE` or `IDE` is the direct component, `NIE` or `IIE` is the component through the mediator, and `total` is their sum. For graded outcomes, the `words_*` columns contain the posterior median and intervals in outcome items despite the historical column name. For an off-floor outcome, the effect rows use `pp_*` columns: risk differences converted from probabilities to percentage points. The duplicated `words_*` columns and the unstable `proportion_mediated` row are omitted from that table; the latter is summarised separately below. `prob_pos` is the posterior probability that the effect exceeds zero; it is blank on the `proportion_mediated` row, because a probability about a ratio is not the same quantity and the row previously carried `P(total > 0)` under that heading (the context probability now has its own `total_prob_pos` column). `proportion_mediated` is the indirect share of the total and is unstable whenever the total can cross zero.
+`words_*` gives differences in test items and `pp_*` gives differences in percentage points. `prob_pos` is the probability of a positive contrast. The indirect share is unstable when the total can approach zero.
 
 ```{python}
 # | echo: false
 mediation_summary = _csv("mediation_summary.csv")
-
 
 def _mediation_display(summary):
     """Present off-floor effects as percentage-point risk differences."""
@@ -42,7 +33,6 @@ def _mediation_display(summary):
     return display.rename(
         columns={name: name.replace("prob_", "pp_") for name in probability_columns}
     )
-
 
 mediation_display = _mediation_display(mediation_summary)
 mediation_display if mediation_display is not None else "No mediation summary."
@@ -118,8 +108,6 @@ if mediation_summary is not None:
 
 ### Temporal-Ordering Sensitivity
 
-_How to read this table:_ where available, it re-runs the same direct / indirect / total decomposition (same columns as above) but with the mediator measured before the outcome, so you can check whether the split points the same way when temporal order is enforced. Compare the direction and rough size against the main table rather than reading its numbers as the headline estimate. Interventional companions now run it too: they are the same fitted model under a different label, so exempting them left them with less evidence than the parent whose numbers they reproduce. The table is shown only when its own all-parameter convergence check passed and its separately persisted trace is present; a failed or unchecked sub-fit is not scientific evidence.
-
 ```{python}
 # | echo: false
 mediation_summary_t3 = _csv("mediation_summary_t3.csv")
@@ -154,13 +142,13 @@ if mediation_summary_t3 is not None and not _t3_ready:
     )
 ```
 
-The t3 sensitivity puts the mediator before the outcome in time. Assignment still randomises early-start versus delayed-start treatment schedules after crossover. It does not randomise the mediator or remove mediator–outcome confounding. Compare the decompositions as a sensitivity to the outcome horizon; agreement does not establish causal direction.
+Where available, the t3 check places the outcome after the mediator and after crossover. The arms now compare treatment schedules. Earlier mediator measurement cannot resolve confounding.
 
 ### Mediator-coefficient tipping analysis
 
-The no-unmeasured-mediator–outcome-confounding assumption above is the binding one; this asks how large a bias in one fitted slope the indirect effect would tolerate. For a single mediator, we sweep a one-directional bias δ off `b_M`. For a two-mediator decomposition, we run two one-dimensional sweeps: attenuate one mediator→outcome leg at a time, hold the other fixed, and track both that leg's path-specific NIE and the preferred joint NIE. The tipping point is the δ at which the relevant credible interval first includes zero, also expressed as a fraction of the fitted treatment-arm slope. Larger means the result tolerates a larger slope bias. A two-dimensional surface is omitted because it would multiply g-formula runs without sharpening either per-leg decision at this sample size.
+The analysis shifts one mediator slope at a time on the logit scale. The tipping point is the first shift at which the interval for the indirect component includes zero.
 
-Read this for what it is: a bias model on a single coefficient. It introduces no unmeasured variable, no residual mediator/outcome correlation and no partial R-squared, it holds the mediator law and every other likelihood term fixed, and it works on the logit-coefficient scale. It is **not** an E-value — that is a particular minimum-strength measure on the risk-ratio scale — and δ\* must not be read as one. δ is a single global bias applied to every posterior draw, so a draw whose slope has the opposite sign to the posterior mean is moved away from zero rather than toward it. The analysis bounds robustness; it cannot establish the absence of confounding.
+All other terms stay fixed. This check cannot rule out unmeasured confounding.
 
 ```{python}
 # | echo: false

@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,28 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-**In plain terms.** Did the children offered the intervention blend more spoken sounds together into words than those who were not—and how large, and how certain, is that difference? This model estimates the assigned-arm contrast among children in the fitted observed-data analysis set. Because the repository omits three randomised children and the model requires its analytic variables to be observed, calling even that selected-sample contrast causal assumes that archive inclusion and outcome observation did not select children differently between arms according to how they would have scored under either assignment. Extending the result to all 57 randomised children requires further missing-data assumptions and sensitivity.
-
-LRPITT08 is the available-case modified ITT analysis for phoneme blending (`blending`). The estimand is the assigned-arm contrast in the post-score $B_{\text{post}}$ in the model-specific fitted sample, using the randomised controlled trial phase only (time 1 $\rightarrow$ time 2); its causal interpretation is conditional on the selection assumption above.
-
-
-_Identification and sign convention._ Under the locked causal DAG, $G$ is a randomised root, so assignment creates exchangeability for the full randomised cohort without covariate adjustment. Restricting to archived and observed cases can break that exchangeability; a causal interpretation of the fitted contrast therefore requires ignorable archive inclusion and outcome observation, and a claim for all 57 randomised children needs further missing-data assumptions and sensitivity. The own baseline $\gamma_{\text{own}}$ and linear age $\gamma_A$ are **precision terms only**—they may sharpen $\tau$ but do not supply missing-data identification—and no cross-baseline conditioning is used. Attendance or sessions are never conditioned on (a DAG collider). **Sign convention:** $G = 1$ is the intervention arm, so a **positive** $\tau$ means the intervention arm has the higher outcome under the model.
-
 ## Model
 
-$$
-\eta_i = \alpha + \tau\, G_i
-       + \gamma_{\text{own}}\, \text{logit}_*(B_{\mathrm{pre},i}, N)
-       + \gamma_A\, A_{\text{std},i},
-$$
+This available-case modified ITT analysis compares phoneme blending at t2 between children assigned to immediate intervention and those assigned to the wait-list. Positive differences favour immediate intervention. The Beta-Binomial model uses age and the t1 score for precision. This fit uses the ordinary inverse-logit score mean. Read both this fit and `lrp-rli-itt-108` because neither is sufficient on its own.
 
-with Beta-Binomial likelihood $B_{\text{post},i} \sim \text{BetaBinomial}(N, \mu_i\kappa, (1-\mu_i)\kappa)$, $\mu_i = \sigma(\eta_i)$, $N = 10$. Priors follow the shared template in `priors.py`. HSGPs on age and own baseline are off by default (the 2026-04-18 sensitivity verdict).
-
-::: {.callout-important title="Mandatory guessing-floor link sensitivity"}
-The working model above uses the ordinary logit mean $\mu_i = \sigma(\eta_i)$, which permits fitted mean scores anywhere between zero and ten. Each blending item has three response alternatives, so random guessing implies a mean proportion correct of one third. The required companion instead uses $\mu_i = 1/3 + (2/3)\sigma(\eta_i)$, restricting the modelled mean to the range from chance to perfect performance. This is an estimand-scale sensitivity rather than a cosmetic re-expression: the primary item-scale effect, its uncertainty, direction probability and practical-significance judgement must be read beside a companion fitted through the same pipeline and passing the same computational and reporting gates. The same latent-scale priors map to different items-scale priors under the two inverse links, so the paired report shows both prior pushforwards. Do not release an unqualified blending headline until that comparison is available; neither link should be treated as settled by the ordinary-logit fit alone.
-:::
+A causal reading assumes that selection into the fitted sample preserved the randomised comparison. Extending it to all 57 children requires assumptions about missing outcomes.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

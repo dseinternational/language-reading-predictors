@@ -1,0 +1,20 @@
+#### SHAP scatter plots by predictor
+
+```{python}
+#| output: asis
+from pathlib import Path
+
+# Order scatters by permutation importance so the strongest signals appear
+# first. Fall back to config order if the file is missing.
+try:
+    order = perm_imp.sort_values("importance_mean", ascending=False)["feature"].tolist()
+except Exception:
+    order = list(config["predictor_vars"])
+
+available = [f for f in order if Path(f"shap_scatter_{f}.png").exists()]
+
+print("::: {layout-ncol=2}")
+for feat in available:
+    print(f"![{feat}](shap_scatter_{feat}.png){{.lightbox}}\n")
+print(":::")
+```

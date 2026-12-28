@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MECH-089: Mechanism model, taught expressive vocabulary (TE) -> word reading (WR)"
+title: "LRP-RLI-MECH-089: Mechanism model, taught expressive vocabulary (TE) → word reading (WR)"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,36 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LRP89 estimates the adjusted association between taught expressive vocabulary and word reading using *all three phase transitions* (t1$\to$t2, t2$\to$t3, t3$\to$t4) with phase-specific intercepts — the expressive companion to LRP88 (#311, descriptive-association workstream #314).
+The Beta-Binomial model estimates the adjusted association between taught expressive vocabulary and word reading at the end of each period using a linear term. It includes the starting outcome, period and child intercepts, assigned arm, age, taught receptive vocabulary, hearing, sessions attended, phonological memory and speech production.
 
-_Linear mechanism (estimand note)._ The mechanism enters as a **linear slope** $\beta_{\text{mech}}$ on $\text{logit}_*(TE_{\text{post}}, N_{TE})$, following the vocabulary-exposure precedent (LRP56/57). The estimand is the **linear** $TE \to W$ adjusted association — a single slope, not a shape.
-
-## Adjustment set
-
-Parents of $TE$ under the revised DAG (2026-07-10): $\{A, GA, HS, IG, IS, RW, SP, TR\}$.
-
-- $G$ — group; always conditioned on via $\beta_G$.
-- $A$ — age; conditioned on linearly (a $\gamma_A\,z(\text{age})$ term).
-- $TR$ — taught receptive vocabulary ($TR \to TE$ and $TR \to WR$), the one measured
-  skill confounder; enters at its *post* score, concurrent with the exposure, exactly
-  as in LRP56/57.
-- $HS$ — hearing status (`hs` / `hs_missing`).
-- $SP$ — speech production (`deapp_c` / `deapp_c_missing`); blocks
-  $TE \leftarrow SP \to \{EV, LS, PA, NW\} \to W$.
-- $RW$ — phonological memory (`erbto` / `erbto_missing`).
-- $W_{\text{pre}}$ — baseline word reading (temporal precedence; not a collider).
-
-_Intervention sessions (IS) — adjusted (since 2026-07-17, reversing #309)._ $IS \to TE$ and $IS \to WR$ make session dose a genuine common cause, so the model conditions on it (`attend`, the sessions delivered during the period, entering as $\gamma_{\text{attend}}$). $IS$ is also treatment-affected ($IG \to IS$) and a collider ($IG \to IS \leftarrow GA$); the concern that conditioning on it opens $IG \to IS \leftarrow GA \to W$ does not bite here, because the model always conditions on the randomised arm ($\beta_G$), which closes that path at $IG$ — the formal d-separation check is in `notes/202607171700-mech-intervention-sessions-adjustment-collider-review.md`. Adding $IS$ moved the endpoint contrast modestly down on the July 2026 fits (TE +9.3 → +8.6 items), so shared session dose had been mildly inflating the slope; what remains is the sessions-adjusted association, still covariation within a treated system.
-
-$EV$, $EG$ and $EI$ are *descendants* of $TE$; conditioning on them would block legitimate indirect paths (e.g. $TE \to EV \to W$) and pull the slope toward the direct-only component, so they are **not** in the adjustment set. $GA$ (general ability) is latent and cannot be conditioned on; a child random intercept models repeated observations and does not establish control for $GA$, so the slope stays an adjusted association. As with LRP88, taught-vocabulary variation is largely intervention-generated: the slope describes covariation within a treated system.
-
-### Interpretation caveats
-
-- *No unmeasured confounder assumption* for $(TE_{\text{post}}, W_{\text{post}})$: strong and not testable; latent general ability $GA$ is the named violation direction (the $IS$ backdoor is closed by adjustment).
-- $TE_{\text{post}}$ is measured with error; non-negligible error attenuates the slope toward zero.
-- Across-phase pooling assumes the structural relationship is stable over time, and one common arm coefficient assumes the residual group contrast is too. No phase-specific fit is available: `phase_specific_mechanism` is rejected during run-plan resolution, because the pipeline's curve, items and steepest-interval artefacts and its power-scaling variables are all single-curve. Read the exposure-support table by period and arm instead, and treat a period whose exposure range differs markedly from the others as a place the pooled fit is extrapolating.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,15 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPGF04b is a treated-only **gain-factors** model for letter sounds (`yarclet`): what is associated with how much children gain across the three period transitions (ANCOVA - the period post-count given its pre-count - Beta-Binomial logit, child random intercept). It conditions on the own baseline, age, cognitive ability (block design), no upstream skills (letter sounds has no skill parent in the revised DAG), and the revised-DAG confounders hearing (HS = `hs`) and speech (SP = `deapp_c`) — each with a missing-indicator — with the age$\times$ability precision interaction. The specification is interaction-free in `trt` (#391 finding 3): the treatment$\times$ability and treatment$\times$own-baseline moderation questions live only in the full-cohort explicitly associational variant [LRPGF04m](../lrp-rli-gf-204/index.qmd).
-
-_Causal labelling (DAG guardrails)._ Once restricted to on-intervention rows the treatment indicator is constant, so the treatment term is dropped: every coefficient here is an **adjusted association** among the treated (confounded by latent GA), never a treatment effect. Intervention sessions/dose are never conditioned on (a DAG collider). SES is excluded (not a DAG node; statistically redundant).
-
 ## Model
 
-Beta-Binomial$(N, \mu\kappa, (1-\mu)\kappa)$ on the period post-count, $N = 32$, with $\operatorname{logit}\mu = \alpha + \alpha_{\text{period}} + \gamma_{\text{own}}\operatorname{logit}_*(\text{pre}) + \gamma_A A_{\text{std}} + \gamma_{\text{ability}}z(\text{blocks}) + \sum_{c}\gamma_c\,z(c) + \gamma_{\text{int}}\,(\text{age}\times\text{ability}) + u_{\text{child}}$, where the $z(c)$ are the standardised revised-DAG confounders hearing (HS = `hs`) and speech (SP = `deapp_c`), each with a missing-indicator. Priors: shared template in `priors.py`.
+A Beta-Binomial regression models the end-of-period score for letter-sound knowledge given the starting score. The model includes period and child intercepts, age, Block Design and their interaction. It also adjusts for hearing and speech production.
+
+Only periods on intervention contribute. The slopes describe adjusted associations among treated observations. There is no untreated comparison.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

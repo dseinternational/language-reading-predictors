@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MECH-156: GP knee-test, receptive vocabulary (RV) -> word reading (WR)"
+title: "LRP-RLI-MECH-156: GP knee-test, receptive vocabulary (RV) → word reading (WR)"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,19 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-This model uses a Hilbert-space Gaussian process (HSGP) to estimate a smooth association between receptive vocabulary and word reading. The curve allows the slope to vary across the observed exposure range. It is a nonlinear companion to [MECH-056](../lrp-rli-mech-056/), which estimates a single slope.
+The Beta-Binomial model estimates the adjusted association between receptive vocabulary and word reading at the end of each period using a smooth curve. It includes the starting outcome, period and child intercepts, assigned arm, age, taught receptive vocabulary, hearing and phonological memory.
 
-The declared sampling target is `target_accept=0.999`. A high target can help sampling, but it does not guarantee convergence or validate a curve. Read the diagnostics for the current fit rather than carrying earlier run results into this report.
-
-**Sampling limit.** If the fit diverges, withhold the curve and its shape summaries. A sampling failure does not show that the association is linear or that no change in slope exists. Read the current publication decision before interpreting the curve.
-
-## Adjustment set
-
-Revised DAG (2026-07-10), re-derived by a backdoor d-separation search with the latent general ability ($GA$) held — the criterion that reproduces LRP56/58 and dose-077 exactly. $R$'s measured common causes of the exposure and word reading are $\{A, HS, TR, RW\}$; group $G\,(= IG)$ is the always-in precision term and $W_{\text{pre}}$ the autoregressive baseline. This is **identical to LRP56** — only the mechanism's functional form (nonparametric curve vs single slope) changes.
-
-_Adjusted association, not causal._ Residual confounding by latent general ability ($GA$) remains, so $f^R$ is an **adjusted association**, not a causal effect. The corresponding randomised-arm result is an available-case modified ITT estimate in the ITT suite.
+The exposure and outcome are concurrent. Unmeasured ability and reverse causation can affect the association.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

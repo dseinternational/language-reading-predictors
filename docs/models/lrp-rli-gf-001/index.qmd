@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,28 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPGF01 is a **gain-factors** model for word reading (`ewrswr`): what is associated with how much children *gain* across the three period transitions (t1 $\rightarrow$ t2, t2 $\rightarrow$ t3, t3 $\rightarrow$ t4), modelled as an ANCOVA — the period post-count given its pre-count — on the logit scale with a Beta-Binomial likelihood and a child random intercept.
-
-_Causal labelling (DAG guardrails)._ Under the revised study DAG (`dag/dag-language-reading.dagitty`, revised 2026-07-10), **only the randomised on-intervention term is causal.** The **period-1 average marginal effect** — the randomised, all-untreated-baseline transition — is an available-case modified ITT estimate; `beta_trt` itself is only the on-intervention log-odds contrast, not that marginal estimate. Every other coefficient (own baseline, age, cognitive ability, the upstream skills TR, TE, R, E, L, N and B, and the age $\times$ ability precision interaction) is an **adjusted association**: the child random intercept is a partially pooled term for stable differences between children and does **not** control latent general ability (GA), so these internal slopes remain **descriptive associations**. Report these as "associated with", **never** "drives". Intervention sessions / dose are never conditioned on (a DAG collider). SES is excluded: it is not a DAG node and was found statistically redundant.
-
-**DAG factor set:** on-intervention (causal) · own baseline · age · cognitive ability (block design) · taught receptive vocabulary (TR) · taught expressive vocabulary (TE) · receptive vocabulary (R) · expressive vocabulary (E) · letter sounds (L) · nonword reading (N) · blending (B) · child random intercept. **Confounders (adjust_for):** none — word reading has no hearing/speech/phonological-memory parent in the revised DAG. **Precision interaction:** age $\times$ ability. The causal headline is interaction-free in `trt` (#391 finding 3): the treatment $\times$ ability and treatment $\times$ own-baseline moderation questions live only in the explicitly associational variant [LRPGF01m](../lrp-rli-gf-201/index.qmd).
-
 ## Model
 
-$$
-\operatorname{logit}\mu_{i,p} = \alpha + \alpha_{\text{period}[p]}
-  + \beta_{\text{trt}}\,\text{OnIntervention}_{i,p}
-  + \gamma_{\text{own}}\operatorname{logit}_*(W_{\text{pre}})
-  + \gamma_A A_{\text{std}}
-  + \gamma_{\text{ability}}\,z(\text{blocks})
-  + \sum_{s\in\{TR,TE,R,E,L,N,B\}}\gamma_s\operatorname{logit}_*(s_{\text{pre}})
-  + \gamma_{\text{int}}\,(\text{age}\times\text{ability})
-  + u_{\text{child}[i]},
-$$
+A Beta-Binomial regression models the end-of-period score for word reading given the starting score. The model includes period and child intercepts, age, Block Design and their interaction. Other starting scores cover taught receptive vocabulary, taught expressive vocabulary, receptive vocabulary, expressive vocabulary, letter-sound knowledge, nonword reading and phoneme blending.
 
-with $W_{\text{post}} \sim \operatorname{BetaBinomial}(N, \mu\kappa, (1-\mu)\kappa)$, $N = 79$, and $u_{\text{child}} \sim \operatorname{Normal}(0, \sigma_{\text{child}})$. `OnIntervention` is the immediate arm from period 1 and the waitlist from period 2 (post-crossover). Priors follow the shared template in `priors.py`.
+The period 1 estimate compares assigned arms in the fitted sample. Later periods inform shared terms, so compare the refit using period 1 alone. Causal interpretation requires selection to preserve the randomised comparison. Other slopes describe adjusted associations.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

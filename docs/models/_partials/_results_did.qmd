@@ -1,14 +1,6 @@
 ## Results
 
-The waitlist-crossover model is a longitudinal sensitivity analysis alongside the corresponding available-case modified ITT estimate, not an independent randomised experiment. The binary-treatment models estimate separate immediate-minus-waitlist gaps at t1, t2 and t3 without forcing the randomised t2 gap to equal the post-crossover change in that gap.
-
-_Four contrasts, two randomised exposures._ `arm_gap_t1` is a pre-treatment balance quantity, not an effect. `tau_t2`, the **t2 immediate-minus-waitlist contrast**, is the randomised effect of assignment to *immediate treatment versus no treatment yet*; positive values favour the intervention. `arm_gap_t3` is also identified by the original randomisation — assignment does not stop being random once the waiting list crosses over — but it is a **different exposure contrast**: assignment to the *early-start* treatment history (about 40 weeks) versus the *delayed-start* one (about 20 weeks). It is not a treated-versus-untreated effect, because both arms are treated by t3. `delta_crossover = tau_t2 - arm_gap_t3` is the change between those two randomised regime contrasts.
-
-_What the t3 quantities cannot tell you._ The limitation at t3 is **mechanism, not confounding**. Latent ability does not confound a randomised assignment, so these are not the ordinary "adjusted association" caveat. What is unavailable is the *reason* the gap changes: treatment duration, carryover from the immediate arm's earlier block, ordinary maturation, ceiling effects and the fact that the two arms were taught different blocks at different times are inseparable in a single number. A narrowing gap is therefore consistent with the waiting-list children benefiting, and equally consistent with the earlier advantage decaying or with a ceiling — so `delta_crossover` is never evidence of an identified catch-up process. Agreement between `tau_t2` and the corresponding available-case modified ITT estimate is a parameterisation check on shared data, not independent replication.
-
-_Why there is no period-start outcome:_ the binary-treatment models jointly use the t1, t2 and t3 levels and do not condition on each period's start outcome. The t2 score is already treatment-affected for the immediate arm when it becomes the P2 baseline, so including a common period-start `gamma_own` term would condition one arm on an intervention-induced intermediate. The child random intercept partially pools stable between-child differences; it does not perform exact fixed-effect differencing or make every child their own control. The dose variants use the pre-randomisation t1 outcome as one common precision covariate for both transition rows, never the treatment-affected t2 outcome.
-
-_How to read the contrast table:_ each row is one estimated quantity. The posterior `median` is the house point estimate; `lo`/`hi` bracket the 89% credible interval; and `prob_*_pos` is the posterior probability that the stated contrast is positive. Item-scale columns standardise each wave-specific contrast over the documented fitted rows. For a heavily floored outcome (`P`, `N`), the translated quantity is an off-floor risk difference: a difference in the probability of **being** off floor at that wave. It is off-floor prevalence, not the probability of coming off the floor.
+Positive arm gaps favour immediate intervention. `tau_t2` is the gap at t2, before subtracting any baseline imbalance. `delta_crossover` is the t2 gap minus the t3 gap. Session models report adjusted associations among treated observations.
 
 ```{python}
 # | echo: false
@@ -364,7 +356,7 @@ if _has("child_fit_panels.png"):
 
 ## Arm-by-time posterior-predictive checks
 
-The pooled posterior-predictive plot can hide a poorly fitted arm-by-time cell. The table and figure below therefore compare each observed cell mean and zero rate with the corresponding posterior-predictive distribution. An upper-tail probability near 0 or 1, or a `True` tail flag, identifies a cell that needs investigation before interpreting contrasts; these are predictive diagnostics, not frequentist hypothesis tests.
+Compare observed means and zero rates with predictions for each arm and wave. Extreme tail probabilities can reveal local misfit.
 
 ```{python}
 # | echo: false
@@ -384,7 +376,7 @@ if _has("did_cell_ppc_zero_rate.png"):
 
 ### Within-child posterior-predictive checks
 
-The cell checks above compare *marginal* cell means and zero rates. A model whose within-child dependence is wrong can still reproduce those. This model assumes a single stable child random intercept plus conditionally independent rows, which is a restrictive repeated-measures covariance: it makes every pair of a child's waves equicorrelated and fixes how far a child can move between consecutive waves. The table below therefore compares the observed **within-child change** (its arm-specific mean and its spread) and the observed **across-child correlation** of paired waves with the same statistics recomputed on each posterior-predictive replicate. Replicates that systematically understate the spread of within-child changes, or overstate the wave-to-wave correlation, are the signature of an over-restrictive covariance — the failure the marginal checks cannot see.
+These checks assess whether the model also reproduces dependence between repeated scores from the same child.
 
 ```{python}
 # | echo: false

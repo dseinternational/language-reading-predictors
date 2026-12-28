@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,17 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
-
-LRPGF12 is [`lrp-rli-gf-009`](../lrp-rli-gf-009) — the **gain-factors** model for taught receptive vocabulary (`b1retau`), ANCOVA on the period post-count given its pre-count, Beta-Binomial logit with a child random intercept — extended with the standardised transfer-vocabulary skills as **adjusted associations** (#421 Tier 1). `gf-009` deliberately carries no `skill_symbols`, because under the revised DAG the standardised measures RV/EV sit *downstream* of taught vocabulary (`TR → RV`); but the letter-sound → word-reading review found broad **receptive** vocabulary the single clearest predictor of taught-word learning anywhere in the suite. (The review's headline figure came from a probe that also carried `L` alongside `R`/`E`; this registered model fits `R`/`E` only, so that number is motivation, not a prediction for this fit.) This model surfaces that association explicitly by adding `skill_symbols = ("R", "E")` — receptive (RV) and expressive (EV) vocabulary — alongside the randomised term, own baseline, age, cognitive ability (block design), and the revised-DAG confounders hearing (HS = `hs`) and phonological memory (RW = `erbto`), each with a missing-indicator; the age$\times$ability precision interaction is the only interaction. The causal headline is interaction-free in `trt` (#391 finding 3): the treatment$\times$ability and treatment$\times$own-baseline moderation questions for TR are carried by the explicitly associational variant [LRPGF09m](../lrp-rli-gf-209/index.qmd), anchored to the per-outcome primary — this alternate adjustment set declares none.
-
-_Causal labelling (DAG guardrails)._
-
-**The treatment headline is the period-1 average marginal effect**, an available-case modified ITT estimate under the model's stated assumptions. `beta_trt` is its log-odds coefficient, not the score-scale estimate. All other coefficients describe adjusted associations. A child random intercept models stable residual differences but does not control unmeasured general ability. The model excludes session dose because it is a collider in the DAG; it also excludes SES under the recorded adjustment-set decision.
-
 ## Model
 
-Beta-Binomial$(N, \mu\kappa, (1-\mu)\kappa)$ on the period post-count, $N = 24$, with $\operatorname{logit}\mu = \alpha + \alpha_{\text{period}} + \beta_{\text{trt}}\text{OnIntervention} + \gamma_{\text{own}}\operatorname{logit}_*(\text{pre}) + \gamma_A A_{\text{std}} + \gamma_{\text{ability}}z(\text{blocks}) + \sum_{s}\gamma_s\,\operatorname{logit}_*(s_{\text{pre}}) + \sum_{c}\gamma_c\,z(c) + \gamma_{\text{int}}\,(\text{age}\times\text{ability}) + u_{\text{child}}$, where the $\operatorname{logit}_*(s_{\text{pre}})$ are the period-start (pre-wave) logits of the skill associates receptive (RV = `R`) and expressive (EV = `E`) vocabulary, and the $z(c)$ are the standardised revised-DAG confounders hearing (HS = `hs`) and phonological memory (RW = `erbto`), each with a missing-indicator. Priors: shared template in `priors.py`.
+A Beta-Binomial regression models the end-of-period score for taught receptive vocabulary given the starting score. The model includes period and child intercepts, age, Block Design and their interaction. Other starting scores cover receptive vocabulary and expressive vocabulary. It also adjusts for hearing and phonological memory.
+
+The period 1 estimate compares assigned arms in the fitted sample. Later periods inform shared terms, so compare the refit using period 1 alone. Causal interpretation requires selection to preserve the randomised comparison. Other slopes describe adjusted associations.
 
 ![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 

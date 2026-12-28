@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,11 +23,11 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-LCSM-181 is the pre-specified **LOO comparator** for LCSM-081: identical in every respect — outcomes `TE` / `TR` / `W`, arm × window change intercepts, the `hs` / `erbto` / `deapp_c` adjuster block, the `TR → TE` confounder coupling, the same observed cells — except that the two reverse couplings ($g_{W \to TE}$, $g_{W \to TR}$) are removed, so prior word reading no longer enters the taught-vocabulary change equations.
+This comparator retains the link from prior taught receptive vocabulary to change in taught expressive vocabulary. It omits the paths from word reading in `lrp-rli-lcsm-081`. Beta-Binomial measurements track latent skills over four waves. Change intercepts vary by arm and interval. The intervals differ in length and the associations cannot establish causation.
 
-PSIS-LOO of LCSM-081 against this model is the design note's "does the reverse edge earn its place predictively" readout (`notes/202607141030-time-lagged-model-designs.md`): the reverse-coupling hypothesis needs LCSM-081 to be **not LOO-worse** than this baseline, alongside the couplings' own direction and credible intervals. This model makes no substantive claim of its own — its coupling table (the `TR → TE` adjuster term and self-feedbacks) is reported for completeness only.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

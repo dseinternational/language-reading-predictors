@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-DOSE-077: Period-resolved dose-response, intervention dose -> word reading (WR)"
+title: "LRP-RLI-DOSE-077: Period-resolved dose-response, intervention dose → word reading (WR)"
 
 format:
   html:
@@ -13,8 +13,8 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Substantially edited by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,64 +23,13 @@ Substantially edited by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-This model estimates how attendance relates to word-reading outcomes across the three assessment transitions. It follows the exploratory period-resolved boosting analysis recorded in issue #104. Its coefficients remain adjusted associations.
+The model relates word reading at the end of each period to attendance during treatment. It separates differences in average attendance between children from deviations around each child’s mean, adjusting for the starting score, arm and age with a child intercept. Period slopes are partially pooled.
 
-**Estimand.** Among children who were **receiving** the intervention, how does word-reading *conditional change* relate to how many sessions they attended? The outcome is the Beta-Binomial post-count of $W$ conditional on its own baseline logit ($N = 79$) — conditional change, **not** a raw change score (Lord's paradox / regression to the mean). All three phase transitions (t1$\to$t2, t2$\to$t3, t3$\to$t4) are stacked, and the model asks in addition whether that attendance–gain slope **varies by period**.
+Attendance was observational. Conditioning on it also limits the treatment indicator to an adjusted association.
 
-$$
-\begin{aligned}
-\eta = {} & \alpha + \alpha_{\text{phase}[p]}
-     + \theta_{\text{treated}}\,\mathbb{1}[\text{on intervention}]
-     + \beta_{\text{arm,late}}\,G\,\mathbb{1}[p \ge 2] \\
-    & + \gamma_{\text{own}}\,\text{logit}(W_{\text{pre}})
-     + \gamma_A\,z(\text{age})
-     + u_{\text{child}} \\
-    & + \beta_{\text{between}}\,\bar{d}_{\text{child}}
-     + \beta_{\text{dose}[p]}\,(d - \bar{d}_{\text{child}})
-\end{aligned}
-$$
-
-with $\beta_{\text{dose}[p]} = \mu_{\text{dose}} + \sigma_{\text{dose}}\,z_p$ (partial-pooled period slopes) and $\alpha_{\text{phase}[1]} = 0$ (period 1 is the reference, so the intercept design has full rank). Here $d$ is sessions attended, **centred and standardised over the on-intervention rows only**, and set to zero on rows with no intervention.
-
-## Separating "was taught" from "attended more"
-
-In period 1 every immediate-arm child attended and every waiting-control child attended none. A single dose slope across both groups would mix assignment differences with attendance differences. This model separates conditional presence from attendance among treated children.
-
-- $\theta_{\text{treated}}$ is the conditional presence association at zero on both fitted dose regressors. The model conditions on treatment-induced attendance, including later attendance in each child's mean. Random assignment does not identify this coefficient as a causal effect, even in period 1. Use the separate available-case modified ITT analysis for the assigned-arm contrast.
-- $\beta_{\text{dose}[p]}$, $\beta_{\text{between}}$ — the **intensive margin**:
-  attending more, among children already being taught. Observational.
-- $\beta_{\text{arm,late}}$ — assigned arm from period 2 onward only, where both
-  arms are on the intervention and arm reads as intervention **order**. In period
-  1 it would be exactly collinear with $\theta_{\text{treated}}$.
-
-The between/within split matters for the same reason. A single dose coefficient sitting over a child random intercept returns a precision-weighted *blend* of "children who attended more" and "periods when this child attended more"; the random intercept does not make it a within-child quantity. $\beta_{\text{between}}$ takes each child's average over fitted positive-attendance rows and $\beta_{\text{dose}[p]}$ their deviation from it, so neither is folded into the other.
-
-## Adjustment set (revised DAG)
-
-The focal edge is $\text{sessions} \to \text{outcome}$. Sessions is the revised DAG's `IS` node, and the per-period `attend` is the model's *exposure* — regressing the outcome on it is the estimand, not an ITT-rule "conditioning on `IS`" violation.
-
-**The DAG does not give a clean back-door set here.** `IS` has three parents in `dag/dag-language-reading.dagitty`: $A \to IS$, $GA \to IS$ and $IG \to IS$, and all three also point into the outcomes. Age and assigned group are measured and adjusted. **Latent general ability $GA$ is not**, and no measured baseline closes it — Frank's 2012 caveat, that the children least able to learn tended to show the poorest attendance, is exactly this path. Conditioning on baseline skills is a *sensitivity* (see LRP77a), never a proof that the path is blocked.
-
-- **$G$ — arm.** **Coding: $G = 2 - \text{group}$, so $G = 1$ is the
-  immediate-intervention arm and $G = 0$ the waitlist control; positive =
-  a higher modelled score in the immediate arm, conditional on the other terms** (the `#117` sign convention). Enters from period 2 only,
-  for the collinearity reason above.
-- **$W_{\text{pre}}$ — not a confounder of attendance.** The own-baseline
-  adjustment defines the conditional outcome comparison. It does not remove
-  measurement error, regression to the mean or unmeasured confounding.
-- **age — a genuine parent of both.** Adjusted linearly.
-
-**Cumulative dose** (`attend_cumul`, the running sum of prior-period sessions) is **not** conditioned on: it is a deterministic aggregate of the `IS` collider, so adjusting it reopens the latent-general-ability back door and can bias the dose slope and the arm terms (issue #269). It is available only as a flagged **collider-sensitivity** option, never in the headline, and **is not fitted here**.
-
-**Sample.** The model uses observed-outcome rows from the prepared transition data, subject to its baseline and covariate requirements. Read the fitted-row audit for exclusions. The waiting controls' period-1 zero-session rows identify $\theta_{\text{treated}}$; they contribute nothing to the dose terms, and the items-scale contrast is averaged over the on-intervention rows only.
-
-### Causal warrant and expectations
-
-Every dose slope here is an **adjusted association**, not "dose drives gains" — the corresponding randomised-arm result is the available-case modified ITT estimate in `lrp-rli-itt-010`, with its stated missing-data qualification. Do not condition on anything downstream of attendance.
-
-![Model diagram](model_graph.svg){#fig-model .lightbox fig-align="left"}
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

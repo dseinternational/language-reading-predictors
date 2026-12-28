@@ -1,6 +1,12 @@
-#### Waterfall plots at the 25th, 50th and 75th percentiles of the outcome
+#### Representative observation
 
-One waterfall for each of the three observations whose observed outcome lies nearest the 25th, 50th and 75th percentiles of the fitted target (ties go to the observation the model fits best), showing how the leading predictors move the prediction from the base value for a low, a typical and a high scorer. Each waterfall names its ten largest contributions and pools the rest. The table records which child-wave each plot explains, with the observed and predicted values.
+The waterfall shows how individual predictors move the prediction from its starting value. The observation combines a small residual with predictor values close to their medians.
+
+![SHAP waterfall plot](shap_waterfall.png){#fig-shap-waterfall .lightbox fig-align="left"}
+
+#### Observations near the 25th, 50th and 75th percentiles
+
+The table gives the observed and predicted scores for the three examples.
 
 ```{python}
 _waterfalls = Path("shap_waterfall_observations.csv")

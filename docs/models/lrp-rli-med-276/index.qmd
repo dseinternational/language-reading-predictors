@@ -1,5 +1,5 @@
 ---
-title: "LRP-RLI-MED-276: Reverse WR→LS mediation, t3 outcome (ceiling sensitivity to LRP176)"
+title: "LRP-RLI-MED-276: Word reading and later letter sounds, t3 sensitivity"
 
 format:
   html:
@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,17 +25,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-The reverse-direction [LRP176](../lrp-rli-med-176) ($WR_{t2} \rightarrow LS_{t4}$) reads its indirect effect on the 0–32 letter-sound scale, which is ~12% ceilinged at t4 and could attenuate the NIE. LRP276 is the **ceiling-sensitivity companion**: the identical design with the outcome taken at **t3** (only ~6% of children at the $LS$ ceiling), so the reverse $WR \rightarrow LS$ indirect is read with more room in the outcome to move. Agreement describes stability across outcome horizons; a difference can reflect follow-up time, ceiling support or other model differences. Neither result isolates a ceiling effect.
+The model decomposes the immediate-minus-wait-list contrast in letter-sound knowledge at t3 for children with the required observations. The natural direct and indirect components use word reading at t2 as the mediator. Both arms received intervention before the outcome assessment.
 
-## Design
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-Mediator $W_{t2}$ (Beta-Binomial on $W_{t1}$); outcome $L_{t3}$ (conditioned on $L_{t1}$, loaded via the lagged-outcome preparation). Adjustment $\{G, A, W_\text{pre}, W_{t1}, HS, SP\}$ — identical to [LRP176](../lrp-rli-med-176); only the outcome wave changes (t4 → t3).
-
-## Assumptions — read this first {#sec-assumptions}
-
-Assignment still randomises treatment schedules after crossover. It does not randomise word reading as a mediator, and latent ability and treatment-induced dose confounding remain. This decomposition assumes a reverse direction; it cannot establish that reading changes letter-sound knowledge. Compare its uncertainty with the t4-outcome companion. Changing the outcome wave changes both ceiling support and follow-up time, so the comparison does not isolate either influence.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

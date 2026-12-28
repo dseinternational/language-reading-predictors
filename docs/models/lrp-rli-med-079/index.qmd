@@ -13,8 +13,10 @@ format:
       - repo
 ---
 
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
+::: {.callout-note collapse="true" title="Report authorship"}
+{{< include _partials/authorship.qmd >}}
+
+Substantially edited by a LLM-based AI tool (Codex/GPT-5). Integration wording updated by a LLM-based AI tool (Codex/GPT-6).
 :::
 
 {{< include _partials/_header.qmd >}}
@@ -23,27 +25,13 @@ Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
 {{< include _partials/_key_findings.qmd >}}
 {{< include _partials/_reading_guide.qmd >}}
 
-## Overview
+## Model
 
-A calibration model for the causal-vs-associational question about the letter-sound route ([LRP59](../lrp-rli-med-059)). The DAG **severs grammar from word reading**: receptive grammar (TROG, $T$) has *no directed path* to word reading $W$ — on the simple-view logic, grammar loads on reading *comprehension*, not word-level recognition. So any indirect effect this g-formula reports through $T$ **cannot be a causal route** — it can only be residual latent-general-ability ($GA$) confounding that survived the adjustment set. $T$ is a **negative control**: it estimates how large a spurious mediated association the *same* machinery and adjustment set manufacture for a mediator the DAG says is causally inert for reading.
+The model decomposes the immediate-minus-wait-list contrast in word reading at t2 for children with the required observations. The natural direct and indirect components use receptive grammar at t2 as the mediator. Grammar serves as a negative control for residual confounding.
 
-## What to read
+All equations share the pre-exposure adjustment set. Unmeasured ability and treatment-related differences in attendance can confound mediator–outcome associations. The decomposition cannot establish a causal pathway.
 
-- The residual **mediator → outcome slope** $b_M$ (grammar → reading, after
-  $\{A, E, R, W_\text{pre}\}$) is the readout. Grammar is strongly *correlated* with DS word
-  reading (Byrne, MacDonald & Buckley 2002: age-partialled TROG–reading $r \approx 0.54$–$0.63$,
-  *stronger* than vocabulary), so a large residual $b_M$ would show the adjustment does **not**
-  close the $GA$ back-door — calibrating how much of LRP59's letter-sound $b_M$ could likewise
-  be confounding. A residual $b_M$ near zero shows adjustment substantially closes it, so
-  LRP59's clearly-positive $b_M$ reflects more than the generic ability bleed-through that
-  inflates *every* skill–reading correlation.
-- The full **NIE through $T$** is reported too, but the available-case modified ITT estimate for grammar is $\approx 0$,
-  so a small NIE is partly "the intervention barely moves $T$", not only "$T$ does not predict
-  reading". The $b_M$ comparison is the cleaner negative-control quantity.
-
-## Design
-
-Mirrors LRP59, swapping the mediator $L \to T$: phase 0 only, mediator $T_{t2}$ (Beta-Binomial on $T_{t1}$), outcome $W_{t2}$, adjustment $\{G, A, E, R, W_\text{pre}, T_{t1}\}$. All ID-2 caveats apply; nothing here is a causal route.
+![Model diagram](model_graph.png){#fig-model .lightbox fig-align="left"}
 
 {{< include _partials/_priors.qmd >}}
 {{< include _partials/_prior_predictive.qmd >}}

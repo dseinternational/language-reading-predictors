@@ -1,11 +1,6 @@
-
-::: {.callout-note}
-Clarity and precision edits by a LLM-based AI tool (Codex/GPT-6).
-:::
-
 ## Sampling diagnostics
 
-R-hat compares variation within and between sampling chains. Values above 1.01 flag possible problems with mixing. Effective sample size (ESS) estimates how much information remains after accounting for dependence between successive draws. The project requires bulk and tail ESS of at least 400. Bulk ESS describes sampling in the centre of the distribution and tail ESS describes sampling near its ends. These checks can detect problems but cannot prove convergence. Read the Monte Carlo standard errors for the mean and standard deviation alongside the corresponding estimates to judge their sampling precision.
+Check for R-hat above 1.01 or bulk or tail effective sample size (ESS) below 400. Monte Carlo standard errors measure uncertainty from sampling.
 
 ```{python}
 # | echo: false
@@ -295,7 +290,7 @@ _det if _det is not None else None
 
 ::: {.callout-note collapse="true" title="Trace, energy, and posterior plots (appendix)"}
 
-_How to read them:_ the **trace** should look like stationary "hairy caterpillars" with the chains overlapping (no drift or separate bands); the **energy** plot's two densities (marginal vs transition) should overlap closely; the **posterior** and **pair** plots show each parameter's marginal shape and joint dependencies.
+The trace and rank plots show mixing across chains. Energy and ESS plots help identify sampling problems.
 
 ```{python}
 # | echo: false
@@ -393,13 +388,7 @@ _cal_panels = ["ppc_calibration.png"] + sorted(
 for _cal in _cal_panels:
     print(_img(_cal, "Per-observation calibration"))
 if any(_has(_cal) for _cal in _cal_panels):
-    print(
-        "\n_How to read it:_ each point is one observation — its observed score (x) "
-        "against the model's predicted median (y), with whiskers for the 90% "
-        "prediction range. Points on the dashed **y = x** line are perfectly predicted; "
-        "points far off it (marked with a green cross when the observed score falls outside the 90% "
-        "range) are where the model fits that observation least well."
-    )
+    print("\nWhiskers show 90% prediction intervals. Green crosses flag observations outside them.")
 ```
 
 ```{python}
@@ -417,9 +406,9 @@ _ppc_calibration = _csv("posterior_predictive_calibration.csv")
 if _ppc_calibration is not None:
     print("### Quantitative calibration by arm and baseline band\n")
     if _is_floor_binary:
-        print("The table compares observed and replicated off-floor event rates within each randomised arm. Because the outcome is Bernoulli, `mean_proportion` and `ceiling_rate` both mean the off-floor rate, while `floor_rate` is its complement. An `outside_interval` flag means the observed rate lies outside the model's central posterior-predictive interval; the two-sided tail area shows how extreme it is.")
+        print("Compare observed and replicated off-floor event rates by arm. For this binary outcome the mean proportion and ceiling rate both measure the fraction above zero.")
     else:
-        print("The table compares observed and replicated mean proportion of the maximum score, floor rate, ceiling rate and upper quartile within each randomised arm and baseline-score band. An `outside_interval` flag means the observed statistic lies outside the model's central posterior-predictive interval; the two-sided tail area shows how extreme it is. These checks treat the Beta-Binomial as a bounded-score working likelihood, not a literal exchangeable-item response model.")
+        print("Compare observed and replicated means, floor and ceiling rates and upper quartiles within each arm and baseline band. `outside_interval` flags values outside the central prediction interval.")
 ```
 
 ```{python}
@@ -433,7 +422,7 @@ _ppc_calibration
 _ppc_shape = _csv("posterior_predictive_shape_calibration.csv")
 if _ppc_shape is not None:
     print("### Outcome-level distribution-shape calibration\n")
-    print("This companion table compares the fitted sample's median, upper quartile and interquartile range with those statistics calculated separately in every replicated dataset. It is outcome-specific: raw counts from instruments with different maxima are never pooled. `ppc_shape_flag` is `True` when at least one observed shape statistic lies outside its central posterior-predictive interval.")
+    print("`ppc_shape_flag` marks an observed median, upper quartile or interquartile range outside its predictive interval. Each outcome uses its own scale.")
 ```
 
 ```{python}
