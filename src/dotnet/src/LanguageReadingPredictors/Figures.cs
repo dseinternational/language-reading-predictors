@@ -87,8 +87,7 @@ public static class Figures
         }
 
         return Figure.Single(Panel.Create([.. layers])
-            // A line needs a numeric axis, and version 0.26.0 cannot label its ticks t1, t2 and t3.
-            .WithX(Axis.Linear().WithTitle("Time point (1 is t1)")).WithY(Axis.Linear().WithTitle("Scored above zero (%)")));
+            .WithX(Axis.Linear().WithTitle("Time point").WithTicks(time, ["t1", "t2", "t3"])).WithY(Axis.Linear().WithTitle("Scored above zero (%)")));
     }
 
     /// <summary>The observed share above zero in each group at each time point, and the range that the model simulates.</summary>

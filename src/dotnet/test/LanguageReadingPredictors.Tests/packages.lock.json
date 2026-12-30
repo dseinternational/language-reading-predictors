@@ -15,21 +15,21 @@
       },
       "Axiotypic.Collections": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "JqUU2/OG8m1MjXGw8R/dkbWOHdKOGYpGzKXRNbeFOARV2gDRTB1dqzTxhWIOP3nZGQrTGNTHm4PuwPiYhDkXdA==",
+        "resolved": "0.27.0",
+        "contentHash": "2/MAR8yZHOdYgmH+iUYXnlr2tSXj2lOeMAtNOyu4xQI1TegWQcdUCS8zTjV7vVwOQKkyXBMuRVM5x3Q1G0q0RQ==",
         "dependencies": {
           "CommunityToolkit.Diagnostics": "8.4.2"
         }
       },
       "Axiotypic.Content": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "Oi7plM+4KeTJq1x4bBfy0wHZxszZp+o1r+djYN3w00JZ/6MNQHsw5H+aXSqkRanOWf+mb8oMVgVjJYzjoe/7WA=="
+        "resolved": "0.27.0",
+        "contentHash": "04dd8kxFXLQDeaLUVceO8qRHOu7srJ24h8D/9eregkJwP/ZMnX7oyiA9jqmqR6W4QnLPSsN8dpxXxlNrhT8V0g=="
       },
       "Axiotypic.Core": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "0+va4jCvbwKcDLq6FE59Twb4Or2KTGOIkIfMSBvKDmMGd4D72GYSnpEx2+nk2bKWidOjXvvNEi+dc9Lf9koI6A==",
+        "resolved": "0.27.0",
+        "contentHash": "9Q7Eos3ZjKd4YffnV6i3an8rfCUyTauhEuzbSc3kdXMLKxbhJdw8hgi31u8aua8Zx8FmAyclYN9q45JHoXMiIg==",
         "dependencies": {
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
@@ -38,13 +38,13 @@
       },
       "Axiotypic.DataFrames": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "xMM6bJ++zjm4vX+qsXPCcI3op6BG/JBTDiYBHpIKkZz8ZgjTHtHbk7rg2syBXDwVPaG1sgGucdcSliMvdmNc6g==",
+        "resolved": "0.27.0",
+        "contentHash": "TX5X/fAk5ccclTewjIQidGe4aqhR7jU3nYzW2077J5YR9YykiQTeYL91taDkVoK4UZgbvQu5dF0Fc6uw7ly7Dw==",
         "dependencies": {
-          "Axiotypic.Collections": "0.26.0",
-          "Axiotypic.Content": "0.26.0",
-          "Axiotypic.Core": "0.26.0",
-          "Axiotypic.Numerics": "0.26.0",
+          "Axiotypic.Collections": "0.27.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.Core": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -53,11 +53,11 @@
       },
       "Axiotypic.DataFrames.Import": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "6ERBFgi70iU9O2X94gz0ejQUnVarBO88no2KNxyDBt0qA+V7q0dpdnZVODjM9MRY0ltser3jmKOPZH2Vl/7b6w==",
+        "resolved": "0.27.0",
+        "contentHash": "id9+EK+f/ruJVwYVgb33zCni6z4N32yXWT1p4XhfNIrOzZRX7XnDUM7Mp0IIMFxq7J3W8tXaqHnvXbC7eM90Dw==",
         "dependencies": {
-          "Axiotypic.DataFrames": "0.26.0",
-          "Axiotypic.Numerics": "0.26.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -66,26 +66,26 @@
       },
       "Axiotypic.Drawing": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "/hCZ5du5IGTPHGcDE0iIHkeRjW/94KP8JuCRmQxwwB9k6wirI0UbAaZCyBsTsbX7UMTICA3IIQTC/VXQfK9E4Q=="
+        "resolved": "0.27.0",
+        "contentHash": "z7fTD79COvXT4OeDNJWanuDEmcrNT8n4hG5+qQPqNPMo6bU65WCui8SUihsy4183xInqLtlefSD3CsRO5mxuyQ=="
       },
       "Axiotypic.Drawing.Text": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "aNyqQ927aD0ON5XMEZo6IXgjtGWf4bWquQFfC/D/0QrxH9aOtxv0gKixu9stOJNA3dq2H38ZDBLXzmXu8qHFaQ==",
+        "resolved": "0.27.0",
+        "contentHash": "t+yx5gCeNTiJEFS6k8htXHCi5VB5zaPfKrJkqYb5jeEQ4kFikZyNYIlA5J5FyMZKzJ+yeVJ12P0LR59E0C4L3g==",
         "dependencies": {
-          "Axiotypic.Drawing": "0.26.0",
-          "Axiotypic.Typography": "0.26.0",
+          "Axiotypic.Drawing": "0.27.0",
+          "Axiotypic.Typography": "0.27.0",
           "Meziantou.Framework.Unicode": "2.0.21"
         }
       },
       "Axiotypic.Numerics": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "9XEDBNiBhoGeDDRVxKJH8i6O3zrC26SLItxb6OJ9y/AiQG2p4JDgDBGmpl7QzXinXXo4unCnj++cfeVXq76rkA==",
+        "resolved": "0.27.0",
+        "contentHash": "cW1dubJHBMXrfAgCt0q9VB+wXWdZFkcQekLtpMipC7ltNzgRVcNv8bXcJAGDzAmzkhhsaneKzvEk856Krqmpwg==",
         "dependencies": {
-          "Axiotypic.Collections": "0.26.0",
-          "Axiotypic.Core": "0.26.0",
+          "Axiotypic.Collections": "0.27.0",
+          "Axiotypic.Core": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -94,18 +94,18 @@
       },
       "Axiotypic.Plot": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "qbGAPUj5A7AkCItztRMDJFL367U2ASl/guc4qm0Hd3WbZ3ggsA/jLnhmOsPzNUnjUBAC12w9TeyG+31vsbml4A==",
+        "resolved": "0.27.0",
+        "contentHash": "KCM28MkU+aOV99N7LEbnQ4hQnk3FEcOXbnAmZ8Pu6bXvKqjpHfG8yOoVXMIX4hOV28vM439cX0algIlwHKTT9w==",
         "dependencies": {
-          "Axiotypic.Content": "0.26.0",
-          "Axiotypic.DataFrames": "0.26.0",
-          "Axiotypic.Drawing": "0.26.0",
-          "Axiotypic.Drawing.Text": "0.26.0",
-          "Axiotypic.Numerics": "0.26.0",
-          "Axiotypic.Statistics": "0.26.0",
-          "Axiotypic.Typography": "0.26.0",
-          "Axiotypic.Typography.Fonts.DejaVuSans": "0.26.0",
-          "Axiotypic.Typography.Fonts.NotoSansMath": "0.26.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Drawing": "0.27.0",
+          "Axiotypic.Drawing.Text": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "Axiotypic.Statistics": "0.27.0",
+          "Axiotypic.Typography": "0.27.0",
+          "Axiotypic.Typography.Fonts.DejaVuSans": "0.27.0",
+          "Axiotypic.Typography.Fonts.NotoSansMath": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "Meziantou.Framework.Unicode": "2.0.21",
@@ -115,13 +115,13 @@
       },
       "Axiotypic.Statistics": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "uLTxznauSABNaWlaqgUu7itCLeXCT1iG5FPTVjUSoVTZERayNNQD0ksczq+L0HQ6emPo6WVh44DuNfAR2IEmfQ==",
+        "resolved": "0.27.0",
+        "contentHash": "dYdDPjVHw/4yeNgCiibzjgtvk2GsvxsJwaXxpwolo2GEXIgePGifpqsSLCz1yc9Unve8i2ROpyWvDg5+i1THOw==",
         "dependencies": {
-          "Axiotypic.Collections": "0.26.0",
-          "Axiotypic.Content": "0.26.0",
-          "Axiotypic.DataFrames": "0.26.0",
-          "Axiotypic.Numerics": "0.26.0",
+          "Axiotypic.Collections": "0.27.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -130,15 +130,15 @@
       },
       "Axiotypic.Statistics.Bayesian": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "SGKmQ/sNAalj0HWjPHuXTv1Cd+OKsc+M/ycYe9MUU5OMIVCNwU6f396hCsA3okmcmiDL1bOWVM8xbOIPe/S1rA==",
+        "resolved": "0.27.0",
+        "contentHash": "s04cYAMwkP4PtxZW3WIhgK3Qrr+cDZQQS1OyIyPS63VCl6jymZNXuDDCG+COVCc0zQuUWK67oMKs++kib6/BDg==",
         "dependencies": {
-          "Axiotypic.Content": "0.26.0",
-          "Axiotypic.DataFrames": "0.26.0",
-          "Axiotypic.Numerics": "0.26.0",
-          "Axiotypic.Statistics": "0.26.0",
-          "Axiotypic.Statistics.GaussianProcesses": "0.26.0",
-          "Axiotypic.Statistics.Modeling": "0.26.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "Axiotypic.Statistics": "0.27.0",
+          "Axiotypic.Statistics.GaussianProcesses": "0.27.0",
+          "Axiotypic.Statistics.Modeling": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -147,10 +147,10 @@
       },
       "Axiotypic.Statistics.GaussianProcesses": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "XooIkDUmKgRtXkgVPKgEZCsckL2KDR/QirRWM89KgUNJWoFpOQsHVBzkqXjwDTOmihPYNPoT4rV8kK0sOCmB7Q==",
+        "resolved": "0.27.0",
+        "contentHash": "N95f0xung1vvkkSgkFpuLnRCrpALzcG1mB/9MFiUTlu2Z74rPJu4yPZ+EMfwwDJnCiZ1du+jPHkGWYVQCb/mWA==",
         "dependencies": {
-          "Axiotypic.Numerics": "0.26.0",
+          "Axiotypic.Numerics": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -159,13 +159,13 @@
       },
       "Axiotypic.Statistics.Modeling": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "H68pQrrt6teqCJYXoBkUyK6bmAdgxCyLhNiYwGagRX2yNj5sBDfp0oilNAPjlcTmNlmcDYVszQEsfXxyen9inw==",
+        "resolved": "0.27.0",
+        "contentHash": "FDiV9JaVBIew4mmDD9al9/beQl+JTs0l+5Dl3pYM6bIAdEskW41yl41D53cGey9vFJTYAQIz3179xaZg5kHfYA==",
         "dependencies": {
-          "Axiotypic.Content": "0.26.0",
-          "Axiotypic.DataFrames": "0.26.0",
-          "Axiotypic.Numerics": "0.26.0",
-          "Axiotypic.Statistics": "0.26.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "Axiotypic.Statistics": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -174,27 +174,27 @@
       },
       "Axiotypic.Typography": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "Hii6ydmoB3RX/OnN0xii32sw5T5e2XB+uIegM9TCoZMgh61DNs8Uz+CX393Q8zbDdrHYNDExS4XR0pqYo8HaEQ==",
+        "resolved": "0.27.0",
+        "contentHash": "L60vIveTXKclKRz8iYSAhh8nMQYGLwoAgUzkthlIKnIO7SkvzzjUnhDjZ52/9j9g6ayd9Ad5VjfNgsdMsB8leg==",
         "dependencies": {
           "Meziantou.Framework.Unicode": "2.0.21"
         }
       },
       "Axiotypic.Typography.Fonts.DejaVuSans": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "3L3CDoxiNRs1GuSEW9Kr8VcZnjkxpTn/IEZvD26D06azxF2moHwlkCMx7Ph46n/nlufUZO89weVMD/S100S8tg==",
+        "resolved": "0.27.0",
+        "contentHash": "TanmDHF6fGelyni3HPMfTBGsefEwT3s+Pkzdz+1Fh1b9W2Jyj31SeMFjb6qVoZKpN37WOsHCamCL5ElUI8BgdQ==",
         "dependencies": {
-          "Axiotypic.Typography": "0.26.0",
+          "Axiotypic.Typography": "0.27.0",
           "Meziantou.Framework.Unicode": "2.0.21"
         }
       },
       "Axiotypic.Typography.Fonts.NotoSansMath": {
         "type": "Transitive",
-        "resolved": "0.26.0",
-        "contentHash": "sv2SDM6EVePQYiFnz7/xmq8EW89DCoy8i4POskItWBToPF+o2J3g8PYH084iy3USi6qTDxLh27oBmNxAsXgBvw==",
+        "resolved": "0.27.0",
+        "contentHash": "ZZwSCHdUk8l4+rry8BhfOgqenK4KvY59oZkK2GXq5BF81R4B4vZ60+ijH8QTZcWu9O7iSdBvrLLzrhIjMfA/NA==",
         "dependencies": {
-          "Axiotypic.Typography": "0.26.0",
+          "Axiotypic.Typography": "0.27.0",
           "Meziantou.Framework.Unicode": "2.0.21"
         }
       },
@@ -334,17 +334,17 @@
       "languagereadingpredictors": {
         "type": "Project",
         "dependencies": {
-          "Axiotypic.DataFrames.Csv": "[0.26.0, )",
-          "Axiotypic.Statistics.Bayesian.Plot": "[0.26.0, )"
+          "Axiotypic.DataFrames.Csv": "[0.27.0, )",
+          "Axiotypic.Statistics.Bayesian.Plot": "[0.27.0, )"
         }
       },
       "Axiotypic.DataFrames.Csv": {
         "type": "CentralTransitive",
-        "requested": "[0.26.0, )",
-        "resolved": "0.26.0",
-        "contentHash": "5KYGuv6AZ5VSyP4TyRoe/YQFc+d7BfdRmkIx7TJ7VqHjhhykkLmck4x59jRQikFmUQZvSggw/77dyMaHQ9dd+g==",
+        "requested": "[0.27.0, )",
+        "resolved": "0.27.0",
+        "contentHash": "9wFpIMaj1QZtn5N66/oGNhkD8Ylg1DxqeSa/7s9Wdlwjo90gf/1luT9xqwqE2q68QSRdLGYiTotm/hn+yav3eQ==",
         "dependencies": {
-          "Axiotypic.DataFrames.Import": "0.26.0",
+          "Axiotypic.DataFrames.Import": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "System.IO.Hashing": "11.0.1",
@@ -353,12 +353,12 @@
       },
       "Axiotypic.Statistics.Bayesian.Plot": {
         "type": "CentralTransitive",
-        "requested": "[0.26.0, )",
-        "resolved": "0.26.0",
-        "contentHash": "ZJqLyLXD4a4qlo3C+G/apMsXls+cFwu6s0PNQxil9bZn/sZTOyJTd4mBqVnfh3+1IoUZyljbA6E+MnS/N+4hVQ==",
+        "requested": "[0.27.0, )",
+        "resolved": "0.27.0",
+        "contentHash": "X5Dqo253xaZPUTQ6M0d39VO202m7+eO/yMMfnVlSK3vXILfzgybrEn3AM+xYvOb2keuVE+lKsTPWWLziKFsvvQ==",
         "dependencies": {
-          "Axiotypic.Plot": "0.26.0",
-          "Axiotypic.Statistics.Bayesian": "0.26.0",
+          "Axiotypic.Plot": "0.27.0",
+          "Axiotypic.Statistics.Bayesian": "0.27.0",
           "CommunityToolkit.Diagnostics": "8.4.2",
           "CommunityToolkit.HighPerformance": "8.4.2",
           "Meziantou.Framework.Unicode": "2.0.21",

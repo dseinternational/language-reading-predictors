@@ -25,7 +25,7 @@ public sealed class RunReport(string title, ContentWriter console)
 
     /// <summary>
     /// Writes <c>report.html</c>, <c>report.md</c> and the figures in <c>images</c>, and removes the figures of an earlier report.
-    /// A failure while it writes leaves the last complete files in place.
+    /// Each document replaces the last one only when it is complete.
     /// </summary>
     public void Save(string folder)
     {
@@ -34,45 +34,23 @@ public sealed class RunReport(string title, ContentWriter console)
             section.Dispose(); // Ends any open paragraph.
         }
 
-        string html = Path.Combine(folder, "report.html"), markdown = Path.Combine(folder, "report.md");
-        string images = Path.Combine(folder, "images"), newImages = images + ".tmp";
-        if (Directory.Exists(newImages))
-        {
-            Directory.Delete(newImages, recursive: true);
-        }
-
-        Write(html,
-            output => new HtmlContentWriter(output) { CloseOutput = true, Page = new HtmlPage(title) { Language = "en-GB" } });
-        Write(markdown,
-            output => new MarkdownContentWriter(output) { CloseOutput = true, Images = new ImageFolder(newImages, "images") });
+        string markdown = Path.Combine(folder, "report.md"), images = Path.Combine(folder, "images");
+        HtmlContentWriter.Save(Path.Combine(folder, "report.html"), new HtmlPage(title) { Language = "en-GB" }, Write);
+        MarkdownContentWriter.Save(markdown, Write, new ImageFolder(images, "images"));
 
         // A report without results must not keep the figures of an earlier one.
         if (Directory.Exists(images))
         {
-            foreach (var old in Directory.GetFiles(images, "*.svg"))
+            var text = File.ReadAllText(markdown);
+            foreach (var image in Directory.GetFiles(images, "*.svg").Where(i => !text.Contains($"(images/{Path.GetFileName(i)})", StringComparison.Ordinal)))
             {
-                File.Delete(old);
+                File.Delete(image);
             }
         }
-
-        if (Directory.Exists(newImages))
-        {
-            Directory.CreateDirectory(images);
-            foreach (var image in Directory.GetFiles(newImages))
-            {
-                File.Move(image, Path.Combine(images, Path.GetFileName(image)), overwrite: true);
-            }
-
-            Directory.Delete(newImages);
-        }
-
-        File.Move(html + ".tmp", html, overwrite: true);
-        File.Move(markdown + ".tmp", markdown, overwrite: true);
     }
 
-    private void Write(string path, Func<StreamWriter, ContentWriter> create)
+    private void Write(ContentWriter document)
     {
-        using var document = create(new StreamWriter(path + ".tmp") { NewLine = "\n" });
         document.WriteHeading(1, title);
         foreach (var section in _sections.Where(s => s.Blocks.Count > 0))
         {
