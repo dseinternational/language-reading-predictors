@@ -20,6 +20,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  # Checks each model's adjustment against the causal graph.
+  "axiotypic-causal[pymc]",
   "pandas-stubs",
   "pytest>=9.2.0",
   "ruff>=0.17.6",
@@ -40,6 +42,9 @@ environments = [
 # Resolve the shared library from a release tag. For local development:
 #   dse-research-utils = { path = "../research/src/python", editable = true }
 dse-research-utils = { git = "https://github.com/dseinternational/research.git", subdirectory = "src/python", tag = "v0.20.0" }
+# axiotypic-causal has no release yet, so install it from the archive of a commit.
+# uv cannot use a Git address, because that repository uses SHA-256 (astral-sh/uv#22533).
+axiotypic-causal = { url = "https://github.com/axiotypic/axiotypic-python/archive/69f4254f97253a91d899624d04472e5fdb19a74179a3b272bf8ff96c93816ae9.tar.gz", subdirectory = "packages/causal" }
 
 [tool.hatch.version]
 path = "src/language_reading_predictors/__init__.py"
