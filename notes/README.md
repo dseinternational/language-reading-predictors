@@ -16,6 +16,8 @@
 > Publication-plan link added by a LLM-based AI tool (Claude Code/Opus 5.6).
 >
 > Housekeeping link added by a LLM-based AI tool (Claude Code/Opus 5.6).
+>
+> .NET trial link added by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Notes and decision records
 
@@ -33,6 +35,8 @@ Choose the record for the question you need to answer:
 - [August findings by question](202608182200-findings-by-question.md) retains cross-model questions and author decisions. Its numerical evidence is historical.
 - [Publication plan, version 3](20261222-publication-plan-v3.md) proposes a paper, a technical report and a plain-language summary, with a model shortlist for the paper. One author has agreed the shortlist's source models. The other decisions are open.
 - [September report plan](202609071300-technical-report-plan-v2.md) was never approved. It still holds the chapter-by-chapter detail for the report. Version 3 corrects some of its claims.
+
+The [30 December .NET trial](20261230-dotnet-did-012.md) reproduces `lrp-rli-did-012` without Python and writes its report from the run. It changes no published result.
 
 The [8 December descriptive review](20261208-descriptive-analyses.md) records the corrected RLI follow-up counts and the Byrne correlations based on shared assessment waves.
 
