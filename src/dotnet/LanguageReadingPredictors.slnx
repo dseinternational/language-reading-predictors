@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/LanguageReadingPredictors/LanguageReadingPredictors.csproj" />
+  <Project Path="test/LanguageReadingPredictors.Tests/LanguageReadingPredictors.Tests.csproj" />
+</Solution>

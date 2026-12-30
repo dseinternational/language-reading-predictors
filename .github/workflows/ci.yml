@@ -76,3 +76,27 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest
+
+  test-dotnet:
+    runs-on: ubuntu-26.04-arm
+    defaults:
+      run:
+        working-directory: src/dotnet
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: src/dotnet/global.json
+          cache: true
+          cache-dependency-path: src/dotnet/**/packages.lock.json
+
+      - name: Restore packages
+        run: dotnet restore LanguageReadingPredictors.slnx --locked-mode
+
+      - name: Build
+        run: dotnet build LanguageReadingPredictors.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution LanguageReadingPredictors.slnx -c Release --no-build

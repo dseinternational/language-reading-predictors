@@ -1,0 +1,371 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "xunit.v3.mtp-v2": {
+        "type": "Direct",
+        "requested": "[4.0.4, )",
+        "resolved": "4.0.4",
+        "contentHash": "4AdMkA8m/oao6BbRj+v/28miJVC4dc4ri+RLgPUyuqDjfzjx0EKPAGf0b40vsBeoILhXZhtVVlVotYpTz8KPwA==",
+        "dependencies": {
+          "xunit.analyzers": "2.4.0",
+          "xunit.v3.assert": "[4.0.4]",
+          "xunit.v3.core.mtp-v2": "[4.0.4]"
+        }
+      },
+      "Axiotypic.Collections": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "2/MAR8yZHOdYgmH+iUYXnlr2tSXj2lOeMAtNOyu4xQI1TegWQcdUCS8zTjV7vVwOQKkyXBMuRVM5x3Q1G0q0RQ==",
+        "dependencies": {
+          "CommunityToolkit.Diagnostics": "8.4.2"
+        }
+      },
+      "Axiotypic.Content": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "04dd8kxFXLQDeaLUVceO8qRHOu7srJ24h8D/9eregkJwP/ZMnX7oyiA9jqmqR6W4QnLPSsN8dpxXxlNrhT8V0g=="
+      },
+      "Axiotypic.Core": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "9Q7Eos3ZjKd4YffnV6i3an8rfCUyTauhEuzbSc3kdXMLKxbhJdw8hgi31u8aua8Zx8FmAyclYN9q45JHoXMiIg==",
+        "dependencies": {
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1"
+        }
+      },
+      "Axiotypic.DataFrames": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "TX5X/fAk5ccclTewjIQidGe4aqhR7jU3nYzW2077J5YR9YykiQTeYL91taDkVoK4UZgbvQu5dF0Fc6uw7ly7Dw==",
+        "dependencies": {
+          "Axiotypic.Collections": "0.27.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.Core": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.DataFrames.Import": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "id9+EK+f/ruJVwYVgb33zCni6z4N32yXWT1p4XhfNIrOzZRX7XnDUM7Mp0IIMFxq7J3W8tXaqHnvXbC7eM90Dw==",
+        "dependencies": {
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Drawing": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "z7fTD79COvXT4OeDNJWanuDEmcrNT8n4hG5+qQPqNPMo6bU65WCui8SUihsy4183xInqLtlefSD3CsRO5mxuyQ=="
+      },
+      "Axiotypic.Drawing.Text": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "t+yx5gCeNTiJEFS6k8htXHCi5VB5zaPfKrJkqYb5jeEQ4kFikZyNYIlA5J5FyMZKzJ+yeVJ12P0LR59E0C4L3g==",
+        "dependencies": {
+          "Axiotypic.Drawing": "0.27.0",
+          "Axiotypic.Typography": "0.27.0",
+          "Meziantou.Framework.Unicode": "2.0.21"
+        }
+      },
+      "Axiotypic.Numerics": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "cW1dubJHBMXrfAgCt0q9VB+wXWdZFkcQekLtpMipC7ltNzgRVcNv8bXcJAGDzAmzkhhsaneKzvEk856Krqmpwg==",
+        "dependencies": {
+          "Axiotypic.Collections": "0.27.0",
+          "Axiotypic.Core": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Plot": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "KCM28MkU+aOV99N7LEbnQ4hQnk3FEcOXbnAmZ8Pu6bXvKqjpHfG8yOoVXMIX4hOV28vM439cX0algIlwHKTT9w==",
+        "dependencies": {
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Drawing": "0.27.0",
+          "Axiotypic.Drawing.Text": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "Axiotypic.Statistics": "0.27.0",
+          "Axiotypic.Typography": "0.27.0",
+          "Axiotypic.Typography.Fonts.DejaVuSans": "0.27.0",
+          "Axiotypic.Typography.Fonts.NotoSansMath": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "Meziantou.Framework.Unicode": "2.0.21",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Statistics": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "dYdDPjVHw/4yeNgCiibzjgtvk2GsvxsJwaXxpwolo2GEXIgePGifpqsSLCz1yc9Unve8i2ROpyWvDg5+i1THOw==",
+        "dependencies": {
+          "Axiotypic.Collections": "0.27.0",
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Statistics.Bayesian": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "s04cYAMwkP4PtxZW3WIhgK3Qrr+cDZQQS1OyIyPS63VCl6jymZNXuDDCG+COVCc0zQuUWK67oMKs++kib6/BDg==",
+        "dependencies": {
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "Axiotypic.Statistics": "0.27.0",
+          "Axiotypic.Statistics.GaussianProcesses": "0.27.0",
+          "Axiotypic.Statistics.Modeling": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Statistics.GaussianProcesses": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "N95f0xung1vvkkSgkFpuLnRCrpALzcG1mB/9MFiUTlu2Z74rPJu4yPZ+EMfwwDJnCiZ1du+jPHkGWYVQCb/mWA==",
+        "dependencies": {
+          "Axiotypic.Numerics": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Statistics.Modeling": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "FDiV9JaVBIew4mmDD9al9/beQl+JTs0l+5Dl3pYM6bIAdEskW41yl41D53cGey9vFJTYAQIz3179xaZg5kHfYA==",
+        "dependencies": {
+          "Axiotypic.Content": "0.27.0",
+          "Axiotypic.DataFrames": "0.27.0",
+          "Axiotypic.Numerics": "0.27.0",
+          "Axiotypic.Statistics": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Typography": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "L60vIveTXKclKRz8iYSAhh8nMQYGLwoAgUzkthlIKnIO7SkvzzjUnhDjZ52/9j9g6ayd9Ad5VjfNgsdMsB8leg==",
+        "dependencies": {
+          "Meziantou.Framework.Unicode": "2.0.21"
+        }
+      },
+      "Axiotypic.Typography.Fonts.DejaVuSans": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "TanmDHF6fGelyni3HPMfTBGsefEwT3s+Pkzdz+1Fh1b9W2Jyj31SeMFjb6qVoZKpN37WOsHCamCL5ElUI8BgdQ==",
+        "dependencies": {
+          "Axiotypic.Typography": "0.27.0",
+          "Meziantou.Framework.Unicode": "2.0.21"
+        }
+      },
+      "Axiotypic.Typography.Fonts.NotoSansMath": {
+        "type": "Transitive",
+        "resolved": "0.27.0",
+        "contentHash": "ZZwSCHdUk8l4+rry8BhfOgqenK4KvY59oZkK2GXq5BF81R4B4vZ60+ijH8QTZcWu9O7iSdBvrLLzrhIjMfA/NA==",
+        "dependencies": {
+          "Axiotypic.Typography": "0.27.0",
+          "Meziantou.Framework.Unicode": "2.0.21"
+        }
+      },
+      "CommunityToolkit.Diagnostics": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "WC0fk3A49gk6kWjhSZ8CDgPkv+wPHGhMFxUrKRlLtzUYXRFOdTDQ4RsEkZnI9ApO7eJh6nqT2MFmwFptpMs7aw=="
+      },
+      "CommunityToolkit.HighPerformance": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "2hmtrrU18x6NL3mbuAqwy0KpnoEEJOuK6sH5RKQfD/jHijn2pqvqBUC7WGy9dgNBL9BDA7eOC0kirsNPMp2f4Q=="
+      },
+      "Meziantou.Framework.Unicode": {
+        "type": "Transitive",
+        "resolved": "2.0.21",
+        "contentHash": "cswy/Dcg6h2+1CpkKHJl4zvkTkW+kCgw1XyE5uCzFZgkqzUy4KZcjVpqxJTHKLxqhRTJrTE+XMOosvT1aio+Pg=="
+      },
+      "Microsoft.ApplicationInsights": {
+        "type": "Transitive",
+        "resolved": "2.23.0",
+        "contentHash": "nWArUZTdU7iqZLycLKWe0TDms48KKGE6pONH2terYNa8REXiqixrMOkf1sk5DHGMaUTqONU2YkS4SAXBhLStgw=="
+      },
+      "Microsoft.Bcl.AsyncInterfaces": {
+        "type": "Transitive",
+        "resolved": "6.0.0",
+        "contentHash": "UcSjPsst+DfAdJGVDsu346FX0ci0ah+lw3WRtn18NUwEqRt70HaOQ7lI72vy3+1LxtqI3T5GWwV39rQSrCzAeg=="
+      },
+      "Microsoft.Testing.Extensions.Telemetry": {
+        "type": "Transitive",
+        "resolved": "2.5.3",
+        "contentHash": "5BGGnfS4MRiftGjOhq7WAJqwf6NIpR8WbHidSFzxoJLMzLwERLDPsWO56VNeuKdhmwPrSSNrlNIXiRj40AeXTQ==",
+        "dependencies": {
+          "Microsoft.ApplicationInsights": "2.23.0",
+          "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
+        }
+      },
+      "Microsoft.Testing.Extensions.TrxReport.Abstractions": {
+        "type": "Transitive",
+        "resolved": "2.5.3",
+        "contentHash": "Z/7g5CX3v4lk60s+QT52PS8SRiu9zNJ7KkICSAOea6UqIzDeGg6blXZO35LF1HKLwa8nITNKKRwHjEFBDBUD4g==",
+        "dependencies": {
+          "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
+        }
+      },
+      "Microsoft.Testing.Platform": {
+        "type": "Transitive",
+        "resolved": "2.5.3",
+        "contentHash": "JG78yapjF3r3GUj5UWv3m6r4L5hhdusumlhSoO+bkUakMW4kAInn4q3ulnNy1tqNLiwfumFoukdd+NVGbC3A7g=="
+      },
+      "Microsoft.Testing.Platform.MSBuild": {
+        "type": "Transitive",
+        "resolved": "2.5.3",
+        "contentHash": "HmA8NReM+qPtk+CaYVT1WF24r0r0Xs1AXYItMZnjHysmv/5wtWvDamrIE8DCr/gCr4ZjptsmuV0ELoWHwY4l9w==",
+        "dependencies": {
+          "Microsoft.Testing.Platform": "[2.5.3, 3.0.0)"
+        }
+      },
+      "Microsoft.Win32.Registry": {
+        "type": "Transitive",
+        "resolved": "5.0.0",
+        "contentHash": "dDoKi0PnDz31yAyETfRntsLArTlVAVzUzCIvvEDsDsucrl33Dl8pIJG06ePTJTI3tGpeyHS9Cq7Foc/s4EeKcg=="
+      },
+      "System.IO.Hashing": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "ES2UAKbqf2VlwjGDGDj3kosrDEJ9BtEQ45MBmNKZ72wXgGsyyuv+FDORkunOYfWgf14PVbSFzLwaOeBgyXZwTg=="
+      },
+      "System.Numerics.Tensors": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "uPSmX+cg54OfWRVcMgadiGC7UaZ4GE06YraiR0AFKbwafCq95qCJq+apW7BU2cgN3CDp4jJhKNCStTukRSeX9Q=="
+      },
+      "System.Security.AccessControl": {
+        "type": "Transitive",
+        "resolved": "6.0.1",
+        "contentHash": "IQ4NXP/B3Ayzvw0rDQzVTYsCKyy0Jp9KI6aYcK7UnGVlR9+Awz++TIPCQtPYfLJfOpm8ajowMR09V7quD3sEHw=="
+      },
+      "xunit.analyzers": {
+        "type": "Transitive",
+        "resolved": "2.4.0",
+        "contentHash": "fJIX+GT2UvWVSQZao3edfm39+zRfOHbXVJoU/c0OON2C3fuyO2UWXqvwd/GfDeKbsmNAkHyS34VWtQv0wnydJw=="
+      },
+      "xunit.v3.assert": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "DDFUAIz/vzEEcEmsjBJ3+CrGWQu/GTmOzVSr11+onWucsA6JKY/k25yQG9dGCOzF27DV/g+yhWeI1k7YWmYhAg=="
+      },
+      "xunit.v3.common": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "Uj5Tbb1KY7qIeGarnFx8layGNKq5iqPI6optDxtrQyzEfaZCbDPmdsb9OQbh6bfUDyjgfSrAtvWz1I90DAXocQ==",
+        "dependencies": {
+          "Microsoft.Bcl.AsyncInterfaces": "6.0.0"
+        }
+      },
+      "xunit.v3.core.mtp-v2": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "SNAdq3dofjYgCQHQ9RyLaOz8y49Tdzqf2BuA7LHJ8LcPTtZYOh8qdknWv6+d/FbkjYQAvQJhm5noZcn/RxLfZw==",
+        "dependencies": {
+          "Microsoft.Testing.Extensions.Telemetry": "2.5.3",
+          "Microsoft.Testing.Extensions.TrxReport.Abstractions": "2.5.3",
+          "Microsoft.Testing.Platform": "2.5.3",
+          "Microsoft.Testing.Platform.MSBuild": "2.5.3",
+          "xunit.v3.extensibility.core": "[4.0.4]",
+          "xunit.v3.runner.inproc.console": "[4.0.4]"
+        }
+      },
+      "xunit.v3.extensibility.core": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
+        "dependencies": {
+          "xunit.v3.common": "[4.0.4]"
+        }
+      },
+      "xunit.v3.runner.common": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "LgPQuxFYlpxHBGedTSmaenCUB7SiOUSWwxMu3chlQF25iKS3v0NQM3v9WiF+GN+5uYyK1FaTxbFc99LGBGVXMQ==",
+        "dependencies": {
+          "Microsoft.Win32.Registry": "[5.0.0]",
+          "System.Security.AccessControl": "[6.0.1]",
+          "xunit.v3.common": "[4.0.4]"
+        }
+      },
+      "xunit.v3.runner.inproc.console": {
+        "type": "Transitive",
+        "resolved": "4.0.4",
+        "contentHash": "BIP1NpHwCJ9uM3m2Mddk1FBiiw5Pg24Aqjjk31b5Cvk9PXpl+JVCtLXmfAkQDvuxswNagwis1vG4uA1YX0qo6Q==",
+        "dependencies": {
+          "xunit.v3.extensibility.core": "[4.0.4]",
+          "xunit.v3.runner.common": "[4.0.4]"
+        }
+      },
+      "languagereadingpredictors": {
+        "type": "Project",
+        "dependencies": {
+          "Axiotypic.DataFrames.Csv": "[0.27.0, )",
+          "Axiotypic.Statistics.Bayesian.Plot": "[0.27.0, )"
+        }
+      },
+      "Axiotypic.DataFrames.Csv": {
+        "type": "CentralTransitive",
+        "requested": "[0.27.0, )",
+        "resolved": "0.27.0",
+        "contentHash": "9wFpIMaj1QZtn5N66/oGNhkD8Ylg1DxqeSa/7s9Wdlwjo90gf/1luT9xqwqE2q68QSRdLGYiTotm/hn+yav3eQ==",
+        "dependencies": {
+          "Axiotypic.DataFrames.Import": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Axiotypic.Statistics.Bayesian.Plot": {
+        "type": "CentralTransitive",
+        "requested": "[0.27.0, )",
+        "resolved": "0.27.0",
+        "contentHash": "X5Dqo253xaZPUTQ6M0d39VO202m7+eO/yMMfnVlSK3vXILfzgybrEn3AM+xYvOb2keuVE+lKsTPWWLziKFsvvQ==",
+        "dependencies": {
+          "Axiotypic.Plot": "0.27.0",
+          "Axiotypic.Statistics.Bayesian": "0.27.0",
+          "CommunityToolkit.Diagnostics": "8.4.2",
+          "CommunityToolkit.HighPerformance": "8.4.2",
+          "Meziantou.Framework.Unicode": "2.0.21",
+          "System.IO.Hashing": "11.0.1",
+          "System.Numerics.Tensors": "11.0.1"
+        }
+      }
+    }
+  }
+}

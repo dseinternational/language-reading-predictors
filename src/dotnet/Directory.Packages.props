@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <AxiotypicVersion>0.27.0</AxiotypicVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Axiotypic.DataFrames.Csv" Version="$(AxiotypicVersion)" />
+    <PackageVersion Include="Axiotypic.Statistics.Bayesian.Plot" Version="$(AxiotypicVersion)" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>
+</Project>
