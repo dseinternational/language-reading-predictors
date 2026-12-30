@@ -225,6 +225,27 @@ wheels = [
 ]
 
 [[package]]
+name = "axiotypic-causal"
+version = "0.1.0"
+source = { url = "https://github.com/axiotypic/axiotypic-python/archive/69f4254f97253a91d899624d04472e5fdb19a74179a3b272bf8ff96c93816ae9.tar.gz", subdirectory = "packages/causal" }
+dependencies = [
+    { name = "networkx" },
+]
+sdist = { hash = "sha256:c3e4af539bb2b1709c8553cb11632e083de8a013ce677ebeddfd398415f9e1c0" }
+
+[package.optional-dependencies]
+pymc = [
+    { name = "pymc" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "networkx", specifier = ">=3.4" },
+    { name = "pymc", marker = "extra == 'pymc'", specifier = ">=6" },
+]
+provides-extras = ["pymc"]
+
+[[package]]
 name = "azure-core"
 version = "1.41.0"
 source = { registry = "https://pypi.org/simple" }
@@ -562,6 +583,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "axiotypic-causal", extra = ["pymc"] },
     { name = "pandas-stubs" },
     { name = "pytest" },
     { name = "ruff" },
@@ -577,6 +599,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "axiotypic-causal", extras = ["pymc"], url = "https://github.com/axiotypic/axiotypic-python/archive/69f4254f97253a91d899624d04472e5fdb19a74179a3b272bf8ff96c93816ae9.tar.gz", subdirectory = "packages/causal" },
     { name = "pandas-stubs" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.6" },

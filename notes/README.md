@@ -18,6 +18,8 @@
 > Housekeeping link added by a LLM-based AI tool (Claude Code/Opus 5.6).
 >
 > .NET trial link added by a LLM-based AI tool (Claude Code/Opus 5.6).
+>
+> Causal graph check link added by a LLM-based AI tool (Claude Code/Opus 5.6).
 
 # Notes and decision records
 
@@ -34,6 +36,7 @@ Choose the record for the question you need to answer:
 - [September statistical findings](202609011800-findings-00-overview.md) and [boosting findings](202609012030-gb-findings-review.md) are the latest full narrative series, but their numbers describe older fits. The boosting series used MAE. The [Huber decision and retune](202609221800-gb-huber-retune-refit.md) changed that policy.
 - [August findings by question](202608182200-findings-by-question.md) retains cross-model questions and author decisions. Its numerical evidence is historical.
 - [Publication plan, version 3](20261222-publication-plan-v3.md) proposes a paper, a technical report and a plain-language summary, with a model shortlist for the paper. One author has agreed the shortlist's source models. The other decisions are open.
+- [Mechanism models against the causal graph](20261230-mechanism-causal-graph-check.md) lists the six models that condition on an effect of the exposure, and an open question about the exposure's earlier score.
 - [September report plan](202609071300-technical-report-plan-v2.md) was never approved. It still holds the chapter-by-chapter detail for the report. Version 3 corrects some of its claims.
 
 The [30 December .NET trial](20261230-dotnet-did-012.md) reproduces `lrp-rli-did-012` without Python and writes its report from the run. It changes no published result.
